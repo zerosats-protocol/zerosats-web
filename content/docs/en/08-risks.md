@@ -16,7 +16,7 @@ Your keys are derived and your proofs built by the code this site serves. If tha
 
 - use only the official domain, and check it before signing (2.2);
 - compare the build hash shown in the footer with the hash the project publishes for each release;
-- once the source code is published, if you prefer, build the site yourself and compare the hash.
+- if you prefer, build the site yourself from the published source and compare the hash.
 
 ## 8.3 Few nodes at launch
 

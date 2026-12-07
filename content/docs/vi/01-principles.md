@@ -24,11 +24,11 @@ Không có khóa nào có thể đóng băng số dư, đúc ngoài quy tắc ha
 
 ## 1.5 Cho thấy, không tuyên bố
 
-Tài liệu này mô tả những gì phần mềm thực sự làm. Nó không hứa hẹn về giá, lợi nhuận hay niêm yết. Điều gì kiểm chứng được thì đều kiểm chứng được trên chuỗi, và sau khi mã nguồn được công bố thì còn đối chiếu được với mã nguồn; mọi con số ở đây đều được sinh ra từ hằng số của trình xác thực.
+Tài liệu này mô tả những gì phần mềm thực sự làm. Nó không hứa hẹn về giá, lợi nhuận hay niêm yết. Điều gì kiểm chứng được thì đều kiểm chứng được trên chuỗi, và còn đối chiếu được với mã nguồn đã công bố; mọi con số ở đây đều được sinh ra từ hằng số của trình xác thực.
 
 ## 1.6 Mã nguồn và giấy phép
 
-Mã nguồn của trình xác thực, các mạch và trang web này sẽ được công bố theo GNU General Public License v3.0 only (GPL-3.0-only) trước khi mainnet ra mắt. Hiện mã nguồn chưa được công bố.
+Mã nguồn của trình xác thực, các mạch và trang web này được công bố theo GNU General Public License v3.0 only (GPL-3.0-only) tại <https://github.com/zerosats-protocol>.
 
 ## 1.7 Công bố
 

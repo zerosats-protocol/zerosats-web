@@ -36,7 +36,7 @@ Chính Bitcoin cũng ra đời như vậy. Sách trắng chín trang của nó t
 - **Bitcoin Core** và những người đóng góp: mọi nút đều dựa vào nó.
 - **Preact, Vite, markdown-it và KaTeX**: trang web này.
 
-Đầy đủ giấy phép sẽ được công bố cùng mã nguồn.
+Toàn văn giấy phép có trong tệp LICENSE của mỗi kho mã.
 
 ## 10.4 Lời kết
 

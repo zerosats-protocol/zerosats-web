@@ -24,11 +24,11 @@ No key can freeze a balance, mint outside the rules or rewrite history. The rule
 
 ## 1.5 Show, don't claim
 
-This documentation describes what the software does. It does not promise prices, returns or listings. Wherever a statement can be checked, it can be checked on chain, and against the source code once it is published; every number in these pages is generated from the validator's constants.
+This documentation describes what the software does. It does not promise prices, returns or listings. Wherever a statement can be checked, it can be checked on chain, and against the published source code; every number in these pages is generated from the validator's constants.
 
 ## 1.6 Source code and license
 
-The source code of the validator, the circuits and this website will be published under the GNU General Public License v3.0 only (GPL-3.0-only) before mainnet launches. It has not been published yet.
+The source code of the validator, the circuits and this website is published under the GNU General Public License v3.0 only (GPL-3.0-only) at <https://github.com/zerosats-protocol>.
 
 ## 1.7 Disclosures
 

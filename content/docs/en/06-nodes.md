@@ -59,4 +59,4 @@ The **Network status** page, linked in the footer, shows what nodes report:
 | Mint / market | Stage, shares sold, current price, time to the next price evaluation |
 | Mint payment address | The treasury address; every mint payment can be checked in any Bitcoin explorer |
 
-When nodes disagree, the site shows a warning. Most disagreements are short: one node is a block behind. If the warning persists, wait before trading, and compare roots across nodes. The validator is the final judge: once its source code is published, anyone can replay the chain and see which root is correct.
+When nodes disagree, the site shows a warning. Most disagreements are short: one node is a block behind. If the warning persists, wait before trading, and compare roots across nodes. The validator is the final judge: anyone can replay the chain with it and see which root is correct.

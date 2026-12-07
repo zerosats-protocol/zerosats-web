@@ -31,7 +31,7 @@ Mỗi giao dịch Zerosats được mang bởi các giao dịch Bitcoin. Dữ li
 
 Nút đọc từng khối Bitcoin kể từ độ cao bắt đầu đúc, áp dụng quy tắc và cập nhật trạng thái sổ cái: cây cam kết, các nullifier đã chi, lệnh niêm yết, khoản đặt cọc và phiếu riêng tư. Toàn bộ trạng thái được tóm lại thành một giá trị băm duy nhất, gọi là gốc trạng thái. Hai nút trung thực đã xử lý cùng các khối luôn tính ra cùng một gốc.
 
-Các nút không bỏ phiếu và không thể dùng số đông để lật quy tắc. Nút tính ra gốc khác đơn giản là đã tính sai, và sau khi mã nguồn của trình xác thực được công bố, ai cũng có thể chứng minh điều đó bằng cách phát lại chuỗi với trình xác thực. Trước đó, có thể so sánh gốc trạng thái do nhiều nút đưa ra.
+Các nút không bỏ phiếu và không thể dùng số đông để lật quy tắc. Nút tính ra gốc khác đơn giản là đã tính sai, và ai cũng có thể chứng minh điều đó bằng cách phát lại chuỗi với trình xác thực. Cũng có thể so sánh gốc trạng thái do nhiều nút đưa ra.
 
 ## 3.5 Điểm kiểm tra có chữ ký (DIGEST)
 

@@ -36,7 +36,7 @@ Bitcoin itself was made this way. Its nine-page white paper cites b-money, Hashc
 - **Bitcoin Core** and its contributors: every node depends on it.
 - **Preact, Vite, markdown-it and KaTeX**: this website.
 
-Full licenses will be published with the source code.
+The full license texts are in the LICENSE file of each repository.
 
 ## 10.4 Closing
 

@@ -59,4 +59,4 @@ Trang **Trạng thái mạng lưới**, có liên kết ở chân trang, hiển 
 | Đúc / thị trường | Giai đoạn, số phần đã bán, giá hiện tại, thời gian đến lần đánh giá giá tiếp theo |
 | Địa chỉ nhận tiền đúc | Địa chỉ ngân quỹ; mọi khoản tiền đúc đều kiểm tra được trên bất kỳ trình khám phá Bitcoin nào |
 
-Khi các nút bất đồng, trang sẽ hiện cảnh báo. Phần lớn bất đồng chỉ thoáng qua: một nút chậm một khối. Nếu cảnh báo kéo dài, hãy tạm hoãn giao dịch và so sánh gốc giữa các nút. Trọng tài cuối cùng là trình xác thực: sau khi mã nguồn được công bố, ai cũng có thể phát lại chuỗi và xem gốc nào đúng.
+Khi các nút bất đồng, trang sẽ hiện cảnh báo. Phần lớn bất đồng chỉ thoáng qua: một nút chậm một khối. Nếu cảnh báo kéo dài, hãy tạm hoãn giao dịch và so sánh gốc giữa các nút. Trọng tài cuối cùng là trình xác thực: ai cũng có thể dùng nó phát lại chuỗi và xem gốc nào đúng.

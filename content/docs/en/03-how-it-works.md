@@ -31,7 +31,7 @@ Each Zerosats transaction is carried by Bitcoin transactions. The encrypted payl
 
 A node reads every Bitcoin block from the mint start height, applies the rules and updates the ledger state: the commitment tree, spent nullifiers, listings, stakes and vouchers. The whole state is summarized in a single hash, the state root. Two honest nodes that have processed the same blocks always compute the same root.
 
-Nodes do not vote and cannot outvote the rules. A node that computes a different root is simply wrong, and once the validator's source code is published, anyone can show it by replaying the chain. Until then, you can compare the state roots that several nodes report.
+Nodes do not vote and cannot outvote the rules. A node that computes a different root is simply wrong, and anyone can show it by replaying the chain with the validator. You can also compare the state roots that several nodes report.
 
 ## 3.5 Signed checkpoints (DIGEST)
 

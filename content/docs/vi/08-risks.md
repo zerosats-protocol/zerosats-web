@@ -16,7 +16,7 @@ Khóa của bạn được suy ra và bằng chứng được tạo bởi mã m�
 
 - chỉ dùng tên miền chính thức, và kiểm tra tên miền trước khi ký (2.2);
 - so sánh mã băm bản build hiển thị ở chân trang với mã băm dự án công bố cho mỗi bản phát hành;
-- sau khi mã nguồn được công bố, nếu muốn, tự build trang và so sánh mã băm.
+- nếu muốn, tự build trang từ mã nguồn đã công bố và so sánh mã băm.
 
 ## 8.3 Ít nút trong giai đoạn khởi động
 

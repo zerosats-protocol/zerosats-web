@@ -36,7 +36,7 @@ title: 致敬前輩
 - **Bitcoin Core** 及其貢獻者：每個節點都依賴它。
 - **Preact、Vite、markdown-it 和 KaTeX**：本網站。
 
-完整的許可證將隨原始碼一起公佈。
+完整的許可證文本見各儲存庫的 LICENSE 檔案。
 
 ## 10.4 結語
 
