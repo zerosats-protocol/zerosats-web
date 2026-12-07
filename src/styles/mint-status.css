@@ -1,0 +1,66 @@
+/* Mint is the first protocol phase; the form remains first on narrow screens. */
+.page-frame:has(.mint-workspace) { max-width: 1080px; }
+.mint-workspace { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  align-items: start; gap: 24px; }
+.mint-workspace > * { min-width: 0; }
+.mint-workspace .mint-context { max-width: none; margin-top: 0; }
+.mint-workspace .mint-progress { max-width: none; margin-bottom: 16px; }
+.mint-workspace .mint-progress-caption, .mint-workspace .mint-window-note { font-size: 11px; }
+.mint-primary-form .fee-row { margin-top: 0; padding: 11px 0; border-bottom: 0; }
+.mint-primary-form .fee-row:first-of-type { margin-top: 10px; }
+.mint-ended-results > .fee-row { margin-top: 0; padding: 10px 0; border-bottom: 0; }
+.mint-journey { margin-bottom: 16px; padding: 20px 22px; border: 1px solid var(--line); background: #0C0E0D; }
+.mint-journey-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.mint-journey .text-link { min-height: 44px; padding: 0; font-size: 11px; white-space: nowrap; }
+.mint-journey ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0;
+  margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.mint-journey li { min-width: 0; padding: 12px 6px 5px 0; color: var(--muted); }
+.mint-journey li + li { padding-left: 10px; border-left: 1px solid var(--line); }
+.mint-journey li > span { display: block; margin-bottom: 4px; font-size: 10px; }
+.mint-journey li strong { display: block; font-size: 11px; font-weight: 500; line-height: 1.5; }
+.mint-journey li.active { color: #F7931A; }
+.mint-journey p { margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+
+/* Public replay-derived network data, separate from wallet-private state. */
+.network-status-page { max-width: 1100px; }
+.status-freshness { display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  margin: 0 0 18px; color: var(--muted); font-size: 11px; }
+.status-freshness > span:first-child { width: 6px; height: 6px; border-radius: 50%; background: #9BB39B; }
+.status-freshness > span.stale { background: #C28F72; }
+.status-freshness time { margin-left: auto; font-family: var(--mono-font); }
+.status-loading { min-height: 180px; display: grid; place-items: center; border: 1px solid var(--line);
+  color: var(--muted); font-size: 13px; }
+.status-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px; border: 1px solid var(--line); background: var(--line); }
+.status-overview-card { min-width: 0; min-height: 126px; display: flex; flex-direction: column;
+  justify-content: space-between; gap: 12px; padding: 18px; background: #0C0E0D; }
+.status-overview-card span { color: var(--muted); font-size: 11px; }
+.status-overview-card strong { overflow-wrap: anywhere; font-size: 16px; font-weight: 500; line-height: 1.35; }
+.status-overview-card:first-child strong { color: #F7931A; font-size: 27px; }
+.status-overview-card:last-child strong { font-size: 12px; }
+.status-details-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 25px; }
+.status-details-grid .status-section { min-width: 0; margin-top: 0; }
+.status-details-grid .status-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px; font-size: 11px; }
+@media (max-width: 850px) {
+  .mint-workspace { grid-template-columns: minmax(0, 1fr); }
+  .mint-workspace .mint-context { margin-top: 16px; }
+  .status-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .status-details-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .page-frame:has(.mint-workspace) { padding-top: 35px; }
+  .page-frame:has(.mint-workspace) .page-heading { margin-bottom: 24px; }
+  .mint-primary-form { padding: 20px; }
+  .mint-primary-form > .fee-row { padding: 6px 0; }
+  .mint-primary-form > .form-note { margin: 10px 0; }
+  .mint-primary-form .number-field { height: 50px; }
+  .mint-journey { padding: 17px 15px; }
+  .mint-journey li strong { font-size: 10px; }
+  .status-overview-card { min-height: 110px; padding: 14px; }
+  .status-overview-card:first-child strong { font-size: 22px; }
+  .status-freshness time { width: 100%; margin-left: 14px; }
+  .status-details-grid .status-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .status-details-grid .status-row > span { grid-column: 1 / -1; }
+  .status-details-grid .status-row strong { text-align: left; }
+}

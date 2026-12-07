@@ -1,0 +1,60 @@
+/* Zerosats flow hierarchy: action first, protocol detail after the decision. */
+.button-primary { background: #F7931A; border-color: #F7931A; color: #10100D; font-weight: 600; }
+.button-primary:hover { background: #FFAB44; border-color: #FFAB44; color: #10100D; }
+.progress-track span, .mint-progress-item .progress-track span { background: #F7931A; }
+.page-frame:has(.market-workspace) { max-width: 1200px; }
+.market-workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 390px); gap: 18px; }
+.market-workspace > .market-summary, .market-workspace > .market-gate { grid-column: 1 / -1; margin: 0; }
+.market-workspace > .market-ladder-panel { min-width: 0; margin: 0; }
+.market-trade-panel { min-width: 0; align-self: start; }
+.market-workspace:not(:has(.market-ladder-panel)) > .market-trade-panel { grid-column: 1 / -1; }
+.market-workspace .market-panel { min-width: 0; }
+.market-panel .market-lot-list { padding-left: 0; }
+.market-workspace .market-auto-select > button { min-height: 45px; }
+.market-summary-item > span, .market-summary-item small, .market-gate p { font-size: 12px; }
+.market-summary-item strong { font-size: 16px; }
+.market-current-price { color: #F7931A !important; }
+.market-ladder-panel, .market-panel, .transfer-card { box-shadow: 0 14px 36px #0003; }
+.market-ladder th, .market-ladder td:first-child small { font-size: 11px; }
+.market-ladder td { padding-top: 13px; padding-bottom: 13px; }
+.market-ladder tr.selected { background: #1E170F; box-shadow: inset 2px 0 #F7931A; }
+.market-ladder tr.selected .market-ladder-price { color: #F7931A; }
+.market-ladder tr.current:not(.selected) .market-ladder-price { color: var(--text); }
+.market-ladder-amount, .market-ladder-amount small { font-size: 12px; }
+.market-ladder-actions button, .market-ladder-paging button { min-height: 40px; font-size: 11px; }
+.market-ladder-actions button:hover:not(:disabled) { border-color: #F7931A; color: #F7931A; }
+.market-tabs button { min-height: 48px; font-size: 13px; }
+.market-tabs button.active { box-shadow: inset 0 -2px 0 #F7931A; }
+.market-panel-heading h2, .market-ladder-heading h2 { font-size: 19px; }
+.market-fees, .market-quote, .market-breakdown > div, .market-note,
+.market-disabled-note, .market-empty small, .market-lot-list li { font-size: 12px; }
+.market-fees strong, .market-quote strong, .market-breakdown strong { font-size: 12px; }
+.market-cap, .market-height, .market-current-tag { font-size: 10px; }
+.market-auto-select > button { font-size: 12px; }
+.market-auto-select > small, .market-lot-list small { font-size: 11px; }
+.wallet-summary-card, .transfer-card { margin-top: 18px; }
+.visibility-toggle { min-height: 44px; padding: 0 8px; font-size: 12px; }
+.transfer-card .section-heading { margin-bottom: 20px; }
+.transfer-card .text-field, .transfer-card .amount-field input { font-size: 14px; }
+.transfer-fee-preview { display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.transfer-fee-preview strong { color: var(--text); font-size: 12px; font-weight: 500; text-align: right; }
+.term-help { margin-top: 22px; color: var(--muted); }
+@media (max-width: 850px) {
+  .market-workspace { display: flex; flex-direction: column; }
+  .market-workspace > .market-summary { order: 0; width: 100%; }
+  .market-workspace > .market-gate { order: 1; width: 100%; }
+  .market-trade-panel { order: 2; width: 100%; }
+  .market-workspace > .market-ladder-panel { order: 3; width: 100%; }
+}
+@media (max-width: 700px) {
+  .market-ladder { table-layout: auto; }
+  .market-ladder th:nth-child(2), .market-ladder td:nth-child(2) { display: table-cell; }
+  .market-ladder th:nth-child(1) { width: 34%; }
+  .market-ladder th:nth-child(2) { width: 21%; }
+  .market-ladder th:nth-child(3) { width: 45%; }
+  .market-ladder-actions button { min-height: 44px; font-size: 10px; padding: 0 5px; }
+  .market-ladder td { padding: 11px 4px; }
+  .market-ladder td:first-child small, .market-ladder-amount small { font-size: 9px; }
+  .market-ladder-price { font-size: 16px; }
+}

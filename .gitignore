@@ -1,0 +1,24 @@
+node_modules/
+dist/
+dist-preview/
+.framework-bench-*/
+.repro-a/
+.repro-b/
+playwright-report/
+test-results/
+.DS_Store
+.env*
+*.log
+.vite/
+coverage/
+regtest/
+*-datadir/
+.bitcoin/
+dist-signet-nodes/
+dist-regtest-nodes/
+dist-regtest-liar/
+/.validator-w1/
+
+# Local screenshots and reports written by tests and scripts
+reports/
+*.tsbuildinfo

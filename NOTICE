@@ -1,0 +1,54 @@
+Zerosats Web
+Copyright (C) 2026 Zerosats contributors
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, version 3 only
+(SPDX-License-Identifier: GPL-3.0-only). See LICENSE for the full text.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even
+the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public
+License for more details.
+
+
+Third-party components
+======================
+
+The production build bundles code from the Zerosats validator
+(https://github.com/zerosats-protocol/zerosats-validator, GPL-3.0-only) and from the packages below.
+Each package keeps its own license; the full texts ship with each package in node_modules.
+
+GPL-3.0 (iden3; reached through the validator's Groth16 prover and verifier)
+  snarkjs 0.7.6             https://github.com/iden3/snarkjs
+  ffjavascript 0.2.63       https://github.com/iden3/ffjavascript
+  wasmcurves 0.2.2          https://github.com/iden3/wasmcurves
+  wasmbuilder 0.0.16        https://github.com/iden3/wasmbuilder
+  fastfile 0.0.20           https://github.com/iden3/fastfile
+  r1csfile 0.0.48           https://github.com/iden3/r1csfile
+  @iden3/binfileutils 0.0.12 https://github.com/iden3/binfileutils
+  @iden3/bigarray 0.0.2     https://github.com/iden3/bigarray
+
+Apache-2.0
+  circom_runtime 0.1.28     https://github.com/iden3/circom_runtime
+
+MIT
+  preact 11.0.2             https://github.com/preactjs/preact
+  @noble/curves 2.4.0, @noble/hashes 2.4.0, @noble/ciphers 2.4.0   https://github.com/paulmillr
+  @scure/btc-signer 2.4.1, @scure/base                             https://github.com/paulmillr
+  blake2b-wasm 2.4.0        https://github.com/mafintosh/blake2b-wasm
+  markdown-it 15.0.2        https://github.com/markdown-it/markdown-it (documentation, rendered at build time)
+  katex 0.19.0              https://github.com/KaTeX/KaTeX (documentation formulas, rendered at build time)
+
+BSD-2-Clause
+  entities 8.1.0            https://github.com/fb55/entities (through markdown-it)
+
+The proving files served by the site (proof-assets/*.wasm, *.zkey) are built by the validator from
+circuits that use circomlib (GPL-3.0, https://github.com/iden3/circomlib) and adapt the Groth16 circuits of
+Shielded Ordinals (MIT).
+
+
+Fonts (SIL Open Font License 1.1)
+=================================
+
+Character-subsetted WOFF2 files of Titillium Web, JetBrains Mono, Noto Sans and Noto Sans CJK, and
+"Zerosats Math", a renamed subset of STIX Two Math. The license texts are in src/fonts/licenses/ and
+src/fonts/licenses.txt.

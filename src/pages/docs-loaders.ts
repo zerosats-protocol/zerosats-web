@@ -1,0 +1,88 @@
+// The lazily loaded chapter of every documentation locale (generated at build time from content/docs).
+export type DocumentId = 'abstract' | 'principles' | 'guide' | 'design' | 'minting' | 'market' | 'nodes' | 'vouchers'
+  | 'risks' | 'reference' | 'prior-art';
+export type DocumentLocale = 'en' | 'zh-CN' | 'zh-TW' | 'ja' | 'ko' | 'vi';
+export type DocumentModule = { default: { html: string; metadata: { ruleVersion: string; updatedDate: string } } };
+export type DocumentLoader = () => Promise<DocumentModule>;
+
+
+export const documentLoaders: Readonly<Record<DocumentLocale, Record<DocumentId, DocumentLoader>>> = {
+  en: {
+    abstract: () => import('virtual:zerosats-docs/en/abstract'),
+    principles: () => import('virtual:zerosats-docs/en/principles'),
+    guide: () => import('virtual:zerosats-docs/en/guide'),
+    design: () => import('virtual:zerosats-docs/en/design'),
+    minting: () => import('virtual:zerosats-docs/en/minting'),
+    market: () => import('virtual:zerosats-docs/en/market'),
+    nodes: () => import('virtual:zerosats-docs/en/nodes'),
+    vouchers: () => import('virtual:zerosats-docs/en/vouchers'),
+    risks: () => import('virtual:zerosats-docs/en/risks'),
+    reference: () => import('virtual:zerosats-docs/en/reference'),
+    'prior-art': () => import('virtual:zerosats-docs/en/prior-art'),
+  },
+  'zh-CN': {
+    abstract: () => import('virtual:zerosats-docs/zh-CN/abstract'),
+    principles: () => import('virtual:zerosats-docs/zh-CN/principles'),
+    guide: () => import('virtual:zerosats-docs/zh-CN/guide'),
+    design: () => import('virtual:zerosats-docs/zh-CN/design'),
+    minting: () => import('virtual:zerosats-docs/zh-CN/minting'),
+    market: () => import('virtual:zerosats-docs/zh-CN/market'),
+    nodes: () => import('virtual:zerosats-docs/zh-CN/nodes'),
+    vouchers: () => import('virtual:zerosats-docs/zh-CN/vouchers'),
+    risks: () => import('virtual:zerosats-docs/zh-CN/risks'),
+    reference: () => import('virtual:zerosats-docs/zh-CN/reference'),
+    'prior-art': () => import('virtual:zerosats-docs/zh-CN/prior-art'),
+  },
+  'zh-TW': {
+    abstract: () => import('virtual:zerosats-docs/zh-TW/abstract'),
+    principles: () => import('virtual:zerosats-docs/zh-TW/principles'),
+    guide: () => import('virtual:zerosats-docs/zh-TW/guide'),
+    design: () => import('virtual:zerosats-docs/zh-TW/design'),
+    minting: () => import('virtual:zerosats-docs/zh-TW/minting'),
+    market: () => import('virtual:zerosats-docs/zh-TW/market'),
+    nodes: () => import('virtual:zerosats-docs/zh-TW/nodes'),
+    vouchers: () => import('virtual:zerosats-docs/zh-TW/vouchers'),
+    risks: () => import('virtual:zerosats-docs/zh-TW/risks'),
+    reference: () => import('virtual:zerosats-docs/zh-TW/reference'),
+    'prior-art': () => import('virtual:zerosats-docs/zh-TW/prior-art'),
+  },
+  ja: {
+    abstract: () => import('virtual:zerosats-docs/ja/abstract'),
+    principles: () => import('virtual:zerosats-docs/ja/principles'),
+    guide: () => import('virtual:zerosats-docs/ja/guide'),
+    design: () => import('virtual:zerosats-docs/ja/design'),
+    minting: () => import('virtual:zerosats-docs/ja/minting'),
+    market: () => import('virtual:zerosats-docs/ja/market'),
+    nodes: () => import('virtual:zerosats-docs/ja/nodes'),
+    vouchers: () => import('virtual:zerosats-docs/ja/vouchers'),
+    risks: () => import('virtual:zerosats-docs/ja/risks'),
+    reference: () => import('virtual:zerosats-docs/ja/reference'),
+    'prior-art': () => import('virtual:zerosats-docs/ja/prior-art'),
+  },
+  ko: {
+    abstract: () => import('virtual:zerosats-docs/ko/abstract'),
+    principles: () => import('virtual:zerosats-docs/ko/principles'),
+    guide: () => import('virtual:zerosats-docs/ko/guide'),
+    design: () => import('virtual:zerosats-docs/ko/design'),
+    minting: () => import('virtual:zerosats-docs/ko/minting'),
+    market: () => import('virtual:zerosats-docs/ko/market'),
+    nodes: () => import('virtual:zerosats-docs/ko/nodes'),
+    vouchers: () => import('virtual:zerosats-docs/ko/vouchers'),
+    risks: () => import('virtual:zerosats-docs/ko/risks'),
+    reference: () => import('virtual:zerosats-docs/ko/reference'),
+    'prior-art': () => import('virtual:zerosats-docs/ko/prior-art'),
+  },
+  vi: {
+    abstract: () => import('virtual:zerosats-docs/vi/abstract'),
+    principles: () => import('virtual:zerosats-docs/vi/principles'),
+    guide: () => import('virtual:zerosats-docs/vi/guide'),
+    design: () => import('virtual:zerosats-docs/vi/design'),
+    minting: () => import('virtual:zerosats-docs/vi/minting'),
+    market: () => import('virtual:zerosats-docs/vi/market'),
+    nodes: () => import('virtual:zerosats-docs/vi/nodes'),
+    vouchers: () => import('virtual:zerosats-docs/vi/vouchers'),
+    risks: () => import('virtual:zerosats-docs/vi/risks'),
+    reference: () => import('virtual:zerosats-docs/vi/reference'),
+    'prior-art': () => import('virtual:zerosats-docs/vi/prior-art'),
+  },
+};

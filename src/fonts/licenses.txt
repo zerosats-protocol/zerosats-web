@@ -1,0 +1,6 @@
+Font licensing
+
+Titillium Web, JetBrains Mono, and Noto Sans families are distributed under the SIL Open Font License 1.1.
+Source: https://openfontlicense.org/
+Font binaries are included as local, character-subsetted WOFF2 assets.
+Zerosats Math (a renamed subset of STIX Two Math, OFL 1.1) is a WOFF asset (the docs formula characters only) used only when no system math font exists.

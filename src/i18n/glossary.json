@@ -1,0 +1,223 @@
+{
+  "note": {
+    "zh-CN": "票据",
+    "zh-TW": "票據",
+    "ko": "노트",
+    "ja": "ノート",
+    "vi": "ghi chú",
+    "en": "note"
+  },
+  "shielded balance": {
+    "zh-CN": "隐私余额",
+    "zh-TW": "隱私餘額",
+    "ko": "보호 잔액",
+    "ja": "シールド残高",
+    "vi": "số dư được bảo vệ",
+    "en": "shielded balance"
+  },
+  "shielded transfer": {
+    "zh-CN": "私密转账",
+    "zh-TW": "私密轉帳",
+    "ko": "보호 전송",
+    "ja": "シールド送金",
+    "vi": "chuyển tiền được bảo vệ",
+    "en": "shielded transfer"
+  },
+  "zero-knowledge proof": {
+    "zh-CN": "零知识证明",
+    "zh-TW": "零知識證明",
+    "ko": "영지식 증명",
+    "ja": "ゼロ知識証明",
+    "vi": "bằng chứng không tiết lộ thông tin",
+    "en": "zero-knowledge proof"
+  },
+  "Generating proof…": {
+    "zh-CN": "生成证明中…",
+    "zh-TW": "正在產生證明…",
+    "ko": "증명 생성 중…",
+    "ja": "証明を生成しています…",
+    "vi": "Đang tạo bằng chứng…",
+    "en": "Generating proof…"
+  },
+  "mint · unit": {
+    "zh-CN": "铸造 · 份",
+    "zh-TW": "鑄造 · 份",
+    "ko": "민팅 · 단위",
+    "ja": "ミント · 単位",
+    "vi": "đúc · đơn vị",
+    "en": "mint · unit"
+  },
+  "list · cancel listing · fill · lot": {
+    "zh-CN": "挂单 · 撤单 · 成交 · 包",
+    "zh-TW": "掛單 · 取消掛單 · 成交 · 包",
+    "ko": "등록 · 등록 취소 · 체결 · 로트",
+    "ja": "出品 · 出品取消 · 約定 · ロット",
+    "vi": "niêm yết · hủy niêm yết · khớp lệnh · lô",
+    "en": "list · cancel listing · fill · lot"
+  },
+  "price tick · reference price": {
+    "zh-CN": "价位 · 参考价",
+    "zh-TW": "價格檔位 · 參考價格",
+    "ko": "가격 단위 · 기준 가격",
+    "ja": "価格刻み · 参照価格",
+    "vi": "mức giá · giá tham chiếu",
+    "en": "price tick · reference price"
+  },
+  "network fee · fixed fee": {
+    "zh-CN": "网络费 · 固定费",
+    "zh-TW": "網路手續費 · 固定費",
+    "ko": "네트워크 수수료 · 고정 수수료",
+    "ja": "ネットワーク手数料 · 固定手数料",
+    "vi": "phí mạng · phí cố định",
+    "en": "network fee · fixed fee"
+  },
+  "Zerosats node · stake": {
+    "zh-CN": "零聪节点 · 质押",
+    "zh-TW": "Zerosats 節點 · 質押",
+    "ko": "Zerosats 노드 · 스테이킹",
+    "ja": "Zerosats ノード · ステーク",
+    "vi": "nút Zerosats · stake",
+    "en": "Zerosats node · stake"
+  },
+  "mint": {
+    "zh-CN": "铸造",
+    "zh-TW": "鑄造",
+    "ko": "민팅",
+    "ja": "ミント",
+    "vi": "đúc",
+    "en": "mint"
+  },
+  "lot": {
+    "zh-CN": "包",
+    "zh-TW": "包",
+    "ko": "로트",
+    "ja": "ロット",
+    "vi": "lô",
+    "en": "lot"
+  },
+  "claim": {
+    "zh-CN": "领取",
+    "zh-TW": "領取",
+    "ko": "수령",
+    "ja": "受け取り",
+    "vi": "nhận",
+    "en": "claim"
+  },
+  "unit": {
+    "zh-CN": "份",
+    "zh-TW": "份",
+    "ko": "단위",
+    "ja": "単位",
+    "vi": "đơn vị",
+    "en": "unit"
+  },
+  "neverTranslate": [
+    "ZSAT",
+    "sats",
+    "BTC"
+  ],
+  "referral · referrer · referral code · referral link": {
+    "zh-CN": "引荐 · 引荐人 · 引荐码 · 引荐链接",
+    "zh-TW": "引薦 · 引薦人 · 引薦碼 · 引薦連結",
+    "ko": "소개 · 소개자 · 소개 코드 · 소개 링크",
+    "ja": "紹介 · 紹介者 · 紹介コード · 紹介リンク",
+    "vi": "giới thiệu · người giới thiệu · mã giới thiệu · liên kết giới thiệu",
+    "en": "Referral · referrer · referral code · referral link"
+  },
+  "privacy voucher": {
+    "zh-CN": "隐私券",
+    "zh-TW": "隱私券",
+    "ko": "프라이버시 바우처",
+    "ja": "プライバシー券",
+    "vi": "phiếu riêng tư",
+    "en": "Privacy voucher"
+  },
+  "observer node": {
+    "en": "observer node",
+    "zh-CN": "观察节点",
+    "zh-TW": "觀察節點",
+    "ko": "관찰 노드",
+    "ja": "オブザーバーノード",
+    "vi": "nút quan sát"
+  },
+  "staked node": {
+    "en": "staked node",
+    "zh-CN": "质押节点",
+    "zh-TW": "質押節點",
+    "ko": "스테이킹 노드",
+    "ja": "ステーク済みノード",
+    "vi": "nút đã stake"
+  },
+  "definitions": {
+    "note": {
+      "label": { "en": "Note", "zh-CN": "票据" },
+      "description": {
+        "en": "A private ZSAT balance unit controlled by its owner.",
+        "zh-CN": "由持有人控制的一份私密 ZSAT 余额。"
+      }
+    },
+    "anchor": {
+      "label": { "en": "Anchor", "zh-CN": "锚点" },
+      "description": {
+        "en": "A fixed Bitcoin amount attached to a market lot and refunded when it is filled or cancelled.",
+        "zh-CN": "附在每个市场包上的固定比特币金额，成交或撤单时退还。"
+      }
+    },
+    "burn": {
+      "label": { "en": "Burn", "zh-CN": "销毁" },
+      "description": {
+        "en": "ZSAT removed from circulation by a protocol action.",
+        "zh-CN": "通过协议操作从流通中移除 ZSAT。"
+      }
+    },
+    "timeoutEvaluation": {
+      "label": { "en": "Timeout evaluation period", "zh-CN": "超时评估期" },
+      "description": {
+        "en": "A block window used to evaluate a price change after a period without buyers.",
+        "zh-CN": "一段时间没有买家后，用于评估价格变化的区块窗口。"
+      }
+    },
+    "satPerVb": {
+      "label": { "en": "sat/vB", "zh-CN": "sat/vB" },
+      "description": {
+        "en": "A Bitcoin transaction fee rate in satoshis per virtual byte.",
+        "zh-CN": "比特币交易费率单位，表示每虚拟字节支付多少聪。"
+      }
+    },
+    "lot": {
+      "label": { "en": "Lot", "zh-CN": "包" },
+      "description": {
+        "en": "An indivisible group of ZSAT units offered together in one market order.",
+        "zh-CN": "在一笔市场订单中一起出售、不能拆分的一组 ZSAT 份额。"
+      }
+    },
+    "priceTick": {
+      "label": { "en": "Price tick", "zh-CN": "价位" },
+      "description": {
+        "en": "The smallest allowed step between market prices.",
+        "zh-CN": "市场价格允许变动的最小档位。"
+      }
+    },
+    "privacyVoucher": {
+      "label": { "en": "Privacy voucher", "zh-CN": "隐私券" },
+      "description": {
+        "en": "A voucher used to pay a node for relaying a private transaction.",
+        "zh-CN": "用于向节点支付私密交易转发费用的凭证。"
+      }
+    },
+    "replay": {
+      "label": { "en": "Block replay", "zh-CN": "重放区块" },
+      "description": {
+        "en": "Processing blocks in order to rebuild the same public protocol state.",
+        "zh-CN": "按顺序处理区块，以重建相同的协议公开状态。"
+      }
+    },
+    "mempool": {
+      "label": { "en": "Mempool", "zh-CN": "内存池" },
+      "description": {
+        "en": "A node's holding area for transactions that have not yet been confirmed in a block.",
+        "zh-CN": "节点暂存尚未被区块确认的交易的区域。"
+      }
+    }
+  }
+}

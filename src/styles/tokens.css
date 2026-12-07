@@ -1,0 +1,16 @@
+:root {
+  color-scheme: dark;
+  --bg: #08090A;
+  --text: #E4E4E0;
+  --logo-slash: var(--text);
+  --muted: #A7AAA5;
+  --line: #1E2120;
+  --line-strong: #444945;
+  --orbit-outer: #1E2120;
+  --orbit-gray: #4A4E4C;
+  --orbit-node: #8A8D88;
+  --orbit-orange: #F7931A;
+  --display-font: 'Titillium Web', 'Arial Narrow', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans JP', 'Noto Sans KR', sans-serif;
+  --body-font: 'Noto Sans', 'Noto Sans SC', 'Noto Sans TC', 'Noto Sans JP', 'Noto Sans KR', system-ui, sans-serif;
+  --mono-font: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+}

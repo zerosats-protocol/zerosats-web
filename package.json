@@ -1,0 +1,42 @@
+{
+  "name": "zerosats-web",
+  "version": "0.1.0",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "preview": "vite preview",
+    "build": "node scripts/build.mjs dist",
+    "build:preview": "node scripts/build-preview.mjs",
+    "build:raw": "vite build",
+    "check:repro": "node scripts/check-repro.mjs",
+    "check:orphans": "node scripts/check-orphans.mjs",
+    "check:csp": "node scripts/check-csp.mjs",
+    "check:style": "node scripts/check-style.mjs && node scripts/check-validator-imports.mjs && node scripts/check-e2e-imports.mjs",
+    "check:signet-gate": "vitest run tests/signet-parameter-gate.test.ts",
+    "check:e2e-load": "node scripts/check-e2e-imports.mjs --list",
+    "check:no-regtest": "node scripts/check-no-regtest-in-build.mjs",
+    "test:unit": "vitest run",
+    "smoke:node-api": "node scripts/node-api-regtest-smoke.mjs",
+    "test:e2e": "playwright test",
+    "test": "npm run check:style && npm run test:unit && npm run test:e2e"
+  },
+  "dependencies": {
+    "preact": "11.0.2",
+    "zerosats-validator": "file:../zerosats_validator/e2e1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@preact/preset-vite": "2.10.2",
+    "@sveltejs/vite-plugin-svelte": "6.2.1",
+    "@types/markdown-it": "14.1.2",
+    "@types/node": "22.19.7",
+    "katex": "0.19.0",
+    "markdown-it": "15.0.2",
+    "svelte": "5.57.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
+    "vitest": "4.1.12"
+  }
+}

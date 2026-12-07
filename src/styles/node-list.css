@@ -1,0 +1,49 @@
+/* Status page node list: one row per staked node and per observer node this site knows. */
+.node-list-section { margin-top: 35px; }
+.node-list-scroll { margin-top: 14px; overflow-x: auto; }
+.node-list { width: 100%; border-collapse: collapse; font-size: 11px; }
+.node-list th { padding: 0 10px 8px 0; border-bottom: 1px solid var(--line-strong); color: var(--muted);
+  font-weight: 400; text-align: left; white-space: nowrap; }
+.node-list td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); font-family: var(--mono-font);
+  vertical-align: top; white-space: nowrap; }
+.node-list td.node-list-node { white-space: normal; }
+.node-list-node > div { display: grid; gap: 3px; min-width: 0; }
+.node-api-url { overflow-wrap: anywhere; font: inherit; }
+.node-stake-id { color: var(--muted); font: 10px var(--mono-font); }
+.node-role { justify-self: start; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 3px;
+  color: var(--muted); font: 10px var(--body-font); }
+.node-role-staked { border-color: #F7931A; color: #F7931A; }
+.node-dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%;
+  background: var(--line-strong); vertical-align: 1px; }
+.node-online .node-dot { background: #9BB39B; }
+.node-offline .node-dot, .node-incompatible .node-dot, .node-outdated .node-dot,
+  .node-not_current .node-dot { background: #C28F72; }
+.root-agrees .node-root { color: #9BB39B; }
+.root-differs .node-root, .root-no_agreed_root .node-root { color: #C28F72; }
+.root-unknown .node-root { color: var(--muted); }
+.node-list-note { margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; }
+/* Status page upgrade proposals (board item h11). */
+.upgrade-proposals-section { margin-top: 35px; }
+.upgrade-proposal-list { margin: 0; padding: 0; list-style: none; }
+.upgrade-proposal { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.upgrade-proposal-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.upgrade-proposal-head h3 { margin: 0; font-size: 14px; font-weight: 500; }
+.upgrade-proposal-status { padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 3px;
+  color: var(--muted); font-size: 10px; }
+.upgrade-proposal-signaling .upgrade-proposal-status, .upgrade-proposal-defined .upgrade-proposal-status,
+  .upgrade-proposal-locked_in .upgrade-proposal-status { border-color: #F7931A; color: #F7931A; }
+.upgrade-proposal-explanation { margin: 6px 0 4px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.upgrade-proposal .status-row strong { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px;
+  overflow-wrap: anywhere; }
+.upgrade-proposals-help { margin-top: 12px; font-size: 12px; line-height: 1.7; }
+.upgrade-proposals-help summary { cursor: pointer; }
+.upgrade-proposals-help p { margin: 6px 0 0; color: var(--muted); }
+@media (max-width: 640px) {
+  .node-list thead { display: none; }
+  .node-list, .node-list tbody, .node-list tr { display: block; }
+  .node-list tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .node-list td { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 3px 0;
+    border-bottom: 0; }
+  .node-list td[data-label]::before { content: attr(data-label); color: var(--muted); font-family: var(--body-font); }
+  .node-list td.node-list-node { display: block; padding-bottom: 6px; }
+}

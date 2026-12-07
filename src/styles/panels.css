@@ -1,0 +1,82 @@
+/* Referral and node panels, and the narrow-screen (520px) rules. */
+.referral-panel, .referral-summary, .referral-metrics, .referral-rules, .node-status, .node-run { margin-top: 14px; }
+.node-status .market-panel-heading h2 { white-space: nowrap; }
+/* Consecutive status rows share one divider instead of a gap between two borders. */
+.node-status .fee-row { margin-top: 0; border-bottom: 0; }
+.referral-panel p, .node-status p, .node-run p, .market-panel > p { color: var(--muted); font-size: 11px; line-height: 1.7; }
+.referral-page .page-heading { margin-bottom: 20px; }
+.referral-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); }
+.referral-metrics .metric { min-height: 78px; justify-content: center; padding: 12px 16px; }
+.referral-metrics .metric:nth-child(even) { border-left: 1px solid var(--line); }
+.referral-metrics .metric:nth-child(n + 3) { border-top: 1px solid var(--line); }
+.referral-summary { border-top: 1px solid var(--line); }
+.referral-row { min-height: 48px; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12px; }
+.referral-row > span:first-child { color: var(--muted); }
+.referral-row strong { text-align: right; font-size: 12px; font-weight: 400; }
+.referral-code-value { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.referral-code-value .button { min-height: 36px; padding: 0 10px; font-size: 10px; }
+/* The label and the buttons stay on one line; the code takes the rest, left-aligned, and breaks anywhere. */
+.referral-code-row > span:first-child { flex: none; white-space: nowrap; }
+.referral-code-row .referral-code-value { flex: 1 1 auto; justify-content: flex-end; }
+.referral-code-row .referral-code-value strong { flex: 1 1 auto; min-width: 0; text-align: left; overflow-wrap: anywhere; word-break: break-all; }
+.referral-code-row .referral-code-value .button, .referral-code-row .referral-code-value .identifier-copy-button { flex: none; white-space: nowrap; }
+.referral-eligibility { margin: 12px 0 20px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.referral-code-input { margin: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.referral-code-input summary { min-height: 44px; display: flex; align-items: center; color: var(--muted); font-size: 11px; cursor: pointer; }
+.referral-code-input .field-label { margin-top: 4px; }
+.referral-code-input input { width: 100%; min-height: 44px; margin-bottom: 12px; padding: 0 10px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 12px var(--mono-font); }
+.mono-value { overflow-wrap: anywhere; font-family: var(--mono-font); font-variant-numeric: tabular-nums; }
+.market-panel > h2 { margin: 0 0 12px; font-size: 15px; font-weight: 500; }
+.node-action-card details > summary { cursor: pointer; font-size: 15px; font-weight: 500; }
+.node-action-card details > summary small { margin-left: 8px; color: var(--muted); font-size: 11px; font-weight: 400; }
+.node-action-card details[open] > summary { margin-bottom: 22px; }
+.node-action-card .node-field { margin: 0 0 20px; }
+.node-action-card .node-field .field-label { margin-bottom: 8px; }
+.node-action-card .node-field .amount-field, .node-action-card .node-field .text-field { margin-bottom: 0; }
+.node-action-card .node-field p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.node-action-card .node-field p[role="alert"] { color: #DF8A82; }
+.node-action-card .node-key-backup { margin: 18px 0 0; }
+.node-action-card .node-payout-preview { min-height: 45px; display: flex; align-items: center;
+  justify-content: space-between; gap: 10px; padding: 0 10px; border: 1px solid #303432; background: #090B0A; }
+.node-action-card .node-payout-preview code { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.node-action-card .node-payout-preview .button { min-height: 32px; padding: 0 10px; }
+.node-action-card .node-command { display: flex; align-items: center; gap: 10px; margin: 18px 0 22px;
+  padding: 12px; border: 1px solid var(--line); background: #090B0A; }
+.node-action-card .node-command code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 11px/1.7 var(--mono-font); }
+.node-action-card .node-command .identifier-copy-button { flex: 0 0 auto; }
+.node-stake-status .fee-row { margin-top: 0; border-bottom: 0; }
+.market-panel ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 11px; line-height: 1.9; }
+@media (max-width: 520px) {
+  .status-row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; }
+  .status-row > span { grid-column: 1 / -1; }
+  .status-row strong { text-align: left; }
+  .status-row .status-copy { grid-column: 2; grid-row: 2; }
+  .page-example-label { margin-left: 8px; }
+  .fee-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+  }
+  .fee-row strong {
+    min-width: 0;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .market-fees {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .market-fees strong {
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+  .referral-metrics .metric { padding: 10px; }
+  .referral-code-value { gap: 6px; }
+  .referral-code-value .button { padding: 0 7px; }
+  /* On a phone the label sits above the code, and the code gets the full width. */
+  .referral-code-row { flex-wrap: wrap; align-items: flex-start; }
+  .referral-code-row .referral-code-value { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; }
+  .referral-code-row .referral-code-value strong { flex: 1 1 100%; }
+}

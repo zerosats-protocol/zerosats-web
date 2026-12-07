@@ -1,0 +1,329 @@
+
+.balance-card { padding: 22px 24px 19px; }
+.visibility-toggle { display: flex; align-items: center; gap: 7px; padding: 4px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; }
+.visibility-toggle:hover { color: var(--text); }
+.balance-value { min-height: 70px; display: flex; align-items: center; font: 46px var(--display-font); letter-spacing: -.04em; }
+.balance-value small { margin: 8px 0 0 9px; color: var(--muted); font: 11px var(--mono-font); letter-spacing: .05em; }
+.masked { color: #888D88; letter-spacing: .12em; font: 31px var(--mono-font); }
+.wallet-summary-card { margin-top: 13px; padding: 20px 24px; border: 1px solid var(--line); background: #0C0E0D; }
+.wallet-summary-card h2 { margin: 0 0 13px; font-size: 14px; font-weight: 500; }
+.wallet-summary-card > p { margin: 0; color: var(--muted); font-size: 11px; }
+.wallet-voucher-actions { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.voucher-buy-preview { display: grid; gap: 9px; margin: 18px 0; }
+.voucher-buy-preview > div { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); padding: 8px 0; }
+.voucher-buy-preview dt { color: var(--muted); }
+.voucher-buy-preview dd { margin: 0; text-align: right; font-family: var(--mono-font); }
+@media (max-width: 520px) {
+  .voucher-buy-preview > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .voucher-buy-preview dd { text-align: left; }
+}
+.wallet-recent-list, .claim-record-list { margin: 0; padding: 0; list-style: none; }
+.wallet-recent-list li, .claim-record-list li { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 11px; }
+.wallet-recent-list li span:last-child { color: var(--muted); font-size: 10px; }
+.wallet-recent-list li span:nth-child(2), .claim-record-list li strong { font-family: var(--mono-font); }
+.claim-record-list { margin-top: 14px; }
+.claim-record-list label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.claim-record-list input { width: 18px; height: 18px; accent-color: #F7931A; }
+.demo-input-note {
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: -3px 0 7px;
+  color: var(--muted);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.privacy-payment-selector { margin: 18px 0; padding: 15px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.privacy-payment-selector h3 { margin: 0 0 8px; font-size: 12px; font-weight: 500; }
+.privacy-payment-selector > p { margin: 6px 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+.advanced-privacy-mode { margin-top: 12px; }
+.advanced-privacy-mode summary { min-height: 44px; display: flex; align-items: center; color: var(--text); font-size: 11px; cursor: pointer; }
+.advanced-privacy-mode fieldset { margin: 0; padding: 0; border: 0; }
+.advanced-privacy-mode legend { padding: 8px 0; color: var(--muted); font-size: 10px; }
+.advanced-privacy-mode label { min-height: 44px; display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 11px; cursor: pointer; }
+.advanced-privacy-mode input { width: 17px; height: 17px; accent-color: #F7931A; }
+.advanced-privacy-mode input:disabled + span { color: var(--muted); }
+.wallet-controls { display: flex; flex-wrap: wrap; gap: 9px; margin: 16px 0 0; }
+.connected-pill { min-height: 45px; flex: 1 1 100%; display: flex; align-items: center; gap: 9px; padding: 0 14px; border: 1px solid var(--line); color: #B9BDB8; font-size: 11px; }
+.wallet-zsat-address { min-height: 45px; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center;
+  gap: 9px; color: var(--muted); font-size: 11px; }
+.signing-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.connected-pill code { margin-left: auto; color: #7E837F; font: 10px var(--mono-font); }
+.transfer-card { margin-top: 16px; }
+.transfer-tabs { display: flex; gap: 12px; margin-top: 18px; border-bottom: 1px solid var(--line); }
+.transfer-tabs button { min-height: 44px; padding: 0 14px; border: 0; border-bottom: 2px solid transparent;
+  background: transparent; color: var(--muted); cursor: pointer; }
+.transfer-tabs button[aria-selected="true"] { border-bottom-color: var(--text); color: var(--text); }
+.transfer-glyph { color: #777C78; font-size: 21px; }
+.text-field {
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+  height: 45px;
+  margin: 0 0 17px;
+  padding: 0 12px;
+  border: 1px solid #303432;
+  border-radius: 0;
+  background: #090B0A;
+  color: var(--text);
+  font-size: 12px;
+}
+.text-field::placeholder { color: #565B57; }
+.privacy-note { display: flex; align-items: center; gap: 10px; margin: 19px 2px; color: #777C78; font-size: 11px; }
+.privacy-note > span { color: #B1B5B0; font-size: 18px; }
+.proof-dialog { position: relative; width: min(100%, 360px); min-height: 270px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; border: 1px solid #3B403C; background: #0C0E0D; text-align: center; }
+.proof-dialog h2 { margin: 19px 0 7px; font-size: 18px; font-weight: 500; }
+.proof-dialog p { max-width: 270px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.8; }
+.transaction-dialog {
+  min-width: 0;
+  max-width: 100%;
+  width: min(100%, 520px);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 28px;
+  border: 1px solid #3B403C;
+  background: #0C0E0D;
+}
+.transaction-dialog h2 { margin: 0 0 18px; font-size: 20px; font-weight: 500; }
+.transaction-dialog h3 { margin: 22px 0 8px; font-size: 14px; font-weight: 500; }
+.transaction-dialog p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+.transaction-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.transaction-output-row, .transaction-fee-row {
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.transaction-output-row > span {
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 auto;
+  overflow-wrap: anywhere;
+}
+.transaction-output-row code { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
+.sensitive-identifier-control {
+  min-width: 0;
+  max-width: 100%;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  vertical-align: middle;
+}
+.sensitive-identifier-control code { min-width: 0; max-width: 100%; }
+.identifier-copy-button {
+  min-height: 44px;
+  flex: 0 0 auto;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font-size: 10px;
+  cursor: pointer;
+}
+.identifier-copy-fallback { flex: 1 1 100%; width: 100%; min-width: 0; font-family: var(--mono-font); }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.transaction-output-row strong, .transaction-fee-row strong {
+  flex: 0 0 auto;
+  font-family: var(--mono-font);
+}
+/* A label keeps its width on one line; a long value (an address, a code) wraps instead of squeezing the label. */
+.transaction-fee-row > span { flex: 0 0 auto; max-width: 45%; white-space: nowrap; }
+.transaction-fee-row strong { flex: 1 1 auto; min-width: 0; text-align: right; overflow-wrap: anywhere; word-break: break-all; }
+.transaction-consequence { font-weight: 600; }
+.transaction-toast {
+  position: fixed;
+  z-index: 45;
+  right: 24px;
+  bottom: 24px;
+  width: min(440px, calc(100vw - 48px));
+}
+/* The wallet panel opens at the top right; while it is open the status moves left so both stay readable. */
+body:has(#wallet-account-panel) .transaction-toast { right: auto; left: 24px; }
+.transaction-status li.complete { color: var(--text); }
+.transaction-status li.current { color: var(--orbit-orange); }
+.transaction-status li.failed { color: #C8897F; }
+.transaction-status li.waiting { color: var(--orbit-orange); }
+.transaction-proof-spinner { display: inline-block; margin-right: 5px; vertical-align: middle;
+  animation: node-orbit-rotation 1.4s linear infinite; }
+.transaction-status.failed { color: #C8897F; }
+.proof-done { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid #B9BDB8; border-radius: 50%; font-size: 20px; }
+.wallet-controls .button { flex: 1; }
+@media (max-width: 700px) {
+  .wallet-controls .button { flex: 1 1 42%; padding: 0 9px; gap: 8px; font-size: 10px; }
+}
+.mint-context { max-width: 650px; margin-top: 34px; }
+.mint-context .mint-progress { margin-bottom: 16px; }
+.mint-context .mint-stage-card { margin: 0; }
+.mint-cost-details { margin: 8px 0; border-top: 1px solid var(--line); }
+.mint-cost-details > summary { min-height: 44px; display: flex; align-items: center;
+  color: var(--muted); font-size: 11px; cursor: pointer; }
+.mint-cost-details[open] { padding-bottom: 12px; }
+.mint-progress-item .progress-track { margin: 8px 0 7px; }
+.mint-progress-item .progress-track span { background: #C4C7C2; }
+.claim-state-tag { color: var(--muted); font: 9px var(--mono-font); }
+.claim-state-card .demo-note { margin-bottom: 0; }
+.share-card-footer { margin-top: 27px; padding-top: 12px; border-top: 1px solid var(--line); color: #8B908B; font: 9px var(--mono-font); letter-spacing: .09em; }
+.share-card-footer span { margin: 0 5px; }
+.share-card .button { min-height: 39px; }
+.claim-bench-dot.running, .claim-bench-dot.loading { background: #C6C7A3; animation: claim-bench-pulse 1.15s ease-in-out infinite; }
+.claim-bench-dot.complete { background: #93B894; }
+.claim-bench-dot.error { background: #CD7A73; }
+@keyframes claim-bench-pulse { 50% { opacity: .35; transform: scale(.7); } }
+.transaction-status { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); font-size: 12px; }
+.transaction-status ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.transaction-status li { color: var(--muted); }
+.transaction-status code { overflow-wrap: anywhere; }
+.proof-mark { display: inline-flex; }
+.proof-mark .logo-mark path:nth-child(2) { animation: proof-mark-pulse 2s ease-in-out infinite; }
+@keyframes proof-mark-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  .transaction-proof-spinner { animation: none; }
+  .proof-mark .logo-mark path:nth-child(2),
+  .claim-bench-dot.running,
+  .claim-bench-dot.loading { animation: none; }
+}
+.transaction-reason-code { margin-left: 6px; color: var(--muted); font-size: 10px; }
+.mint-progress { max-width: 650px; margin: 0 0 70px; padding: 21px 25px 18px; border: 1px solid var(--line); background: #0C0E0D; }
+.mint-progress-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 15px; }
+.mint-progress-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+.first-condition { flex: 0 0 auto; padding: 4px 7px; border: 1px solid #343936; color: #9A9F9A; font: 8px var(--mono-font); white-space: nowrap; }
+.mint-progress-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 22px; }
+.mint-progress-label { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-size: 10px; }
+.mint-progress-label strong { color: var(--text); font: 20px var(--display-font); }
+.mint-progress-caption { min-height: 16px; color: var(--muted); font: 9px var(--mono-font); }
+.mint-window-note { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+.mint-review { margin-top: 15px; padding: 13px; border: 1px solid #303532; background: #090B0A; }
+.mint-review p { margin: 0 0 5px; color: #A6AAA5; font-size: 11px; }
+.mint-review p:first-child { color: var(--text); font-family: var(--mono-font); }
+.pending-claim-top, .claim-state-head, .share-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.claim-lesson, .claim-state-card { padding: 23px 24px; border: 1px solid var(--line); background: #0C0E0D; }
+.claim-lesson h2 { margin: 0 0 20px; font-size: 15px; font-weight: 500; }
+.claim-steps { margin: 0; padding: 0; list-style: none; }
+.claim-steps li { display: grid; grid-template-columns: 38px 1fr; gap: 10px; padding: 15px 0; border-top: 1px solid var(--line); }
+.claim-step-number { color: #7C817C; font: 10px var(--mono-font); }
+.claim-steps h3 { margin: 0 0 4px; font-size: 12px; font-weight: 500; }
+.claim-steps p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
+.claim-state-card { margin-top: 13px; }
+.claim-state-card > p { margin: 8px 0 0; color: var(--muted); font-size: 10px; }
+.claim-amount { display: block; margin-top: 18px; font: 34px var(--display-font); letter-spacing: -.03em; }
+.claim-amount small { color: var(--muted); font: 11px var(--mono-font); letter-spacing: 0; }
+.claim-locked-note { padding-top: 10px; border-top: 1px solid var(--line); }
+.share-card { position: relative; margin-top: 13px; padding: 23px 24px 18px; overflow: hidden; border: 1px solid #454A46; background: radial-gradient(ellipse at 88% 8%, #191D1A, #0B0D0C 54%); }
+.share-card-head { justify-content: flex-start; color: #8D928D; font: 9px var(--mono-font); letter-spacing: .1em; }
+.share-card h2 { max-width: 430px; margin: 24px 0 6px; font: 26px/1.2 var(--display-font); font-weight: 500; letter-spacing: -.025em; }
+.share-card > p:not(.share-created) { margin: 0; color: var(--muted); font-size: 11px; }
+.share-created { margin: 11px 0 9px; color: #A7ACA7; font-size: 10px; }
+.claim-back { display: flex; align-items: center; gap: 10px; margin-top: 15px; color: var(--muted); font-size: 11px; }
+
+.claim-bench { width: min(100% - 32px, 680px); min-height: 100svh; margin: 0 auto; padding: max(34px, env(safe-area-inset-top)) 0 max(32px, env(safe-area-inset-bottom)); color: var(--text); font-family: var(--body-font); }
+.claim-bench-header { margin-bottom: 22px; }
+.claim-bench-eyebrow { color: #858B86; font: 9px var(--mono-font); letter-spacing: .14em; }
+.claim-bench-header h1 { margin: 12px 0 8px; font: 30px/1.15 var(--display-font); font-weight: 500; }
+.claim-bench-header > p:last-child { max-width: 560px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.claim-bench-panel { margin-bottom: 13px; padding: 18px; border: 1px solid var(--line); background: #0C0E0D; }
+.claim-bench-status { display: flex; align-items: center; gap: 9px; min-height: 23px; font-size: 12px; }
+.claim-bench-dot { width: 7px; height: 7px; border-radius: 50%; background: #737A74; }
+.claim-bench-results { margin: 16px 0 0; padding: 0; list-style: none; }
+.claim-bench-results li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 14px; min-height: 43px; border-top: 1px solid var(--line); font-size: 11px; }
+.claim-bench-results strong, .claim-bench-average strong { color: var(--text); font: 13px var(--mono-font); }
+.claim-bench-results small { min-width: 65px; color: var(--muted); text-align: right; }
+.claim-bench-average { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.claim-bench-note, .claim-bench-error { margin: 14px 0 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
+.claim-bench-error { color: #E69B91; overflow-wrap: anywhere; }
+.claim-bench-panel h2 { margin: 0 0 14px; font-size: 13px; font-weight: 500; }
+.claim-bench-device { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px 12px; margin: 0; font-size: 10px; line-height: 1.55; }
+.claim-bench-device dt { color: var(--muted); }
+.claim-bench-device dd { margin: 0; overflow-wrap: anywhere; }
+.claim-bench-copy { width: 100%; min-height: 48px; border: 1px solid #AEB3AE; background: #D7DBD6; color: #111411; font-size: 12px; font-weight: 600; cursor: pointer; }
+.claim-bench-insecure { margin: 12px 0 0; color: #A29A88; font-size: 10px; line-height: 1.7; }
+@media (max-width: 700px) {
+  .mint-progress { margin-bottom: 50px; padding: 18px 16px 15px; }
+  .mint-progress-grid { gap: 16px; }
+  .first-condition { margin-left: auto; }
+  .mint-progress-caption { font-size: 8px; line-height: 1.6; }
+  .claim-lesson, .claim-state-card { padding: 19px 16px; }
+  .share-card { padding: 19px 17px 16px; }
+  .claim-bench { width: min(100% - 28px, 680px); }
+  .claim-bench-panel { padding: 16px; }
+  .claim-bench-results li { grid-template-columns: 1fr auto; gap: 8px; }
+  .claim-bench-results small { grid-column: 1 / -1; grid-row: 2; margin-top: -10px; padding-bottom: 7px; text-align: left; }
+  .claim-bench-device { grid-template-columns: 94px minmax(0, 1fr); gap: 9px; } }
+@media (max-width: 520px) {
+  .transaction-output-row, .transaction-fee-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .transaction-output-row strong, .transaction-fee-row strong { text-align: left; }
+  .transaction-fee-row > span { max-width: 100%; white-space: normal; }
+  .transaction-toast {
+    right: 12px;
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    width: calc(100vw - 24px);
+    pointer-events: none;
+  }
+  /* Phones have no room beside the panel: with a status showing, the panel gets shorter and scrolls instead. */
+  body:has(#wallet-account-panel) .transaction-toast { right: 12px; left: auto; }
+  body:has(.transaction-toast) .wallet-account-panel { max-height: 40vh; } }
+
+.transaction-toast {
+  padding: 10px;
+  border: 1px solid var(--line-strong);
+  background: #0C0E0D;
+}
+.transaction-toast-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: #0C0E0D;
+  color: var(--text);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.transaction-toast .transaction-status { padding-right: 34px; }
+.transaction-toast .transaction-status ol { padding-right: 28px; }
+.wallet-metric-heading { display: grid; gap: 7px; }
+.wallet-metric-heading strong { color: var(--text); font: 22px var(--display-font); }
+.wallet-summary-card.wallet-pending-card > p { margin-top: 8px; }
+.sensitive-identifier { overflow-wrap: anywhere; word-break: break-word; }
+.advanced-privacy-mode summary { justify-content: space-between; }
+.details-indicator { color: var(--muted); font: 18px var(--mono-font); }
+.advanced-privacy-mode[open] .details-indicator { font-size: 0; }
+.advanced-privacy-mode[open] .details-indicator::after { content: '−'; font-size: 18px; }
+.wallet-referrer-register-all { display: grid; grid-template-columns: auto 1fr; gap: 4px 8px; align-items: start; }
+.wallet-referrer-register-all small { grid-column: 2; color: var(--muted); }
+.wallet-referrer-others { display: grid; gap: 6px; }
+.wallet-referrer-others small { color: var(--muted); }
+.backup-dialog p { margin: 0 0 16px; }
+.backup-wallet { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #3B403C; font-size: 13px; }
+.backup-wallet div { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 4px 0; }
+.backup-wallet dt { min-width: 96px; color: var(--muted); }
+.backup-wallet dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.backup-check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; cursor: pointer; }
+.backup-check input { margin-top: 3px; }
+/* Full Bitcoin addresses in notes and results have no break points: wrap them inside the box. */
+.market-note, .market-disabled-note, .inline-result, .transaction-dialog p { overflow-wrap: anywhere; }
