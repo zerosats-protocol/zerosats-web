@@ -45,7 +45,7 @@ describe('documentation blocks for the test networks only', () => {
         .toThrow('documentation line 2: write the marker exactly as <!-- signet-only --> or <!-- /signet-only -->');
     }
     expect(() => renderDocumentMarkdown('Before.\n<!--signet-only-->\nFaucet.\n', 'en'))
-      .toThrow('documentation with a signet-only block needs the build network');
+      .toThrow('documentation with a network block needs the build network');
     expect(selectNetworkBlocks('  <!-- signet-only -->  \nFaucet.\n<!-- /signet-only -->', 'mainnet')).toBe('');
     // B9: a marker inside a quote, or lines split by a lone carriage return, are not markers either.
     expect(() => selectNetworkBlocks('A\n> <!-- signet-only -->\n> Faucet.\n> <!-- /signet-only -->', 'mainnet'))
@@ -55,6 +55,21 @@ describe('documentation blocks for the test networks only', () => {
     // CRLF line ends are lines: the block is dropped.
     expect(selectNetworkBlocks('A\r\n<!-- signet-only -->\r\nFaucet.\r\n<!-- /signet-only -->\r\nB', 'mainnet'))
       .toBe('A\nB');
+  });
+
+  // Design DESIGN-MINT-REFERRAL-BTC-20261207 section 4: each network's docs state the MINT referral its nodes run.
+  it('keeps the MINT referral block of the build network\'s mode only', () => {
+    const source = ['A', '<!-- referral-btc -->', 'BTC 10%.', '<!-- /referral-btc -->', '<!-- referral-zsat -->',
+      'ZSAT note.', '<!-- /referral-zsat -->', 'B'].join('\n');
+    expect(selectNetworkBlocks(source, 'mainnet')).toBe('A\nBTC 10%.\nB');
+    expect(selectNetworkBlocks(source, 'signet')).toBe('A\nZSAT note.\nB');
+    expect(selectNetworkBlocks(source, 'regtest')).toBe('A\nZSAT note.\nB');
+    expect(() => selectNetworkBlocks('<!-- referral-btc -->\nA\n<!-- /referral-zsat -->', 'mainnet'))
+      .toThrow('documentation line 3: <!-- /referral-zsat --> inside a referral-btc block');
+    expect(() => selectNetworkBlocks('<!-- Referral-BTC -->\nA', 'mainnet'))
+      .toThrow('write the marker exactly as <!-- referral-btc --> or <!-- /referral-btc -->');
+    expect(() => selectNetworkBlocks('<!-- referral-zsat -->\nA', 'signet'))
+      .toThrow('<!-- referral-zsat --> has no <!-- /referral-zsat -->');
   });
 
   it('never renders a block without knowing the build network', () => {
@@ -171,6 +186,33 @@ describe('documentation blocks for the test networks only', () => {
     const chapters = await builtChapters('mainnet');
     for (const [chapter, module] of chapters) {
       for (const phrase of Object.values(DEVELOPMENT_KEYS)) expect(module, chapter).not.toContain(phrase);
+    }
+  });
+
+  // Design DESIGN-MINT-REFERRAL-BTC-20261207 section 4 (CTO: no "same price" wording; zh and en first).
+  it('states the BTC referral in the mainnet build and the ZSAT reward in the signet build', async () => {
+    const [mainnet, signet] = [await builtChapters('mainnet'), await builtChapters('signet')];
+    const phrases: Record<string, [string, string]> = {
+      en: ['10% of its price (rounded down) in bitcoin', 'credits that referrer with'],
+      'zh-CN': ['价款的 10%（向下取整）以比特币', '每份给该引荐人记'],
+    };
+    for (const [locale, [btc, zsat]] of Object.entries(phrases)) {
+      expect(mainnet.get(`${locale}/minting`), locale).toContain(btc);
+      expect(mainnet.get(`${locale}/minting`), locale).not.toContain(zsat);
+      expect(signet.get(`${locale}/minting`), locale).toContain(zsat);
+      expect(signet.get(`${locale}/minting`), locale).not.toContain(btc);
+      for (const id of CHAPTER_IDS) {
+        const chapter = mainnet.get(`${locale}/${id}`) as string;
+        for (const phrase of ['same price', '人人同价', '价格相同', 'no-referrer address (ZSAT', '无引荐人地址（ZSAT']) {
+          expect(chapter, `${locale}/${id} ${phrase}`).not.toContain(phrase);
+        }
+      }
+    }
+    // Every language: only the btc-10pct text names the 546 sats floor of a referral payment.
+    for (const locale of DOCUMENT_LOCALES) {
+      expect(mainnet.get(`${locale}/minting`), locale).toContain('546');
+      expect(signet.get(`${locale}/minting`), locale).not.toContain('546');
+      expect(mainnet.get(`${locale}/minting`), locale).not.toContain('REFERRAL_REWARD_ZSAT_PER_SHARE');
     }
   });
 });

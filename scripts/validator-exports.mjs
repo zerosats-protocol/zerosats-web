@@ -8,11 +8,15 @@
 // come with the single-UTXO reveals (4ef1da154, 3ae3943c2, 87893f1e0); c044de2d7 adds the batch referrer
 // registrations; a28947a89 adds the scan v2 hashes (scanAcc, lotsDigest) and the state proof item text; ce9183040
 // exports those hashes from the light ./scan-digests entry (SHA-256 only); ee703c35f adds the Node-only state root
-// exports and recorded scan pages the tests use.
+// exports and recorded scan pages the tests use; 5dad9c4d3 adds the "btc-10pct" MINT referral (the mode table, the
+// referral split and the multi-node referral read buildMint requires); 97a1c6855 lets a MINT draft stopped before
+// signing give its key index back; 4c8da5089 checks the index again before holding it and gives it back when the
+// check after the build throws; 3f17ec093 (what the signet nodes run since 12-08) gives a build on an index already
+// handed to signing the code MINT_KEY_INDEX_USED.
 import { readFile, realpath } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-export const REQUIRED_VALIDATOR_COMMIT = 'ee703c35f';
+export const REQUIRED_VALIDATOR_COMMIT = '3f17ec093';
 export const REQUIRED_VALIDATOR_EXPORTS = Object.freeze({
   'zerosats-validator/wallet-browser': [
     'MINT_KEY_SCAN_GAP_LIMIT',
@@ -29,6 +33,11 @@ export const REQUIRED_VALIDATOR_EXPORTS = Object.freeze({
     'MAX_REFERRER_REGISTRATIONS_PER_BATCH',
     // The refund-key scan window the stake lookup uses (own-stakes.ts), exported from 4c4694322.
     'MAX_REFUND_KEY_SCAN_RANGE',
+    // The agreed referral facts a "btc-10pct" MINT is built from (5dad9c4d3).
+    'readAgreedMintReferral',
+    // A MINT draft's key index: given back before signing, or marked used when signing starts (97a1c6855).
+    'releaseUnsignedMintKeyIndex',
+    'markMintKeyIndexSigning',
   ],
   // Scan v2 (ce9183040): the scan accumulator the cursor keeps and the market lot digest, without the wallet bundle.
   'zerosats-validator/scan-digests': [

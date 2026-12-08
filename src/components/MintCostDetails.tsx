@@ -10,8 +10,11 @@ import type { Translator } from '../pages/page-types';
 const referralRewardText = getReferralRewardText();
 const noReferrerRewardAddress = getNoReferrerRewardAddress(ACTIVE_NETWORK);
 
-export function MintCostDetails(props: { locale: Locale; t: Translator; voucherWalletAddress: string }) {
-  const { locale, t, voucherWalletAddress } = props;
+// btc: the nodes run the "btc-10pct" MINT rule, under which a referral is 10% of the payment in BTC and there is no
+// no-referrer address.
+export function MintCostDetails(props: { locale: Locale; t: Translator; voucherWalletAddress: string;
+  btc?: boolean }) {
+  const { locale, t, voucherWalletAddress, btc = false } = props;
   return <details class="mint-cost-details">
     <summary>{t('mint.costDetails')}</summary>
     <p class="term-help">
@@ -28,8 +31,9 @@ export function MintCostDetails(props: { locale: Locale; t: Translator; voucherW
         ? formatSensitiveIdentifier(voucherWalletAddress)
         : t('mint.notConfigured')}</code>
     </p>
-    <p class="form-note">{t('mint.referralReward', { amount: referralRewardText })}</p>
-    {noReferrerRewardAddress && <p class="form-note">
+    {btc ? <p class="form-note">{t('mint.referralBtc')}</p>
+      : <p class="form-note">{t('mint.referralReward', { amount: referralRewardText })}</p>}
+    {!btc && noReferrerRewardAddress && <p class="form-note">
       <CopyableSensitiveIdentifier value={noReferrerRewardAddress} t={t} />
     </p>}
   </details>;

@@ -36,14 +36,31 @@ The project holds a small number of addresses. Each is fixed in the consensus pa
 
 | Address | What it receives | Who controls it | How to check |
 | --- | --- | --- | --- |
+<!-- referral-zsat -->
 | Treasury (Bitcoin) | The sats paid for every minted share | The project founder | Public Bitcoin address: any block explorer |
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+| Treasury (Bitcoin) | The sats paid for every minted share, less the 10% a MINT with a referral pays the referrer (4.5) | The project founder | Public Bitcoin address: any block explorer |
+<!-- /referral-btc -->
+<!-- referral-zsat -->
 | No-referrer address (ZSAT, shielded) | The referral reward of every MINT made without a referrer (4.5) | The project founder | Every node computes the total received; a published view key lets anyone decrypt each incoming note |
+<!-- /referral-zsat -->
 | No-referrer address (Bitcoin) | The {{bps:REFERRER_FEE_BPS}} referral share of market sales when the buyer has no registered referrer (5.5) | The project founder | Public Bitcoin address: any block explorer |
 | Voucher wallet (Bitcoin) | Payments for privacy vouchers (Chapter 7) | The project, 2-of-3 multisig | Public Bitcoin address; settlements are written on chain |
 
+<!-- referral-zsat -->
 In the rest of this documentation, "the no-referrer address" means the one of these two that fits the context: the ZSAT address for mint rewards, the Bitcoin address for market fees.
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+In the rest of this documentation, "the no-referrer address" means the Bitcoin address above.
+<!-- /referral-btc -->
 
+<!-- referral-zsat -->
 Any spending from the treasury or the no-referrer addresses is disclosed publicly, with its purpose. A view key shows what a shielded address receives, not what it spends, so for the ZSAT address this disclosure is the only record of outgoing use.
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+Any spending from the treasury or the no-referrer address is disclosed publicly, with its purpose.
+<!-- /referral-btc -->
 
 > [!NOTE]
 > The project's own node is a node like any other: its public key is published on this site and on chain, but the wallet does not prefer it when it compares state roots (3.5). Its only special role is deciding whether a rule change locks in during the guardian period (8.8).

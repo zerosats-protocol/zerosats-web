@@ -31,6 +31,9 @@ Ban đầu có thể chỉ có một đến ba nút, nên quy tắc hai phần b
 - Phía Bitcoin là công khai. Giao dịch riêng tư một phần, giao dịch đúc hay mua đều để lộ địa chỉ Bitcoin đã trả tiền.
 - Thời điểm có thể bị liên hệ. Nhận ZSAT rồi chi ngay, hoặc mua rồi chuyển đi đúng số lượng đó, có thể khiến các hành động bị liên kết.
 - Quyền riêng tư ở tầng mạng, chẳng hạn ẩn địa chỉ IP với các nút, nằm ngoài phạm vi giao thức. Hãy dùng Tor hoặc VPN nếu điều đó quan trọng với bạn.
+<!-- referral-btc -->
+- Một lần MINT có người giới thiệu trả vào địa chỉ nhận của người giới thiệu trong cùng giao dịch với khoản thanh toán của người đúc, nên hai địa chỉ Bitcoin này được liên kết công khai trên chuỗi.
+<!-- /referral-btc -->
 
 ## 8.6 Khóa
 
@@ -42,6 +45,11 @@ Ban đầu có thể chỉ có một đến ba nút, nên quy tắc hai phần b
 
 - **Lô tối thiểu**: tổng giá của mỗi lô phải ít nhất {{const:MIN_LOT_PRICE_SATS}} sats. Một phần {{const:ZSAT_PER_SHARE}} ZSAT chỉ đạt mức này khi giá từ {{const:ONE_SHARE_MIN_LIST_PRICE_SATS_PER_ZSAT}} sats/ZSAT trở lên, nên dưới mức giá đó một phần đơn lẻ không thể niêm yết riêng; hãy gộp hai phần hoặc chờ giá tăng. Trang web này chỉ niêm yết theo các cỡ lô chuẩn 1, 2, 5 × 10ⁿ ZSAT, nên lô nhỏ nhất là cỡ chuẩn nhỏ nhất trị giá ít nhất {{const:MIN_LOT_PRICE_SATS}} sats ở giá niêm yết. Khi số dư chưa đủ một lô, trang niêm yết sẽ báo ngay.
 - **Trả dư khi đúc**: khi sắp bán hết, MINT có thể nhận ít phần hơn yêu cầu; phần trả dư không được hoàn lại (4.4).
+<!-- referral-btc -->
+- **Đúc với 90% giá**: tiền giới thiệu là 10% giá của lần MINT, nên người đúc tự giới thiệu ví thứ hai của mình thực chất đúc với 90% giá. Giao thức không thể phân biệt điều này với một lần giới thiệu thật.
+- **Tiền giới thiệu do lần MINT không hợp lệ trả**: 10% được trả ngay trong giao dịch MINT. Nếu MINT không hợp lệ, chẳng hạn được xác nhận sau thời gian đúc, khoản tiền giới thiệu cũng không được hoàn lại, giống phần còn lại của khoản thanh toán.
+- **Đăng ký và tổ chức lại khối**: nếu một lần tổ chức lại khối xóa việc đăng ký của người giới thiệu, các lần MINT ghi tên người đó trong khoảng thời gian ấy vẫn trả vào địa chỉ của người giới thiệu, nhưng việc giới thiệu không được ghi nhận và không gắn địa chỉ thanh toán. Vì vậy chỉ nên chia sẻ liên kết sau khi việc đăng ký đã được xác nhận.
+<!-- /referral-btc -->
 - **Ví**: chỉ hỗ trợ UniSat và OKX Wallet, chỉ địa chỉ Taproot.
 - **Kênh giao dịch**: thị trường là cách tích hợp duy nhất để đổi ZSAT lấy bitcoin. Không có niêm yết trên sàn và không hứa hẹn điều đó.
 

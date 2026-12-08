@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { recordDemoMint } from '../wallet/claim-ledger';
-import { MAX_MINT_SHARES_PER_TX, MIN_MINT_SHARES_PER_TX, VOUCHER_PRICE_SATS, VOUCHERS_PER_MINT,
-  ZSAT_PER_SHARE } from 'zerosats-validator/consensus/params';
-import {
-  requestRegtestConnect,
-  requestRegtestStatus,
-  subscribeToRegtest,
-} from '../wallet/regtest-actions';
+import { MAX_MINT_SHARES_PER_TX, MIN_MINT_SHARES_PER_TX, VOUCHER_PRICE_SATS, VOUCHERS_PER_MINT }
+  from 'zerosats-validator/consensus/params';
+import { shownMintRule } from '../mint/referral-mode';
+import { MintReferralSplit } from '../components/MintReferralSplit';
+import { buildRegtestMint, finalizeRegtestMint, requestRegtestConnect, requestRegtestStatus, subscribeToRegtest }
+  from '../wallet/regtest-actions';
 import type { RegtestStatus } from '../wallet/regtest-client';
 import { MintProgress } from '../components/MintProgress';
 import { MintStagePrices } from '../components/MintStagePrices';
@@ -27,7 +26,6 @@ import { createMintTransactionOutputs } from '../api/transaction-output-builders
 import { isWalletConnected, subscribeToCurrentWalletConnection } from '../wallet/wallet-connection-state';
 import { ACTIVE_NETWORK } from '../node/network';
 import { getPendingReferralCode } from '../referral/pending-referral-code';
-import { buildRegtestMint, finalizeRegtestMint } from '../wallet/regtest-actions';
 import { RegtestWalletAdapter } from '../wallet/adapters';
 import { prepareSigning, signPreparedPsbt, type PreparedSigning } from '../wallet/psbt-confirmation';
 import { MintRegtestControls } from '../components/MintRegtestControls';
@@ -45,6 +43,8 @@ import { requestWalletReconnect } from '../wallet/wallet-reconnect-request';
 const voucherFeeSats = VOUCHER_PRICE_SATS * BigInt(VOUCHERS_PER_MINT);
 
 export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction }: PageProps) {
+  const rule = shownMintRule(snapshot.mintReferralMode, ACTIVE_NETWORK);
+  const { mode: referralMode, btc: btcReferral, zsatPerShare } = rule;
   const [units, setUnits] = useState(1);
   const [review, setReview] = useState(false);
   const [recorded, setRecorded] = useState(false);
@@ -116,7 +116,7 @@ export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction
       setRegtest(result);
       setRegtestMintTxid(result.mint.txid);
       setRegtestNotice(t('regtest.mintRecorded', {
-        amount: (BigInt(units) * ZSAT_PER_SHARE).toLocaleString(),
+        amount: (BigInt(units) * zsatPerShare).toLocaleString(),
         txid: formatSensitiveIdentifier(result.mint.txid),
       }));
       setRegtestDraft(null);
@@ -128,7 +128,7 @@ export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction
     }
   };
   const soldShares = getMintSoldShares(snapshot, regtest);
-  const mintPricing = getMintPricing(soldShares, units);
+  const mintPricing = getMintPricing(soldShares, units, referralMode);
   const networkFeeSats = estimateNetworkFee('MINT', {}, snapshot.feeRateSatPerVb);
   const p2aMarkerSats = useP2aMarkerSats();
   const totalSats = networkFeeSats === null
@@ -192,13 +192,8 @@ export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction
     <MintEndedResults api={activeApi} dataVersion={snapshot.height} locale={locale} t={t}
       snapshot={snapshot} soldShares={soldShares} onNavigate={onNavigate} />
   </PageFrame>;
-  return <PageFrame
-    locale={locale}
-    t={t}
-    eyebrow={t('mint.eyebrow')}
-    title={t('mint.title')}
-    subtitle={t('mint.subtitle')}
-  >
+  return <PageFrame locale={locale} t={t} eyebrow={t('mint.eyebrow')} title={t('mint.title')}
+    subtitle={t('mint.subtitle')}>
     <div class="mint-workspace">
       <section class="form-card mint-primary-form">
         <label class="field-label" for="mint-units">{t('mint.quantity')}</label>
@@ -240,6 +235,8 @@ export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction
         </div>
         <MintReferralField t={t} code={mintReferralCode} open={referralFieldOpen}
           onInput={updateMintReferralCode} error={isNodeDataSource ? mintReferralError : undefined} />
+        {btcReferral && mintReferralCode && !mintReferralError && <MintReferralSplit
+          paymentSats={mintPricing.mintCostSats} locale={locale} t={t} />}
         <MintReferralNotices status={referralBindingStatus} ownCode={ownReferralCode} t={t} />
         {isNodeDataSource && <MintStartNotice state={mintAvailability} locale={locale} t={t} />}
         {mintClosed && <p role="status">{t('mint.ended')}</p>}
@@ -256,7 +253,7 @@ export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction
         {review && <div class="mint-review" role="status">
           <p>{t('mint.reviewSummary', {
             count: units,
-            total: (ZSAT_PER_SHARE * BigInt(units)).toLocaleString(locale),
+            total: (zsatPerShare * BigInt(units)).toLocaleString(locale),
           })}</p>
           {!isNodeDataSource && <p>{recorded ? t('mint.demoMintSuccess') : t('mint.success')}
             {!recorded && <> · {t('mint.mock')}</>}
@@ -282,16 +279,18 @@ export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction
           </p>}
         </div>}
         <p class="form-note"><LineTailText text={t('mint.notice')} locale={locale} /></p>
-        <MintCostDetails locale={locale} t={t} voucherWalletAddress={mintPricing.voucherWalletAddress} />
+        <MintCostDetails locale={locale} t={t} voucherWalletAddress={mintPricing.voucherWalletAddress}
+          btc={btcReferral} />
         {import.meta.env.DEV && <MintRegtestControls t={t} locale={locale} regtest={regtest} busy={regtestBusy}
           notice={regtestNotice} txid={regtestMintTxid} units={units}
-          shareAmount={ZSAT_PER_SHARE.toLocaleString(locale)} prepared={regtestDraft?.prepared ?? null}
+          shareAmount={zsatPerShare.toLocaleString(locale)} prepared={regtestDraft?.prepared ?? null}
           onMint={runRegtestMint} onSign={signAndBroadcastRegtestMint} />}
       </section>
       <div class="mint-context">
         <MintJourney stage={stage} t={t} onOpenStatus={() => onNavigate('status')} />
         <MintProgress snapshot={snapshot} t={t} regtest={regtest} locale={locale} />
-        <MintStagePrices soldShares={soldShares} locale={locale} t={t} />
+        <MintStagePrices soldShares={soldShares} mode={referralMode} nodeStages={snapshot.mintStages}
+          locale={locale} t={t} />
       </div>
     </div>
   </PageFrame>;

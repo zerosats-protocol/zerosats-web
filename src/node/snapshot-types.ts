@@ -1,4 +1,5 @@
 import type { NodeUpgradeView } from '../api/node-upgrade';
+import type { MintReferralMode } from '../mint/referral-mode';
 
 export type NetworkStage = 'mint' | 'premarket' | 'market';
 
@@ -9,6 +10,10 @@ export interface NodeSnapshot {
   nodeMetricsAvailable?: boolean;
   mintedShares: number;
   totalShares: number;
+  // The MINT referral mode the node's /mint/stage reports (absent: the network's own; null: a mode this network does
+  // not run), and the stage price table it serves: the mint page shows the nodes' table, not one of its own.
+  mintReferralMode?: MintReferralMode | null;
+  mintStages?: Array<{ stage: number; priceSatsPerZsat: number; priceSatsPerShare: number }>;
   nodeCount: number;
   observerNodeCount: number | null;
   stakedNodeCount: number;

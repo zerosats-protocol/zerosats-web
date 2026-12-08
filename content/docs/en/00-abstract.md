@@ -19,7 +19,12 @@ Bitcoin's ledger is fully public. Once an address is linked to an identity, ever
 
 ## 0.3 Issuance and market
 
+<!-- referral-zsat -->
 The total supply is {{const:TOTAL_SUPPLY_ZSAT}} ZSAT, all created through public minting, with nothing reserved. Each minted share gives the minter {{const:ZSAT_PER_SHARE}} ZSAT and creates {{const:REFERRAL_REWARD_ZSAT_PER_SHARE}} ZSAT as a referral reward; without a referrer, that reward is credited to the no-referrer address (Chapter 1). Minting runs in {{const:MINT_STAGE_COUNT}} stages of {{const:MINT_STAGE_SHARES}} shares each, with a rising price per stage.
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+The total supply is {{const:TOTAL_SUPPLY_ZSAT}} ZSAT, all created through public minting, with nothing reserved. Each minted share gives the minter {{const:ZSAT_PER_SHARE}} ZSAT. No ZSAT is created for referrals: a MINT with a referral pays 10% of its price in bitcoin to the referrer (4.5). Minting runs in {{const:MINT_STAGE_COUNT}} stages of {{const:MINT_STAGE_SHARES}} shares each, with a rising price per stage.
+<!-- /referral-btc -->
 
 After minting ends, holders can list ZSAT for sale in the protocol's market. Each sale settles atomically in one Bitcoin transaction, with no custodian (Chapter 5).
 

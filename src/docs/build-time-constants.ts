@@ -2,8 +2,8 @@ import {
   MAX_CLAIM_OWNERS,
   MAX_MINT_SHARES_PER_TX,
   STATUS_DIGEST_INTERVAL_BLOCKS,
-  ZSAT_PER_SHARE,
 } from 'zerosats-validator/consensus/params';
+import { ZSAT_PER_SHARE } from '../validator/pending-exports';
 import { mintParameters, mintStartHeight } from '../node/network-params';
 
 // UNSTAKE_DELAY_BLOCKS is exported only by the validator's wallet entry, which the browser bundle may load only
@@ -29,7 +29,8 @@ export interface MintStagePriceRow {
   readonly satsPerShare: bigint;
 }
 
-// One row per mint stage, from the build network's stage price table; a share is ZSAT_PER_SHARE ZSAT.
+// One row per mint stage, from the build network's stage price table; a share is ZSAT_PER_SHARE ZSAT (by the network's
+// MINT referral mode).
 export function mintStagePriceRows(): readonly MintStagePriceRow[] {
   return mintParameters().stageUnitPricesSatsPerZsat.map((satsPerZsat, index) => ({
     stage: index + 1,

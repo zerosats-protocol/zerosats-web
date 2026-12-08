@@ -19,7 +19,12 @@ title: 摘要
 
 ## 0.3 發行與市場
 
+<!-- referral-zsat -->
 ZSAT 總量為 {{const:TOTAL_SUPPLY_ZSAT}} 枚，全部在公開鑄造中產生，沒有預留份額。每鑄造 1 份，鑄造者得到 {{const:ZSAT_PER_SHARE}} 枚，另有 {{const:REFERRAL_REWARD_ZSAT_PER_SHARE}} 枚作為引薦獎勵；沒有引薦人時，這部分記入無引薦人位址（第 1 章）。鑄造分 {{const:MINT_STAGE_COUNT}} 個階段，每個階段 {{const:MINT_STAGE_SHARES}} 份，價格逐段上升。
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+ZSAT 總量為 {{const:TOTAL_SUPPLY_ZSAT}} 枚，全部在公開鑄造中產生，沒有預留份額。每鑄造 1 份，鑄造者得到 {{const:ZSAT_PER_SHARE}} 枚。引薦不產生 ZSAT：帶引薦的 MINT 把價款的 10% 以比特幣付給引薦人（4.5）。鑄造分 {{const:MINT_STAGE_COUNT}} 個階段，每個階段 {{const:MINT_STAGE_SHARES}} 份，價格逐段上升。
+<!-- /referral-btc -->
 
 鑄造結束後，持有人可以在協議內的市場掛單出售。成交在一筆比特幣交易裡原子完成，沒有託管方，詳見第 5 章。
 

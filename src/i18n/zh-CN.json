@@ -70,6 +70,10 @@
     "fundingOutputTooSmall": "钱包里没有一笔比特币输出达到 {minimumSats} sats，不够支付这笔交易的数据载体和手续费；请先向钱包充值。",
     "claimRecordsChanged": "这些记录已不再等待领取。请重新打开领取页面后再试。",
     "mintTermsChanged": "铸造付款和你确认时不一致：铸造价格或收款地址变了。什么都没有发送。请重新查看并确认。",
+    "mintKeyIndexInUse": "什么都没有发送：这次铸造要用的钱包密钥编号已被占用。如果你有一笔铸造还在等待确认，请等它确认后再刷新页面重试；否则请刷新页面后再试。",
+    "mintReferralUnconfirmed": "节点还没有就这笔铸造的引荐人收款地址达成一致。什么都没有发送。请稍后再试。",
+    "mintReferralModeMismatch": "节点运行的铸造规则与本网站不同。什么都没有发送。请刷新页面；如果仍然这样，说明节点或网站的版本过旧。",
+    "mintReferralChanged": "这笔铸造的引荐和你填写的不一样。什么都没有发送。请重新查看并确认。",
     "claimTermsChanged": "要领取的数量和你确认时不一致。什么都没有发送。请刷新领取页后重试。",
     "claimTooManyOwners": "一笔领取最多覆盖 {max} 次铸造，其余的请在下一步领取。",
     "nodeBusyRetrying": "节点暂时已满，稍后重试。",
@@ -296,7 +300,24 @@
     "totalShares": "总份数",
     "closeHeight": "窗口结束高度",
     "yourShare": "你的份额",
-    "details": "详情"
+    "details": "详情",
+    "referralBoundOther": "你的付款地址已经绑定了一位引荐人，所以这笔铸造会把 {sats}（付款的 10%）付给这位引荐人的地址 {address}，而不是你填写的引荐码。其余付给项目国库。",
+    "referralNotPaid": {
+      "UNKNOWN": "你填写的引荐码不是已登记的引荐人。",
+      "INELIGIBLE": "这个引荐码的引荐人还没有铸造过，暂时不能收引荐。",
+      "NO_PAYOUT_SCRIPT": "这个引荐码的引荐人还没有登记比特币收款地址。",
+      "SELF": "这是你自己的引荐码，或者它的收款地址是你自己的地址。",
+      "BELOW_DUST": "这笔付款的 10% 不到 546 sats，低于比特币网络转发的最小输出。",
+      "PAYER_UNRESOLVED": "读不到你的付款地址绑定的引荐人。",
+      "PROTOCOL_SCRIPT": "引荐人的收款地址是项目自己的地址之一。",
+      "OTHER": "你填写的引荐码不能付引荐。"
+    },
+    "referralNotPaidAllToProject": "这笔铸造不付引荐：付款全部付给项目国库。确认即不带引荐铸造，也可以返回。",
+    "referralPaid": "这笔铸造会把 {sats}（付款的 10%）付给引荐人的地址 {address}，其余付给项目国库。确认即签名，也可以返回。",
+    "referralBtc": "填写引荐码时，铸造付款的 10% 在同一笔交易里付到引荐人登记的地址，其余付给项目国库。没有引荐码，或引荐码不能付时，付款全部付给国库。签名前确认框会写明是哪一种。",
+    "referralSplit": "引荐分配",
+    "referralSplitAmounts": "项目国库 {projectSats} sats · 引荐人 {referrerSats} sats（10%）",
+    "referralSplitBelowDust": "这笔付款的 10% 不到 546 sats，所以付款全部付给项目国库。"
   },
   "wallet": {
     "relayNodeUnchecked": "提示：当前节点数据还不能确认这个中继节点没有作恶或版本过旧（测试网才会出现这条提示，主网会直接拒绝）。",
@@ -756,6 +777,17 @@
       "buy": "支付引荐人 {amount} sats 的买入交易："
     },
     "referencePrice": "参考价",
+    "lastTrade": {
+      "label": "最近成交价",
+      "value": "{price} sats/ZSAT · 区块 {height}"
+    },
+    "priceRule": {
+      "summary": "参考价怎么变动",
+      "notLastTrade": "参考价是全网节点共识的当前价，不是最近一笔成交的价格。每 {interval} 个区块评估一次，每次最多变动一个价位。",
+      "up": "上调一个价位：自上次评估以来至少有 {sales} 笔买入（每笔总额不少于 {minSats} sats），按成交金额加权的中位价高于参考价，并且参考价上已没有挂单。",
+      "down": "下调一个价位：上述中位价低于参考价；或参考价上仍有挂单，且计时已满 {timeout} 个区块。计时在价格变动或开市时、参考价上原本没有挂单而有新挂单时、参考价上最早的那个包被买走时重新开始。",
+      "limit": "下调限速：任意 {window} 个区块内最多下调 {maxTicks} 个价位；上调不设限制。"
+    },
     "referenceUnavailable": "暂不可用",
     "regtestSnapshotUnavailable": "无法读取 regtest 市场快照（错误码：{code}）。",
     "referenceRule": "开市价 = 最后一段铸造价（目前 {price} sats/ZSAT）· 每 {blocks} 块评估一次",
@@ -992,7 +1024,13 @@
     "connectWallet": "连接钱包后查看",
     "dataNotAvailable": "测试网暂未开放引荐数据。",
     "codeReadFailed": "无法读取引荐码，请重试。",
-    "neutralRules": "别人用你的引荐码铸造时，每份你得到 {mintReward} ZSAT；在市场买入时，你得到成交价的 {buyPercent}%，这部分从卖家的所得中扣除，不额外增发。每个地址只能绑定一个引荐人，也不能引荐自己。"
+    "neutralRules": "别人用你的引荐码铸造时，每份你得到 {mintReward} ZSAT；在市场买入时，你得到成交价的 {buyPercent}%，这部分从卖家的所得中扣除，不额外增发。每个地址只能绑定一个引荐人，也不能引荐自己。",
+    "btcRules": "别人用你的引荐码铸造时，铸造付款的 10% 以 BTC 在同一笔交易里付到你登记的收款地址。你还没有登记收款地址时，付款全部付给项目国库。在市场买入时，你得到成交价的 {buyPercent}%，这部分从卖家的所得中扣除，不额外增发。每个地址只能绑定一个引荐人，也不能引荐自己。",
+    "btcRegisterFirst": "想收到铸造引荐：先铸造至少 1 份拿到引荐码，再在下面登记收款地址（铸造期间就可以登记），登记至少确认 1 块后再分享链接。在那之前的铸造不会付给你。如果想方便对账，可以改用一个只收引荐的地址（必须是你自己控制的 Taproot 地址）。",
+    "btcPayoutAddress": "铸造引荐付到",
+    "btcExplorerLink": "在区块浏览器查看",
+    "btcPaidInMint": "每笔引荐在对方的铸造交易里直接付到这个地址。如果想方便对账，可以改用一个只收引荐的地址（必须是你自己控制的 Taproot 地址）。",
+    "btcDedicatedAddress": "铸造引荐会在对方的铸造交易里直接付到这个地址。如果想方便对账，可以改用一个只收引荐的地址（必须是你自己控制的 Taproot 地址）。"
   },
   "node": {
     "connectToStake": "连接钱包后才能质押：质押的 ZSAT 从你的钱包里扣。",
@@ -1114,6 +1152,7 @@
     "buy": "买入",
     "cancel": "撤单",
     "purposeMint": "铸造费用",
+    "purposeMintReferral": "引荐人（10%）",
     "purposeClaim": "领取余额（演示单位）",
     "purposeTransfer": "转账（演示单位）",
     "destinationWallet": "你的钱包",

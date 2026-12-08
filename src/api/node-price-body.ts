@@ -2,7 +2,8 @@ import { NodeApiError } from './node-client-errors';
 import { MAX_LIST_LOTS } from 'zerosats-validator/consensus/params';
 import { MAX_PRESIGN_PSBT_CHARS } from './node-listing-presigs-validation';
 
-// A price view contains bounded history and maps; cap its wire bytes before JSON decoding as well.
+// A price view contains bounded history and maps; cap its wire bytes before JSON decoding as well. The explorer
+// answers the market page reads (a page of block summaries, one block) share the cap.
 const MAX_MARKET_PRICE_RESPONSE_BYTES = 1_000_000;
 // Each PSBT is capped by the node's presig store; the remainder covers the bounded JSON envelope.
 const MAX_LISTING_PRESIG_RESPONSE_BYTES = MAX_LIST_LOTS * MAX_PRESIGN_PSBT_CHARS + 2_048;
@@ -22,7 +23,7 @@ export function isStateProofPath(path: string): boolean {
 // Answers read with a byte bound before JSON decoding, with their size kept for the scan page checks.
 export function hasBoundedNodeBody(path: string): boolean {
   return path === '/market/price' || path.startsWith('/listings/') || isStateProofPath(path)
-    || path.startsWith('/notes/scan');
+    || path.startsWith('/notes/scan') || path.startsWith('/explorer/');
 }
 
 function responseByteLimit(path: string): number {

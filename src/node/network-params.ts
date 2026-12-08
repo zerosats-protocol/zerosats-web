@@ -3,12 +3,9 @@
 import { getMarketOpenStatus } from 'zerosats-validator/consensus/browser';
 import { getMintStageView, quoteMintPayment, unitPriceAtShare } from 'zerosats-validator/mint-pricing';
 import {
-  ATOMIC_PER_SHARE,
-  NETWORK_MARKET_PARAMETERS,
-  NETWORK_MINT_PARAMETERS,
-  REFERRAL_REWARD_ATOMIC_PER_SHARE,
-  type ZsatNetwork,
+  NETWORK_MARKET_PARAMETERS, NETWORK_MINT_PARAMETERS, type ZsatNetwork,
 } from 'zerosats-validator/consensus/params';
+import { mintEconomics, networkMintReferralMode, type MintReferralMode } from '../mint/referral-mode';
 import { ACTIVE_NETWORK } from './network';
 
 export function mintParameters(network: ZsatNetwork = ACTIVE_NETWORK) {
@@ -37,13 +34,17 @@ export function marketOpenStatus(
 }
 
 // The mint pricing config of a network: its stage size, stage prices and total shares, always passed explicitly (the
-// validator's mint-pricing functions must never fall back to their regtest defaults).
-export function mintPricingConfig(network: ZsatNetwork) {
+// validator's mint-pricing functions must never fall back to their regtest defaults), and the share size of its MINT
+// referral mode (9,000 ZSAT to the buyer under "zsat-note-v1", 10,000 under "btc-10pct"; the stage prices per ZSAT are
+// the same).
+export function mintPricingConfig(network: ZsatNetwork, mode: MintReferralMode = networkMintReferralMode(network)) {
   const mint = mintParameters(network);
   return {
     max_shares: mint.totalShares,
     stage_shares: mint.stageShares,
     stage_unit_prices: mint.stageUnitPricesSatsPerZsat,
+    referral_mode: mode,
+    zsat_atomic_per_share: mintEconomics(mode).atomicPerShare,
   };
 }
 
@@ -52,16 +53,20 @@ export function lastMintedSharePrice(soldShares: number, network: ZsatNetwork = 
 }
 
 // The only callers of getMintStageView and quoteMintPayment (tests/network-params.test.ts checks this).
-export function mintStageView(soldShares: number, network: ZsatNetwork = ACTIVE_NETWORK) {
-  return getMintStageView(soldShares, mintPricingConfig(network));
+export function mintStageView(soldShares: number, network: ZsatNetwork = ACTIVE_NETWORK, mode?: MintReferralMode) {
+  return getMintStageView(soldShares, mintPricingConfig(network, mode));
 }
 
-export function mintPaymentQuote(shares: number, soldShares: number, network: ZsatNetwork = ACTIVE_NETWORK) {
-  return quoteMintPayment(shares, soldShares, mintPricingConfig(network));
+export function mintPaymentQuote(shares: number, soldShares: number, network: ZsatNetwork = ACTIVE_NETWORK,
+  mode?: MintReferralMode) {
+  return quoteMintPayment(shares, soldShares, mintPricingConfig(network, mode));
 }
 
-// MINT_TOTAL_SUPPLY_ATOMIC is the mainnet/regtest value; the validator exports no per-network total, so this applies
-// its formula (shares x (share + referral reward)) to this network's share count (a short schedule on signet).
-export function mintTotalSupplyAtomic(network: ZsatNetwork = ACTIVE_NETWORK): bigint {
-  return BigInt(mintParameters(network).totalShares) * (ATOMIC_PER_SHARE + REFERRAL_REWARD_ATOMIC_PER_SHARE);
+// The ZSAT the MINT issues when every share sells: shares x (share + referral reward) of the mode, on this network's
+// share count (a short schedule on signet). The referral reward is 0 under "btc-10pct".
+export function mintTotalSupplyAtomic(network: ZsatNetwork = ACTIVE_NETWORK,
+  mode: MintReferralMode = networkMintReferralMode(network)): bigint {
+  const economics = mintEconomics(mode);
+  const perShare = economics.atomicPerShare + economics.referralRewardAtomicPerShare;
+  return BigInt(mintParameters(network).totalShares) * perShare;
 }

@@ -6,6 +6,7 @@ import {
 } from 'zerosats-validator/consensus/browser';
 import * as consensusParams from 'zerosats-validator/consensus/params';
 import type { ZsatNetwork } from 'zerosats-validator/consensus/params';
+import { BTC_10PCT, allowedMintReferralModes, mintEconomics, type MintReferralMode } from '../mint/referral-mode';
 
 export type ProtocolCheckResult =
   | { ok: true }
@@ -44,19 +45,41 @@ function canonicalJson(value: unknown): string {
   });
 }
 
-export function checkNodeParams(params: unknown): ProtocolCheckResult {
+// A node's /params must equal this build's consensus constants. A node on the "btc-10pct" MINT rule reports that
+// rule's share size and referral reward instead (validator paramsView), so a network that may run it (mainnet, and
+// regtest by configuration) also accepts those values; signet accepts only the original ones.
+export function checkNodeParams(params: unknown, network: ZsatNetwork): ProtocolCheckResult {
   if (!params || typeof params !== 'object' || Array.isArray(params)) {
     return { ok: false, code: 'STATUS_VIEW_MISMATCH', field: 'params' };
   }
   const received = params as Record<string, unknown>;
-  const expected = Object.fromEntries(Object.entries(consensusParams)
+  let firstMismatch = 'params';
+  for (const mode of allowedMintReferralModes(network)) {
+    const field = paramsMismatch(received, expectedParams(mode));
+    if (field === null) return { ok: true };
+    if (mode === allowedMintReferralModes(network)[0]) firstMismatch = field;
+  }
+  return { ok: false, code: 'STATUS_VIEW_MISMATCH', field: firstMismatch };
+}
+
+function expectedParams(mode: MintReferralMode): Record<string, unknown> {
+  const constants = Object.fromEntries(Object.entries(consensusParams)
     .filter(([, value]) => typeof value !== 'function'));
+  if (mode !== BTC_10PCT) return constants;
+  const economics = mintEconomics(mode);
+  return { ...constants, ZSAT_PER_SHARE: economics.zsatPerShare, ATOMIC_PER_SHARE: economics.atomicPerShare,
+    MINT_BASE_SATS_PER_SHARE: economics.baseSatsPerShare,
+    REFERRAL_REWARD_ATOMIC_PER_SHARE: economics.referralRewardAtomicPerShare };
+}
+
+function paramsMismatch(received: Record<string, unknown>, expected: Record<string, unknown>): string | null {
   const names = [...new Set([...Object.keys(expected), ...Object.keys(received)])].sort();
   for (const name of names) {
     if (!(name in expected) || !(name in received)
       || canonicalJson(received[name]) !== canonicalJson(expected[name])) {
-      return { ok: false, code: 'STATUS_VIEW_MISMATCH', field: `params.${name}` };
+      return `params.${name}`;
     }
   }
-  return { ok: true };
+  return null;
 }
+

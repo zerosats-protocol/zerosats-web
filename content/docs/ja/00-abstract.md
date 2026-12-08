@@ -19,7 +19,12 @@ Bitcoin の台帳は完全に公開されています。あるアドレスが一
 
 ## 0.3 発行とマーケット
 
+<!-- referral-zsat -->
 総供給量は {{const:TOTAL_SUPPLY_ZSAT}} ZSAT で、すべて公開ミントで生まれ、留保分はありません。1 シェアをミントするごとに、ミントした人は {{const:ZSAT_PER_SHARE}} ZSAT を受け取り、さらに {{const:REFERRAL_REWARD_ZSAT_PER_SHARE}} ZSAT が紹介報酬として生まれます。紹介者がいない場合、この報酬は紹介者なしアドレス（第 1 章）に記帳されます。ミントは {{const:MINT_STAGE_COUNT}} 段階、各段階 {{const:MINT_STAGE_SHARES}} シェアで行われ、段階ごとに価格が上がります。
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+総供給量は {{const:TOTAL_SUPPLY_ZSAT}} ZSAT で、すべて公開ミントで生まれ、留保分はありません。1 シェアをミントするごとに、ミントした人は {{const:ZSAT_PER_SHARE}} ZSAT を受け取ります。紹介によって ZSAT は生まれません。紹介のある MINT は代金の 10% を Bitcoin で紹介者に支払います（4.5）。ミントは {{const:MINT_STAGE_COUNT}} 段階、各段階 {{const:MINT_STAGE_SHARES}} シェアで行われ、段階ごとに価格が上がります。
+<!-- /referral-btc -->
 
 ミント終了後、保有者はプロトコル内のマーケットで ZSAT を売りに出せます。各売買は 1 つの Bitcoin 取引の中でアトミックに決済され、カストディアンは存在しません（第 5 章）。
 

@@ -1,3 +1,4 @@
+import { mintReferralModeOf } from '../mint/referral-mode';
 import { mintParameters, mintStartHeight } from '../node/network-params';
 import { BUILDER_FEE_TARGET, NodeApiError } from './node-client';
 import type { MintStageView, NodeFees, StatusView } from './node-client';
@@ -38,6 +39,8 @@ export function projectNodeSnapshot(
   return {
     mintedShares: Number(mint.soldShares),
     totalShares: mintParameters(network).totalShares,
+    mintReferralMode: mintReferralModeOf(mint, network),
+    mintStages: mint.stages,
     // The rate the builders pay (BUILDER_FEE_TARGET), so the page's fee estimate matches the transaction.
     feeRateSatPerVb: fees.targets[BUILDER_FEE_TARGET].feeRateSatPerVb,
     feeRateSource: 'node',

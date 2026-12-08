@@ -19,7 +19,12 @@ title: 摘要
 
 ## 0.3 发行与市场
 
+<!-- referral-zsat -->
 ZSAT 总量为 {{const:TOTAL_SUPPLY_ZSAT}} 枚，全部在公开铸造中产生，没有预留份额。每铸造 1 份，铸造者得到 {{const:ZSAT_PER_SHARE}} 枚，另有 {{const:REFERRAL_REWARD_ZSAT_PER_SHARE}} 枚作为引荐奖励；没有引荐人时，这部分记入无引荐人地址（第 1 章）。铸造分 {{const:MINT_STAGE_COUNT}} 个阶段，每个阶段 {{const:MINT_STAGE_SHARES}} 份，价格逐段上升。
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+ZSAT 总量为 {{const:TOTAL_SUPPLY_ZSAT}} 枚，全部在公开铸造中产生，没有预留份额。每铸造 1 份，铸造者得到 {{const:ZSAT_PER_SHARE}} 枚。引荐不产生 ZSAT：带引荐的 MINT 把价款的 10% 以比特币付给引荐人（4.5）。铸造分 {{const:MINT_STAGE_COUNT}} 个阶段，每个阶段 {{const:MINT_STAGE_SHARES}} 份，价格逐段上升。
+<!-- /referral-btc -->
 
 铸造结束后，持有人可以在协议内的市场挂单出售。成交在一笔比特币交易里原子完成，没有托管方，详见第 5 章。
 

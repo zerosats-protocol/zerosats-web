@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { validateLotsResponse, validateResponse, validateScanResponse } from '../src/api/node-client-validation';
+import { validateLotsResponse, validateScanResponse } from '../src/api/node-client-validation';
+import { validateResponse } from '../src/api/node-response-validation';
 
 const fixtureDirectory = new URL('./fixtures/node-api-regtest/', import.meta.url);
 const readFixture = (name: string): unknown => JSON.parse(

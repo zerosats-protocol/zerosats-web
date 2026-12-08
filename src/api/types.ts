@@ -26,6 +26,9 @@ export interface TransactionSummary {
   // MINT: the shares requested (nodes mode builds the transaction from it).
   mintShares?: number;
   mintReferralCode?: string;
+  // MINT under "btc-10pct": the referral the builder found when it was not the one entered, as the user saw it in the
+  // confirmation before confirming again (mint-referral-btc.ts).
+  mintReferral?: MintReferralOutcome;
   // CLAIM: the entitlement records of this batch (nodes mode), and their exact total, which the CLAIM must claim.
   claimRecordIds?: string[];
   claimAmountAtomic?: bigint;
@@ -84,7 +87,12 @@ export type TransactionState =
   | { status: 'confirmed'; txid: string; height: number; operationStep?: TransactionOperationStep }
   | { status: 'failed';
       reason: { code: string; messageKey: string; detail?: string; values?: Record<string, string | number> };
-      relayRetry?: { nodeUrl: string; quoteId: string } };
+      relayRetry?: { nodeUrl: string; quoteId: string }; mintReferral?: MintReferralOutcome };
+
+// A "btc-10pct" MINT's referral: whether it pays one (referralSats to the referrer's payout script), or why not.
+// entered: the referrer paid is the one the referral code entered names (not one the payer address is bound to).
+export type MintReferralOutcome = { paid: boolean; entered: boolean; referrerPk: string | null; referralSats: string;
+  payoutScriptHex: string | null; ignoredReason: string | null };
 
 // One transaction of an operation that sends several, each confirmed before the next. 'cancel': a CANCEL of several
 // listings sends one per listing; without the step its first "Confirmed" read as all done (regtest 2026-11-28).

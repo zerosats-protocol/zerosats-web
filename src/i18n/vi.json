@@ -70,6 +70,7 @@
     "fundingOutputTooSmall": "Ví của bạn không có đầu ra Bitcoin nào đạt {minimumSats} sats, mức mà đầu ra mang dữ liệu của giao dịch này và phí cần. Hãy nạp thêm tiền vào ví trước.",
     "claimRecordsChanged": "Các bản ghi này không còn chờ được nhận nữa. Hãy tải lại trang nhận và thử lại.",
     "mintTermsChanged": "Khoản thanh toán đúc không còn khớp với lúc bạn xác nhận: giá đúc hoặc địa chỉ nhận đã thay đổi. Chưa có gì được gửi. Hãy xem lại và xác nhận lần nữa.",
+    "mintKeyIndexInUse": "Chưa có gì được gửi: số khóa ví cho lần đúc này đã được dùng. Nếu bạn có một lần đúc đang chờ xác nhận, hãy chờ nó được xác nhận rồi tải lại trang và thử lại; nếu không, hãy tải lại trang rồi thử lại.",
     "claimTermsChanged": "Số lượng cần nhận không còn khớp với lúc bạn xác nhận. Chưa có gì được gửi. Hãy tải lại trang nhận và thử lại.",
     "claimTooManyOwners": "Mỗi lần nhận chỉ bao gồm tối đa {max} lần đúc. Hãy nhận phần còn lại ở bước tiếp theo.",
     "nodeBusyRetrying": "Nút đang bận, sẽ thử lại ngay.",
@@ -120,7 +121,10 @@
     "ruleVersionUnavailable": "Các nút không báo phiên bản quy tắc. Chưa có giao dịch nào được tạo; hãy thử lại sau ít phút.",
     "nodeOutdated": "Nút này chạy quy tắc đã cũ nên đã từ chối yêu cầu. Hãy thử lại: ví sẽ không dùng nút đó nữa.",
     "ruleVersionMismatch": "Nút đã từ chối giao dịch: nó được tạo theo phiên bản quy tắc khác với khối tiếp theo, điều có thể xảy ra ngay lúc nâng cấp quy tắc. Chưa có gì được gửi. Hãy tải lại trang rồi thử lại.",
-    "singleNodeCompared": "Trong các nút đã trả lời chỉ có một nút so sánh được, nên đúc, mua phiếu, stake, niêm yết, mua và chuyển tạm dừng: một nút không tự quyết định một khoản thanh toán. Chưa có giao dịch nào được tạo; hãy thử lại khi có thêm nút đồng thuận."
+    "singleNodeCompared": "Trong các nút đã trả lời chỉ có một nút so sánh được, nên đúc, mua phiếu, stake, niêm yết, mua và chuyển tạm dừng: một nút không tự quyết định một khoản thanh toán. Chưa có giao dịch nào được tạo; hãy thử lại khi có thêm nút đồng thuận.",
+    "mintReferralUnconfirmed": "Các nút chưa thống nhất về địa chỉ nhận của người giới thiệu cho lần đúc này. Chưa có gì được gửi. Hãy thử lại sau giây lát.",
+    "mintReferralModeMismatch": "Các nút đang chạy quy tắc đúc khác với trang này. Chưa có gì được gửi. Hãy tải lại trang; nếu vẫn vậy, phiên bản của nút hoặc của trang đã cũ.",
+    "mintReferralChanged": "Mã giới thiệu của lần đúc này không phải mã bạn đã nhập. Chưa có gì được gửi. Hãy xem lại và xác nhận lần nữa."
   },
   "network": {
     "protocolWarning": "Dữ liệu của nút đã bị loại bỏ vì {field} không khớp với giao thức.",
@@ -296,7 +300,24 @@
     "totalShares": "Tổng số phần",
     "closeHeight": "Độ cao kết thúc thời hạn",
     "yourShare": "Phần của bạn",
-    "details": "Chi tiết"
+    "details": "Chi tiết",
+    "referralBoundOther": "Địa chỉ thanh toán của bạn đã gắn với một người giới thiệu, nên lần đúc này trả {sats} (10% khoản thanh toán) vào địa chỉ {address} của người đó, chứ không phải mã giới thiệu bạn đã nhập. Phần còn lại vào ngân quỹ dự án.",
+    "referralNotPaid": {
+      "UNKNOWN": "Mã giới thiệu bạn nhập không thuộc người giới thiệu nào đã đăng ký.",
+      "INELIGIBLE": "Người giới thiệu của mã này chưa đúc, nên chưa thể nhận tiền giới thiệu.",
+      "NO_PAYOUT_SCRIPT": "Người giới thiệu của mã này chưa đăng ký địa chỉ nhận Bitcoin.",
+      "SELF": "Đây là mã giới thiệu của chính bạn, hoặc nó trả vào địa chỉ của chính bạn.",
+      "BELOW_DUST": "10% của khoản thanh toán này thấp hơn 546 sats, đầu ra nhỏ nhất mà mạng Bitcoin chuyển tiếp.",
+      "PAYER_UNRESOLVED": "Không đọc được người giới thiệu gắn với địa chỉ thanh toán của bạn.",
+      "PROTOCOL_SCRIPT": "Địa chỉ nhận của người giới thiệu là một trong các địa chỉ của chính dự án.",
+      "OTHER": "Không thể trả tiền giới thiệu cho mã bạn đã nhập."
+    },
+    "referralNotPaidAllToProject": "Lần đúc này không trả tiền giới thiệu: toàn bộ khoản thanh toán vào ngân quỹ dự án. Xác nhận để đúc không có người giới thiệu, hoặc quay lại.",
+    "referralPaid": "Lần đúc này trả {sats} (10% khoản thanh toán) vào địa chỉ {address} của người giới thiệu. Phần còn lại vào ngân quỹ dự án. Xác nhận để ký, hoặc quay lại.",
+    "referralBtc": "Khi có mã giới thiệu, 10% khoản thanh toán đúc được trả vào địa chỉ đã đăng ký của người giới thiệu ngay trong cùng giao dịch, phần còn lại vào ngân quỹ dự án. Khi không có mã, hoặc mã không thể được trả, toàn bộ khoản thanh toán vào ngân quỹ. Màn hình xác nhận cho biết trường hợp nào trước khi bạn ký.",
+    "referralSplit": "Phân chia giới thiệu",
+    "referralSplitAmounts": "Ngân quỹ dự án {projectSats} sats · Người giới thiệu {referrerSats} sats (10%)",
+    "referralSplitBelowDust": "10% của khoản thanh toán này thấp hơn 546 sats, nên toàn bộ khoản thanh toán vào ngân quỹ dự án."
   },
   "wallet": {
     "relayNodeUnchecked": "Lưu ý: dữ liệu nút hiện tại chưa thể xác nhận nút chuyển tiếp này không bị lệch hoặc lỗi thời. Thông báo này chỉ hiện trên các mạng thử nghiệm; mainnet sẽ từ chối.",
@@ -756,6 +777,17 @@
       "buy": "Giao dịch mua trả cho người giới thiệu {amount} sats:"
     },
     "referencePrice": "GIÁ THAM CHIẾU",
+    "lastTrade": {
+      "label": "Giá khớp lệnh gần nhất",
+      "value": "{price} sats/ZSAT · Khối {height}"
+    },
+    "priceRule": {
+      "summary": "Giá tham chiếu thay đổi thế nào",
+      "notLastTrade": "Giá tham chiếu là giá hiện tại mà mọi nút đồng thuận, không phải giá của lần khớp lệnh gần nhất. Giá được đánh giá mỗi {interval} khối và mỗi lần thay đổi tối đa một mức giá.",
+      "up": "Tăng một mức giá: từ lần đánh giá trước có ít nhất {sales} lệnh mua, mỗi lệnh từ {minSats} sats trở lên, trung vị của chúng có trọng số theo số sats đã trả cao hơn giá tham chiếu, và không còn lô nào niêm yết ở giá tham chiếu.",
+      "down": "Giảm một mức giá: trung vị đó thấp hơn giá tham chiếu, hoặc vẫn còn lô niêm yết ở giá tham chiếu khi bộ đếm {timeout} khối hết. Bộ đếm bắt đầu lại khi giá thay đổi hoặc thị trường mở, khi có lô mới niêm yết ở giá tham chiếu lúc trước đó không có lô nào, và khi lô sớm nhất ở giá tham chiếu được mua.",
+      "limit": "Giới hạn giảm: trong bất kỳ {window} khối nào, giá giảm tối đa {maxTicks} mức; tăng không bị giới hạn."
+    },
     "referenceUnavailable": "Chưa có dữ liệu",
     "regtestSnapshotUnavailable": "Không thể đọc ảnh chụp thị trường regtest cục bộ (mã lỗi: {code}).",
     "referenceRule": "Giá mở cửa = giá của đợt mint cuối (hiện là {price} sats/ZSAT) · đánh giá mỗi {blocks} khối",
@@ -992,7 +1024,13 @@
     "connectWallet": "Kết nối ví để xem",
     "dataNotAvailable": "Không có dữ liệu giới thiệu trong lần thử này.",
     "codeReadFailed": "Không thể đọc mã giới thiệu. Vui lòng thử lại.",
-    "neutralRules": "Khi ai đó đúc bằng mã giới thiệu của bạn, bạn nhận {mintReward} ZSAT cho mỗi phần; khi họ mua trên thị trường, bạn nhận {buyPercent}% giá, được trừ từ số tiền người bán nhận được (không có gì mới được phát hành). Mỗi địa chỉ chỉ liên kết với một người giới thiệu, và bạn không thể tự giới thiệu mình."
+    "neutralRules": "Khi ai đó đúc bằng mã giới thiệu của bạn, bạn nhận {mintReward} ZSAT cho mỗi phần; khi họ mua trên thị trường, bạn nhận {buyPercent}% giá, được trừ từ số tiền người bán nhận được (không có gì mới được phát hành). Mỗi địa chỉ chỉ liên kết với một người giới thiệu, và bạn không thể tự giới thiệu mình.",
+    "btcRules": "Khi ai đó đúc bằng mã giới thiệu của bạn, 10% khoản thanh toán đúc được trả bằng BTC vào địa chỉ nhận bạn đã đăng ký, ngay trong cùng giao dịch. Khi bạn chưa đăng ký địa chỉ nhận, toàn bộ khoản thanh toán vào ngân quỹ dự án. Khi họ mua trên thị trường, bạn nhận {buyPercent}% giá, được trừ từ số tiền người bán nhận được (không có gì mới được phát hành). Mỗi địa chỉ chỉ liên kết với một người giới thiệu, và bạn không thể tự giới thiệu mình.",
+    "btcRegisterFirst": "Để nhận tiền giới thiệu khi đúc: đúc ít nhất 1 phần để có mã, đăng ký địa chỉ nhận bên dưới (có thể làm ngay trong thời gian đúc), và chỉ chia sẻ liên kết sau khi việc đăng ký có ít nhất 1 xác nhận. Các lần đúc trước đó không trả cho bạn. Nếu muốn dễ đối chiếu, bạn có thể đổi sang một địa chỉ chỉ nhận tiền giới thiệu (phải là địa chỉ Taproot do chính bạn kiểm soát).",
+    "btcPayoutAddress": "Tiền giới thiệu khi đúc được trả vào",
+    "btcExplorerLink": "Xem trên trình khám phá khối",
+    "btcPaidInMint": "Mỗi khoản giới thiệu được trả thẳng vào địa chỉ này, ngay trong giao dịch đúc của người kia. Nếu muốn dễ đối chiếu, bạn có thể đổi sang một địa chỉ chỉ nhận tiền giới thiệu (phải là địa chỉ Taproot do chính bạn kiểm soát).",
+    "btcDedicatedAddress": "Tiền giới thiệu khi đúc được trả thẳng vào địa chỉ này, ngay trong giao dịch đúc của người kia. Nếu muốn dễ đối chiếu, bạn có thể đổi sang một địa chỉ chỉ nhận tiền giới thiệu (phải là địa chỉ Taproot do chính bạn kiểm soát)."
   },
   "node": {
     "connectToStake": "Hãy kết nối ví để stake: số ZSAT stake lấy từ ví của bạn.",
@@ -1114,6 +1152,7 @@
     "buy": "Mua",
     "cancel": "Hủy niêm yết",
     "purposeMint": "Phí đúc",
+    "purposeMintReferral": "Người giới thiệu (10%)",
     "purposeClaim": "Số dư đã nhận (đơn vị demo)",
     "purposeTransfer": "Chuyển (đơn vị demo)",
     "destinationWallet": "Ví của bạn",

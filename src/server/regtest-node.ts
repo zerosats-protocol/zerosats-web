@@ -25,6 +25,8 @@ export type RegtestNodeOptions = {
   cookiePath: string;
   startHeight: number;
   dataDirectory: string;
+  // The validator config the node runs (ZSAT_CONFIG); the validator's own regtest config by default.
+  configPath?: string;
   // A fixed API port, for a build whose node URL is set at build time (the regtest-nodes E2E); any free port otherwise.
   port?: number;
   // The bitcoind wallet the relay funds node-paid transactions from.
@@ -104,7 +106,7 @@ export async function startRegtestNode(options: RegtestNodeOptions): Promise<Reg
     env: {
       ...process.env,
       ZSAT_NETWORK: 'regtest',
-      ZSAT_CONFIG: validatorConfig,
+      ZSAT_CONFIG: options.configPath ?? validatorConfig,
       ZSAT_START_HEIGHT: String(options.startHeight),
       ZSAT_API_HOST: '127.0.0.1',
       ZSAT_API_PORT: String(port),

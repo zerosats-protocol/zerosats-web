@@ -1,6 +1,6 @@
 // Nodes-mode transactions: built in the browser with the validator's builders, funded and signed by the connected
 // extension, sent through the agreeing nodes (TxBackend), and followed until a node's chain confirms them.
-import type { TransactionState, TransactionSummary } from '../api/types';
+import type { MintReferralOutcome, TransactionState, TransactionSummary } from '../api/types';
 import { readNodeWalletCursor, readNodeWalletSpendState } from '../api/node-wallet-balance';
 import { refuseSpendWithoutRecentSecondNode, requireSecondNode, secondNodeRequired } from './second-node-rule';
 import { MAX_CLAIM_OWNERS } from 'zerosats-validator/consensus/params';
@@ -15,6 +15,7 @@ import { builderUtxo, type FundingUtxo } from './wallet-utxos';
 import { mintEnded, mintStartState } from '../mint/mint-start';
 import { mintParameters, mintStartHeight } from '../node/network-params';
 import { requireConfirmedMintTerms } from './mint-confirmed-terms';
+import { checkUnsignedMint } from './mint-key-index';
 import { requireConfirmedClaimAmount } from './claim-confirmed-terms';
 import { nodeTransfer } from './node-transfer';
 import { nodeVoucherTransfer } from './node-voucher-transfer';
@@ -24,6 +25,8 @@ import { nodeStake } from './node-stake';
 import { nodeUnstake } from './node-unstake';
 import { codedError, fundingOutputError, sendAndFollow, splitCarrierFunding } from './node-transaction-shared';
 import { mintReferrerOption } from '../referral/referral-code';
+import { ACTIVE_NETWORK } from '../node/network';
+import { mintReferralInput, requireSeenMintReferral } from './mint-referral-btc';
 import { claimOwnerSpendKey } from './claim-owner-selection';
 import { deriveMintSpendKeys } from './mint-spend-keys';
 import { getNodeWallet } from './node-wallet';
@@ -69,8 +72,10 @@ export function failedState(error: unknown): TransactionState {
   const minimumSats = (error as { minimumSats?: unknown }).minimumSats;
   const state = failedReason(code ?? 'TRANSACTION_NOT_SENT', detail,
     shortfallSats, typeof minimumSats === 'string' && /^[1-9][0-9]{0,15}$/.test(minimumSats) ? minimumSats : undefined);
-  const retry = (error as { relayRetry?: { nodeUrl: string; quoteId: string } }).relayRetry;
-  return state.status === 'failed' && retry ? { ...state, relayRetry: retry } : state;
+  const { relayRetry: retry, mintReferral } = error as { relayRetry?: { nodeUrl: string; quoteId: string };
+    mintReferral?: MintReferralOutcome };
+  if (state.status !== 'failed') return state;
+  return { ...state, ...(retry ? { relayRetry: retry } : {}), ...(mintReferral ? { mintReferral } : {}) };
 }
 
 function failedReason(code: string, detail?: string, shortfallSats?: string, minimumSats?: string): TransactionState {
@@ -129,6 +134,8 @@ async function *nodeMint(summary: TransactionSummary, shares: number): AsyncGene
     requireSecondNode(cursor, agreeingNodes);
   }
   const { carrier, funding } = splitCarrierFunding(utxos, statusView, fee.feeRateSatPerVb, cursor.listings);
+  const referral = await mintReferralInput(summary, statusView, () => builderUtxo(carrier).witnessUtxo.scriptHex,
+    ACTIVE_NETWORK);
   const walletBrowser = await loadWalletBrowser();
   const draft = await walletBrowser.buildMint({
     requestedShares: shares,
@@ -140,8 +147,14 @@ async function *nodeMint(summary: TransactionSummary, shares: number): AsyncGene
     walletSeedHex: derived.seed,
     mintKeyIndex: cursor.nextMintKeyIndex,
     ...mintReferrerOption(summary.mintReferralCode ?? ''),
+    ...referral.options,
   });
-  requireConfirmedMintTerms(summary, draft);
+  // A stop before any signing request gives the draft's key index back (validator 97a1c6855); after one, it stays used.
+  checkUnsignedMint(walletBrowser, draft, () => {
+    if (referral.btc) requireSeenMintReferral(summary, draft.mintReferral, referral.requestedReferrerPk);
+    requireConfirmedMintTerms(summary, draft);
+  });
+  walletBrowser.markMintKeyIndexSigning(draft);
   yield* sendAndFollow(backend, await backend.sign(draft.psbts, draft.signingPlan));
 }
 

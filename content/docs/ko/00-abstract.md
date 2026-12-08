@@ -19,7 +19,12 @@ Zerosats(ZSAT)는 차폐된 형태로만 존재하는 토큰입니다. 데이터
 
 ## 0.3 발행과 마켓
 
+<!-- referral-zsat -->
 총 공급량은 {{const:TOTAL_SUPPLY_ZSAT}} ZSAT이며, 모두 공개 민팅으로 생성되고 유보분은 없습니다. 1지분을 민팅할 때마다 민팅한 사람은 {{const:ZSAT_PER_SHARE}} ZSAT를 받고, {{const:REFERRAL_REWARD_ZSAT_PER_SHARE}} ZSAT가 소개 보상으로 추가 생성됩니다. 소개자가 없으면 이 보상은 소개자 없음 주소(1장)에 기록됩니다. 민팅은 {{const:MINT_STAGE_COUNT}}개 단계, 단계마다 {{const:MINT_STAGE_SHARES}}지분으로 진행되며 단계가 오를수록 가격도 오릅니다.
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+총 공급량은 {{const:TOTAL_SUPPLY_ZSAT}} ZSAT이며, 모두 공개 민팅으로 생성되고 유보분은 없습니다. 1지분을 민팅할 때마다 민팅한 사람은 {{const:ZSAT_PER_SHARE}} ZSAT를 받습니다. 소개로는 ZSAT가 생성되지 않습니다. 소개가 있는 MINT는 대금의 10%를 비트코인으로 소개자에게 지급합니다(4.5). 민팅은 {{const:MINT_STAGE_COUNT}}개 단계로, 단계마다 {{const:MINT_STAGE_SHARES}}지분씩 진행되며 단계마다 가격이 오릅니다.
+<!-- /referral-btc -->
 
 민팅이 끝나면 보유자는 프로토콜 마켓에 ZSAT를 판매 등록할 수 있습니다. 각 거래는 하나의 비트코인 거래 안에서 원자적으로 정산되며, 수탁자는 없습니다(5장).
 

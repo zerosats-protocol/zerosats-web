@@ -55,7 +55,8 @@ describe('real regtest node API fixtures', () => {
     const compatibleParams = structuredClone(received);
     const mintParameters = compatibleParams.NETWORK_MINT_PARAMETERS as Record<string, Record<string, unknown>>;
     for (const mint of Object.values(mintParameters)) delete mint.privacyPayoutAddress;
-    expect(checkNodeParams({ ...compatibleParams, MAX_CLAIM_OWNERS, TAPROOT_NUMS_KEY })).toEqual({ ok: true });
+    expect(checkNodeParams({ ...compatibleParams, MAX_CLAIM_OWNERS, TAPROOT_NUMS_KEY }, 'regtest'))
+      .toEqual({ ok: true });
   });
 
   it('accepts the real market lots response', async () => {

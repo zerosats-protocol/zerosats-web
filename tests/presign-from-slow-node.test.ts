@@ -26,6 +26,8 @@ describe('a lot whose seller presignature only the slow node holds', () => {
       'node-1.test': { ...nodeAnswers(ROOT_A, v2), ...presigs([]) },
       'node-2.test': { ...nodeAnswers(ROOT_A, v2), ...presigs([0]) },
     });
+    // The answer checks load on first use; under fake timers they are loaded first (node-response-validation.ts).
+    await import('../src/api/node-response-validation');
     const openNode2 = hold((host) => host === 'node-2.test');
     const { readAgreeingBuyPresignAvailability } = await import('../src/market/agreeing-presign-availability');
     const partial = vi.fn();

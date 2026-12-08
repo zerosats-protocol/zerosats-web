@@ -110,6 +110,21 @@ const walletErrorKeys: Record<string, string> = {
   CLAIM_RECORDS_CHANGED: 'errors.claimRecordsChanged',
   CLAIM_TERMS_CHANGED: 'errors.claimTermsChanged',
   MINT_TERMS_CHANGED: 'errors.mintTermsChanged',
+  // Twenty-fifth review L-3: the MINT's key index is held by another draft or was already given to the wallet to sign
+  // (a signing request cancelled earlier on this page; MINT_KEY_INDEX_USED, validator 3f17ec093): a reload reads the
+  // next free index from the chain. A MINT sent and not yet confirmed also holds it, and a reload before it confirms
+  // would reuse its index (M-2), so the copy says to wait for that confirmation first (twenty-sixth review).
+  MINT_KEY_INDEX_USED: 'errors.mintKeyIndexInUse',
+  MINT_KEY_INDEX_DRAFTED: 'errors.mintKeyIndexInUse',
+  MINT_KEY_INDEX_NOT_HELD: 'errors.mintKeyIndexInUse',
+  MINT_KEY_INDEX_ALREADY_SIGNING: 'errors.mintKeyIndexInUse',
+  // "btc-10pct" MINT referral (mint-referral-btc.ts): the nodes asked did not agree on the referrer's facts, or a node
+  // runs another MINT rule; a referral other than the one entered is shown in the confirmation instead.
+  MINT_REFERRAL_UNCONFIRMED: 'errors.mintReferralUnconfirmed',
+  MINT_REFERRAL_FACTS_MISMATCH: 'errors.mintReferralUnconfirmed',
+  MINT_REFERRAL_MISMATCH: 'errors.mintReferralUnconfirmed',
+  MINT_REFERRAL_MODE_MISMATCH: 'errors.mintReferralModeMismatch',
+  MINT_REFERRAL_CHANGED: 'errors.mintReferralChanged',
   CLAIM_TOO_MANY_OWNERS: 'errors.claimTooManyOwners',
   MINT_NOT_STARTED: 'errors.mintNotStarted',
   MINT_ENDED: 'claim.ready',

@@ -6,7 +6,7 @@ vi.mock('../src/wallet/wallet-browser-loader', () => ({
   loadWalletBrowser: vi.fn(async () => ({ listRefHeight })),
 }));
 
-import { validateResponse } from '../src/api/node-client-validation';
+import { validateResponse } from '../src/api/node-response-validation';
 import { listingRefHeight } from '../src/wallet/list-ref-height';
 
 describe('LIST reference height', () => {

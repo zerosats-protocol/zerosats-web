@@ -57,7 +57,12 @@ ZSAT đã đúc được hiển thị là *chờ nhận* cho đến khi đợt �
 
 ## 2.4 Nhận
 
+<!-- referral-zsat -->
 Sau khi đúc kết thúc, ví hiển thị những gì bạn có thể nhận: ZSAT đã đúc, thưởng giới thiệu và phiếu riêng tư. Nhấn **Nhận ZSAT của tôi** và ký. Lượng lớn sẽ tự động được chia thành nhiều bước. Việc nhận không có hạn chót.
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+Sau khi đúc kết thúc, ví hiển thị những gì bạn có thể nhận: ZSAT đã đúc và phiếu riêng tư. Nhấn **Nhận ZSAT của tôi** và ký. Lượng lớn sẽ tự động được chia thành nhiều bước. Việc nhận không có hạn chót.
+<!-- /referral-btc -->
 
 ## 2.5 Gửi ZSAT
 
@@ -84,7 +89,12 @@ Khi thị trường mở (Chương 5):
 
 ## 2.8 Giới thiệu người khác
 
+<!-- referral-zsat -->
 Mỗi lần đúc cho bạn một mã giới thiệu (`zref1…`). Để nhận phần giới thiệu từ phí thị trường, hãy đăng ký một địa chỉ nhận Taproot trên trang **Giới thiệu**. Bạn có thể đổi sau; thay đổi có hiệu lực sau một thời gian chờ ngắn. Quy tắc giới thiệu ở mục 4.5 và 5.5.
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+Mỗi lần đúc cho bạn một mã giới thiệu (`zref1…`). Hãy đăng ký một địa chỉ nhận Taproot trên trang **Giới thiệu**; bạn có thể làm việc này ngay trong thời gian đúc. Chỉ chia sẻ liên kết sau khi việc đăng ký có ít nhất 1 xác nhận. Từ đó, mỗi lần MINT dùng mã của bạn sẽ trả 10% giá bằng bitcoin vào địa chỉ này, ngay trong cùng giao dịch; bạn cũng nhận phần giới thiệu từ phí thị trường. Nếu muốn dễ đối chiếu, bạn có thể dùng một địa chỉ chỉ nhận tiền giới thiệu (phải là địa chỉ Taproot do chính bạn kiểm soát). Bạn có thể đổi địa chỉ sau; thay đổi có hiệu lực sau một thời gian chờ ngắn. Quy tắc giới thiệu ở mục 4.5 và 5.5.
+<!-- /referral-btc -->
 
 ## 2.9 Sự cố thường gặp
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ATOMIC_PER_ZSAT } from 'zerosats-validator/price-ticks';
 import { NodeApiClient } from '../src/api/node-client';
-import { validateResponse } from '../src/api/node-client-validation';
+import { validateResponse } from '../src/api/node-response-validation';
 import { readBuyPresignAvailability } from '../src/market/buy-presign-availability';
 import { getBuyableLotsAtPrice, getOpenLotAtomicByPrice } from '../src/market/market-lots';
 import { selectLotsForAmount, selectOldestLotsForMinimumBuy } from '../src/market/order-selection';

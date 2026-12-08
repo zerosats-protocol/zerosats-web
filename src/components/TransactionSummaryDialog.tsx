@@ -6,6 +6,8 @@ import { formatSats } from '../market/format-sats';
 import type { Translator } from '../pages/page-types';
 import { formatAtomicZsat } from '../market/format-atomic-zsat';
 import { CopyableSensitiveIdentifier } from './CopyableSensitiveIdentifier';
+import { MintReferralNotice } from './MintReferralNotice';
+import { shownTransactionOutputs } from '../mint/mint-referral-outputs';
 import { REFERRER_REGISTRATION_GRACE_BLOCKS } from 'zerosats-validator/consensus/params';
 import { relayQuoteRemainingSeconds, relayVoucherShortfall } from '../wallet/relay-quote-state';
 import { useP2aMarkerSats, walletFundsP2aMarker } from '../fees/p2a-marker';
@@ -122,10 +124,11 @@ export function TransactionSummaryDialog(props: TransactionSummaryDialogProps) {
           ? `${summary.mintReferralCode.slice(0, 10)}…${summary.mintReferralCode.slice(-6)}`
           : summary.mintReferralCode}</strong>
       </div>}
+      {summary.mintReferral && <MintReferralNotice outcome={summary.mintReferral} locale={locale} t={t} />}
       <h3>{t('transaction.outputs')}</h3>
       {summary.outputs.length === 0 && !showP2aMarker
         ? <p>{t('transaction.noOutputs')}</p>
-        : summary.outputs.map((output, index) => <div
+        : shownTransactionOutputs(summary, t('transaction.purposeMintReferral')).map((output, index) => <div
           class="transaction-output-row"
           key={`${output.destination}-${index}`}
         >

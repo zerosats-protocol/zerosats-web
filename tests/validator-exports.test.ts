@@ -19,7 +19,8 @@ describe('validator export check before a build', () => {
       .toEqual(['VOUCHER_KEY_SCAN_GAP_LIMIT', 'referralBindingKeyFromScriptHex', 'resolveReferral',
         'UNSTAKE_DELAY_BLOCKS', 'checkPayoutScriptRole', 'P2A_MARKER_SATS', 'planProofCarrierCommit',
         'estimateProofCarrierRevealFee', 'prepareReferrerRegistrations', 'buildReferrerRegistrations',
-        'MAX_REFERRER_REGISTRATIONS_PER_BATCH', 'MAX_REFUND_KEY_SCAN_RANGE']);
+        'MAX_REFERRER_REGISTRATIONS_PER_BATCH', 'MAX_REFUND_KEY_SCAN_RANGE', 'readAgreedMintReferral',
+        'releaseUnsignedMintKeyIndex', 'markMintKeyIndexSigning']);
     expect(missingValidatorExports('zerosats-validator/scan-digests', {})).toEqual(['SCAN_ACC_VERSION',
       'scanAccSeed', 'nextScanAcc', 'scanAccOverBlocks', 'LOTS_DIGEST_VERSION', 'lotsDigest']);
   });

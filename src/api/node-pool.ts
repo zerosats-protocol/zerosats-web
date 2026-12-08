@@ -111,7 +111,7 @@ export class NodePool {
         throw new NodeApiError(statusCheck.code, `protocol mismatch: ${statusCheck.field}`, undefined,
           statusCheck.field);
       }
-      const paramsCheck = checkNodeParams(params);
+      const paramsCheck = checkNodeParams(params, this.network);
       if (!paramsCheck.ok) {
         throw new NodeApiError(paramsCheck.code, `protocol mismatch: ${paramsCheck.field}`, undefined,
           paramsCheck.field);

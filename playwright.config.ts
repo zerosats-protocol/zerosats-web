@@ -52,7 +52,7 @@ export default defineConfig({
         '**/regtest-nodes-navigation.spec.ts',
         '**/regtest-nodes-wallet-session.spec.ts', '**/regtest-nodes-single-utxo.spec.ts', '**/regtest-nodes-backup-prompt.spec.ts',
         '**/regtest-nodes-referral-batch.spec.ts', '**/regtest-nodes-wallet-panel-shots.spec.ts',
-        '**/regtest-nodes-refund-spend.spec.ts',
+        '**/regtest-nodes-refund-spend.spec.ts', '**/regtest-nodes-btc-*.spec.ts',
         // Hours long (two rule upgrades): run on its own, not with the thirteen files above.
         '**/regtest-nodes-upgrade.spec.ts'],
     },
@@ -88,6 +88,14 @@ export default defineConfig({
         // Hours long (two rule upgrades): run on its own, not with the thirteen files above.
         '**/regtest-nodes-upgrade.spec.ts'],
       // A wrong selector fails within a minute; only the chain-wait helpers in the spec wait longer.
+      use: { ...devices['iPhone 13'], browserName: 'chromium', baseURL: 'http://127.0.0.1:4278', trace: 'retain-on-failure',
+        screenshot: 'only-on-failure', actionTimeout: 60_000, launchOptions: { args: ['--no-proxy-server'] } },
+    },
+    {
+      // The same build against a node under the "btc-10pct" MINT referral: start the run with
+      // ZSAT_E2E_MINT_REFERRAL_MODE=btc-10pct (the node server inherits it) and run this project alone.
+      name: 'regtest-nodes-btc',
+      testMatch: '**/regtest-nodes-btc-*.spec.ts',
       use: { ...devices['iPhone 13'], browserName: 'chromium', baseURL: 'http://127.0.0.1:4278', trace: 'retain-on-failure',
         screenshot: 'only-on-failure', actionTimeout: 60_000, launchOptions: { args: ['--no-proxy-server'] } },
     },
@@ -158,7 +166,9 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 120_000,
       gracefulShutdown: { signal: 'SIGTERM', timeout: 15_000 },
-      env: { no_proxy: '127.0.0.1,localhost', NO_PROXY: '127.0.0.1,localhost' },
+      env: { no_proxy: '127.0.0.1,localhost', NO_PROXY: '127.0.0.1,localhost',
+        // btc-10pct runs the node under mainnet's MINT referral (project regtest-nodes-btc); unset, zsat-note-v1.
+        ZSAT_E2E_MINT_REFERRAL_MODE: process.env.ZSAT_E2E_MINT_REFERRAL_MODE ?? '' },
     },
     {
       command: `node scripts/e2e-liar-proxy.mjs ${LIAR_NODE_PORT} ${REGTEST_NODE_URL} ${LIAR_CONTROL_PORT}`,

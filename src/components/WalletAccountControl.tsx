@@ -6,7 +6,7 @@ import { formatSensitiveIdentifier } from '../format/sensitive-identifier';
 import { formatWalletBalance } from '../pages/wallet-balance-display';
 import { getWalletSession, subscribeToCurrentWalletValue } from '../wallet/wallet-connection-state';
 import { accountBalanceText } from '../wallet/account-balance-text';
-import { balanceAfterRead, type BalanceRead } from '../wallet/use-node-balance';
+import { balanceAfterRead, useKeptBalanceExpiry, type BalanceRead } from '../wallet/use-node-balance';
 import { Skeleton } from './Skeleton';
 import { CopyTextButton } from './CopyTextButton';
 import { WALLET_PANEL_HISTORY_ROWS, WalletRecentHistory } from './WalletRecentHistory';
@@ -77,6 +77,7 @@ export function WalletAccountControl({ api, dataVersion, locale, t, onNavigate, 
   // Kept per wallet address across refreshes (balanceAfterRead, as useNodeBalance): M13 on 8ff9221, a hanging node made
   // every 15 s refresh show the skeleton again, so the panel showed no balance for minutes.
   const [balanceRead, setBalanceRead] = useState<BalanceRead | null>(null);
+  useKeptBalanceExpiry(balanceRead, setBalanceRead);
   const [privateBalanceLoading, setPrivateBalanceLoading] = useState(false);
   const [zsatAddress, setZsatAddress] = useState<string | null>(null);
   const [recentTransactions, setRecentTransactions] = useState<ApiRecentTransaction[]>([]);

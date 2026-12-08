@@ -19,6 +19,8 @@ describe('the node a transaction uses comes from the full check', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     freshFakeNodes({ 'node-1.test': v2(ROOT_A), 'node-2.test': v2(ROOT_B) });
     const ds = await import('../src/api/node-data-source');
+    // The answer checks load on first use; under fake timers they are loaded first (node-response-validation.ts).
+    await import('../src/api/node-response-validation');
     const openNode2 = hold((host) => host === 'node-2.test');
     let settled = false;
     const client = ds.getNodeClient().finally(() => {

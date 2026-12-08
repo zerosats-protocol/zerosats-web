@@ -146,10 +146,12 @@ describe('document Markdown rendering', () => {
     for (const fileName of ['00-abstract.md', '05-market.md', '07-vouchers.md']) {
       const englishSource = await readFile(resolve(contentRoot, 'en', fileName), 'utf8');
       const chineseSource = await readFile(resolve(contentRoot, 'zh-CN', fileName), 'utf8');
-      const englishAnchors = sectionAnchors(renderDocumentMarkdown(englishSource, 'en'));
-      const chineseAnchors = sectionAnchors(renderDocumentMarkdown(chineseSource, 'zh-CN'));
+      for (const network of ['mainnet', 'signet'] as const) {
+        const englishAnchors = sectionAnchors(renderDocumentMarkdown(englishSource, 'en', network));
+        const chineseAnchors = sectionAnchors(renderDocumentMarkdown(chineseSource, 'zh-CN', network));
 
-      expect(chineseAnchors).toEqual(englishAnchors);
+        expect(chineseAnchors).toEqual(englishAnchors);
+      }
     }
   });
 
@@ -157,9 +159,9 @@ describe('document Markdown rendering', () => {
     for (const locale of ['en', 'zh-CN'] as const) {
       for (const fileName of ['00-abstract.md', '05-market.md', '07-vouchers.md']) {
         const source = await readFile(resolve(contentRoot, locale, fileName), 'utf8');
-        const html = renderDocumentMarkdown(source, locale);
-
-        expect(html).not.toMatch(/\{\{(?:const|bps|table):/u);
+        for (const network of ['mainnet', 'signet'] as const) {
+          expect(renderDocumentMarkdown(source, locale, network)).not.toMatch(/\{\{(?:const|bps|table):/u);
+        }
       }
     }
   });

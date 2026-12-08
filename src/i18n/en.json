@@ -70,6 +70,10 @@
     "fundingOutputTooSmall": "No single Bitcoin output in your wallet holds the {minimumSats} sats this transaction's data carrier and its fee need. Add funds to your wallet first.",
     "claimRecordsChanged": "These records are no longer waiting to be claimed. Reload the claim page and try again.",
     "mintTermsChanged": "The mint payment no longer matches what you confirmed: the mint price or a payment address changed. Nothing was sent. Review the mint and confirm again.",
+    "mintKeyIndexInUse": "Nothing was sent: this mint's wallet key number is already in use. If you have a mint still waiting for confirmation, wait until it confirms, then reload the page and try again; otherwise reload the page and try again.",
+    "mintReferralUnconfirmed": "The nodes have not yet agreed on the referrer's payout address for this mint. Nothing was sent. Try again in a moment.",
+    "mintReferralModeMismatch": "The nodes run a different mint rule from this site. Nothing was sent. Reload the page; if this persists, the nodes or the site are out of date.",
+    "mintReferralChanged": "The referral for this mint is not the one you entered. Nothing was sent. Review the mint and confirm again.",
     "claimTermsChanged": "The amount to claim no longer matches what you confirmed. Nothing was sent. Reload the claim page and try again.",
     "claimTooManyOwners": "One claim covers at most {max} mints. Claim the rest in the next step.",
     "nodeBusyRetrying": "Node busy, retrying shortly.",
@@ -312,7 +316,24 @@
     "totalShares": "Total shares",
     "closeHeight": "Window end height",
     "yourShare": "Your share",
-    "details": "Details"
+    "details": "Details",
+    "referralBoundOther": "Your payment address is already bound to a referrer, so this mint pays {sats} (10% of the payment) to that referrer's address {address}, not to the referral code you entered. The project treasury receives the rest.",
+    "referralNotPaid": {
+      "UNKNOWN": "The referral code you entered is not a registered referrer.",
+      "INELIGIBLE": "The referrer of this code has not minted yet, so it cannot receive referrals.",
+      "NO_PAYOUT_SCRIPT": "The referrer of this code has not registered a Bitcoin payout address yet.",
+      "SELF": "This referral code is your own, or pays to your own address.",
+      "BELOW_DUST": "10% of this payment is below 546 sats, the smallest output Bitcoin relays.",
+      "PAYER_UNRESOLVED": "The referrer bound to your payment address could not be read.",
+      "PROTOCOL_SCRIPT": "The referrer's payout address is one of the project's own addresses.",
+      "OTHER": "The referral code you entered cannot be paid."
+    },
+    "referralNotPaidAllToProject": "This mint pays no referral: the whole payment goes to the project treasury. Confirm to mint without a referral, or go back.",
+    "referralPaid": "This mint pays {sats} (10% of the payment) to the referrer's address {address}. The project treasury receives the rest. Confirm to sign, or go back.",
+    "referralBtc": "With a referral code, 10% of the mint payment goes to the referrer's registered address in the same transaction and the project treasury receives the rest. Without one, or if the code cannot be paid, the whole payment goes to the treasury. The confirmation shows which before you sign.",
+    "referralSplit": "Referral split",
+    "referralSplitAmounts": "Project treasury {projectSats} sats · Referrer {referrerSats} sats (10%)",
+    "referralSplitBelowDust": "10% of this payment is below 546 sats, so the whole payment goes to the project treasury."
   },
   "wallet": {
     "relayNodeUnchecked": "Note: the current node data cannot yet confirm that this relay node is behaving correctly and is up to date. This notice appears only on test networks; on mainnet the transfer is refused.",
@@ -783,6 +804,17 @@
       "buy": "Purchase paying the referrer {amount} sats:"
     },
     "referencePrice": "REFERENCE PRICE",
+    "lastTrade": {
+      "label": "Last trade",
+      "value": "{price} sats/ZSAT · Block {height}"
+    },
+    "priceRule": {
+      "summary": "How the reference price moves",
+      "notLastTrade": "The reference price is the current price all nodes agree on, not the price of the last trade. It is evaluated every {interval} blocks and moves at most one tick each time.",
+      "up": "Up one tick: since the last evaluation at least {sales} buys of {minSats} sats or more each, their median weighted by sats paid above the reference price, and no lot left at the reference price.",
+      "down": "Down one tick: that median below the reference price, or lots still listed at the reference price when a {timeout}-block count runs out. The count restarts when the price changes or the market opens, when lots are listed at the reference price while it had none, and when the earliest lot at the reference price is bought.",
+      "limit": "Falls are limited to {maxTicks} ticks within any {window} blocks; rises are not limited."
+    },
     "referenceUnavailable": "Not available yet",
     "regtestSnapshotUnavailable": "Unable to read the local regtest market snapshot (error code: {code}).",
     "referenceRule": "Opening price = last mint stage ({price} sats/ZSAT) · re-evaluated every {blocks} blocks",
@@ -1032,7 +1064,13 @@
     "connectWallet": "Connect a wallet to see it",
     "dataNotAvailable": "No referral data in this test.",
     "codeReadFailed": "Could not read referral code. Please try again.",
-    "neutralRules": "When someone mints with your referral code, you get {mintReward} ZSAT per share. When they buy in the market, you get {buyPercent}% of the price, deducted from the seller's proceeds (nothing new is issued). Each address binds to one referrer, and you cannot refer yourself."
+    "neutralRules": "When someone mints with your referral code, you get {mintReward} ZSAT per share. When they buy in the market, you get {buyPercent}% of the price, deducted from the seller's proceeds (nothing new is issued). Each address binds to one referrer, and you cannot refer yourself.",
+    "btcRules": "When someone mints with your referral code, 10% of their mint payment is paid in BTC to your registered payout address, in the same transaction. Without a registered payout address, their whole payment goes to the project treasury. When they buy in the market, you get {buyPercent}% of the price, deducted from the seller's proceeds (nothing new is issued). Each address binds to one referrer, and you cannot refer yourself.",
+    "btcRegisterFirst": "To receive mint referrals: mint at least 1 share to get your code, register a payout address below (you can do this during the mint), and share your link only after the registration has at least 1 confirmation. Mints before that pay you nothing. If you want referrals to be easy to tell apart, you can use an address that receives only referrals (it must be a Taproot address you control).",
+    "btcPayoutAddress": "Mint referrals are paid to",
+    "btcExplorerLink": "View on a block explorer",
+    "btcPaidInMint": "Each referral is paid to this address directly, inside the minter's own mint transaction. If you want referrals to be easy to tell apart, you can use an address that receives only referrals (it must be a Taproot address you control).",
+    "btcDedicatedAddress": "Mint referrals are paid to this address inside each minter's transaction. If you want referrals to be easy to tell apart, you can use an address that receives only referrals (it must be a Taproot address you control)."
   },
   "node": {
     "connectToStake": "Connect your wallet to stake: the staked ZSAT comes from your wallet.",
@@ -1158,6 +1196,7 @@
     "buy": "Buy",
     "cancel": "Cancel",
     "purposeMint": "Mint payment",
+    "purposeMintReferral": "Referrer (10%)",
     "purposeClaim": "Claimed balance (demo units)",
     "purposeTransfer": "Transfer (demo units)",
     "destinationWallet": "Your wallet",

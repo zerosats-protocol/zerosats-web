@@ -8,11 +8,13 @@ import { isWalletConnected, subscribeToCurrentWalletConnection } from '../wallet
 import { ACTIVE_NETWORK } from '../node/network';
 import { useSelectedOwnReferralCode } from '../referral/use-selected-own-referral-code';
 import { WalletReferrerPayout } from '../components/WalletReferrerPayout';
+import { ReferralBtcPayout } from '../components/ReferralBtcPayout';
 import { getNodeWallet } from '../wallet/node-wallet';
 import {
   MIN_LOT_PRICE_SATS, REFERRAL_REWARD_ATOMIC_PER_SHARE, REFERRER_FEE_BPS,
 } from 'zerosats-validator/consensus/params';
 import { getReferralRewardText } from '../mint/referral-reward-display';
+import { shownMintRule } from '../mint/referral-mode';
 import { formatBurnPercent } from '../market/price-view';
 import { formatAtomicZsat } from '../market/format-atomic-zsat';
 import { formatSats } from '../market/format-sats';
@@ -32,6 +34,9 @@ export function ReferralPage(
   const { code: referralCode, error: referralError, loading: referralLoading, selection } =
     useSelectedOwnReferralCode(walletConnected, dataVersion);
   const referral = snapshot.referral;
+  // "btc-10pct": a referral is 10% of the MINT payment in BTC, paid to the registered payout address; a referrer mints
+  // first (eligibility), then registers, and shares the link once the registration is confirmed (design section 4).
+  const btcReferral = shownMintRule(snapshot.mintReferralMode, ACTIVE_NETWORK).btc;
   const rewardZsat = formatAtomicZsat(REFERRAL_REWARD_ATOMIC_PER_SHARE.toString());
   const minimumPrice = formatSats(MIN_LOT_PRICE_SATS, locale);
   const referralUrl = referralCode
@@ -73,9 +78,11 @@ export function ReferralPage(
       {selection && onTransaction && <section class="referral-payout" aria-label={t('wallet.referrerPayoutAddress')}>
         <WalletReferrerPayout key={selection.ownerPk} selection={selection}
           bitcoinAddress={getNodeWallet()?.account.address ?? ''} feeRateSatPerVb={snapshot.feeRateSatPerVb}
-          t={t} onTransaction={onTransaction} />
+          t={t} onTransaction={onTransaction} btc={btcReferral} />
       </section>}
-      <p class="referral-eligibility">{t('referral.neutralRules', {
+      {btcReferral && selection && <ReferralBtcPayout payoutAddress={selection.payoutAddress} t={t} />}
+      {btcReferral && <p class="form-note">{t('referral.btcRegisterFirst')}</p>}
+      <p class="referral-eligibility">{t(btcReferral ? 'referral.btcRules' : 'referral.neutralRules', {
         mintReward: getReferralRewardText(),
         buyPercent: formatBurnPercent(Number(REFERRER_FEE_BPS)),
       })}</p>

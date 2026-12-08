@@ -67,7 +67,7 @@ function extraRegistrationFeeSats(feeRateSatPerVb: number | null | undefined, co
 export function WalletReferrerPayoutContent({
   selection, address, error, busy, pending, roleCheck = { state: 'ok' }, t, onAddress, onReview,
   batchCount = 1, registerAll = false, extraFeeSats = null, onRegisterAll,
-  otherCount = 0, otherPending = null, otherFeeSats = null, onRegisterOthers,
+  otherCount = 0, otherPending = null, otherFeeSats = null, onRegisterOthers, btc = false,
 }: {
   selection: NonNullable<OwnReferralSelection>;
   address: string;
@@ -88,6 +88,8 @@ export function WalletReferrerPayoutContent({
   otherPending?: PendingReferrerRegistration | null;
   otherFeeSats?: bigint | null;
   onRegisterOthers?: () => void;
+  // "btc-10pct": MINT referrals are paid to this address, so a dedicated address is advised (CTO, 2026-12-07).
+  btc?: boolean;
 }) {
   const remaining = payoutChangeRemainingBlocks(selection);
   const registered = selection.payoutAddress !== null;
@@ -105,6 +107,7 @@ export function WalletReferrerPayoutContent({
         aria-label={t('wallet.referrerPayoutAddress')}
         onInput={(event) => onAddress(event.currentTarget.value)} />
     </label>
+    {btc && <p class="term-help">{t('referral.btcDedicatedAddress')}</p>}
     {batchCount > 1 && !pending && <label class="wallet-referrer-register-all">
       <input type="checkbox" checked={registerAll} onChange={(event) => onRegisterAll?.(event.currentTarget.checked)} />
       <span>{t('wallet.registerAllReferralIdentities', { count: batchCount })}</span>
@@ -142,8 +145,9 @@ export function WalletReferrerPayoutContent({
   </div>;
 }
 
-export function WalletReferrerPayout({ selection, bitcoinAddress, feeRateSatPerVb, t, onTransaction }: {
+export function WalletReferrerPayout({ selection, bitcoinAddress, feeRateSatPerVb, t, onTransaction, btc = false }: {
   selection: NonNullable<OwnReferralSelection>;
+  btc?: boolean;
   bitcoinAddress: string;
   feeRateSatPerVb?: number | null;
   t: Translator;
@@ -230,7 +234,7 @@ export function WalletReferrerPayout({ selection, bitcoinAddress, feeRateSatPerV
     return openSummary(address, batch ? batchOwnerPks : [selection.ownerPk], batch);
   };
   return <WalletReferrerPayoutContent selection={selection} address={address} error={error} busy={busy}
-    pending={pending} roleCheck={roleCheck} t={t} onReview={() => void review()}
+    pending={pending} roleCheck={roleCheck} t={t} onReview={() => void review()} btc={btc}
     batchCount={batchCount} registerAll={registerAll} onRegisterAll={setRegisterAll}
     otherCount={otherOwnerPks.length} otherPending={otherPending}
     otherFeeSats={extraRegistrationFeeSats(feeRateSatPerVb, otherOwnerPks.length + 1)}

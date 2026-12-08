@@ -77,7 +77,7 @@ export function MintEndedSummary(props: {
   connected: boolean;
 }) {
   const { locale, t, snapshot, soldShares, onNavigate, hasShare, shareAmount, connected } = props;
-  const pricing = getMintPricing(soldShares, 1);
+  const pricing = getMintPricing(soldShares, 1, snapshot.mintReferralMode);
   const voucherFeeSats = VOUCHER_PRICE_SATS * BigInt(VOUCHERS_PER_MINT);
   const networkFeeSats = estimateNetworkFee('MINT', {}, snapshot.feeRateSatPerVb);
   const totalSats = networkFeeSats === null

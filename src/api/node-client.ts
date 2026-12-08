@@ -2,16 +2,8 @@ import { NodeApiError } from './node-client-errors';
 import { normalizeNodeUrl } from './node-url';
 import type { NotesScanView } from './node-scan-types';
 import {
-  MAX_RELAY_TX_HEX_CHARS,
-  MAX_SCAN_BLOCKS_PER_PAGE,
-  isSafeIntegerAtLeast,
-  requireRecord,
-  requireFieldElement,
-  validateResponse,
-  validateLotsResponse,
-  validateScanResponse,
-  nodeSyncingError,
-  type ScanChecksLoader,
+  MAX_RELAY_TX_HEX_CHARS, MAX_SCAN_BLOCKS_PER_PAGE, isSafeIntegerAtLeast, requireRecord, requireFieldElement,
+  validateNodeResponse, validateLotsResponse, validateScanResponse, nodeSyncingError, type ScanChecksLoader,
 } from './node-client-validation';
 import { validateLotQuery } from './node-client-query-validation';
 import { hasBoundedNodeBody, readBoundedNodeBodyWithSize } from './node-price-body';
@@ -93,6 +85,7 @@ export interface MintStageView extends Record<string, unknown> {
   currentStage: number;
   soldInCurrentStage: number;
   totalSold: number;
+  referralMode?: string; // the node's MINT referral mode (validator 5dad9c4d3; absent before): referral-mode.ts
 }
 export interface DigestsView extends Record<string, unknown> {
   height: number;
@@ -267,7 +260,8 @@ export class NodeApiClient {
         this.answered = true;
         // Scan and market lot answers are checked before they are returned, by checks loaded on demand.
         if (path.startsWith('/notes/scan')) return await validateScanResponse(path, body, bytes, this.loadScanChecks);
-        return path.startsWith('/market/lots') ? await validateLotsResponse(path, body) : validateResponse(path, body);
+        if (path.startsWith('/market/lots')) return await validateLotsResponse(path, body);
+        return await validateNodeResponse(path, body);
       } catch (error) {
         lastError = error;
         const answersTheSameOnRetry = /^(NODE_SYNCING|NODE_OUTDATED|UPGRADE_QUIET_PERIOD)$/;

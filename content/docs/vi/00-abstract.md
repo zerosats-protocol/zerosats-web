@@ -19,7 +19,12 @@ Sổ cái của Bitcoin hoàn toàn công khai. Khi một địa chỉ đã gắ
 
 ## 0.3 Phát hành và thị trường
 
+<!-- referral-zsat -->
 Tổng cung là {{const:TOTAL_SUPPLY_ZSAT}} ZSAT, toàn bộ được tạo qua đúc công khai, không giữ lại phần nào. Mỗi phần đúc mang lại cho người đúc {{const:ZSAT_PER_SHARE}} ZSAT và tạo thêm {{const:REFERRAL_REWARD_ZSAT_PER_SHARE}} ZSAT làm thưởng giới thiệu; nếu không có người giới thiệu, khoản thưởng này được ghi vào địa chỉ không người giới thiệu (Chương 1). Việc đúc diễn ra qua {{const:MINT_STAGE_COUNT}} giai đoạn, mỗi giai đoạn {{const:MINT_STAGE_SHARES}} phần, giá tăng dần theo giai đoạn.
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+Tổng cung là {{const:TOTAL_SUPPLY_ZSAT}} ZSAT, toàn bộ được tạo qua đúc công khai, không giữ lại phần nào. Mỗi phần đúc mang lại cho người đúc {{const:ZSAT_PER_SHARE}} ZSAT. Việc giới thiệu không tạo ra ZSAT: một lần MINT có người giới thiệu trả 10% giá bằng bitcoin cho người giới thiệu (4.5). Việc đúc diễn ra qua {{const:MINT_STAGE_COUNT}} giai đoạn, mỗi giai đoạn {{const:MINT_STAGE_SHARES}} phần, giá tăng dần theo từng giai đoạn.
+<!-- /referral-btc -->
 
 Sau khi đúc kết thúc, người nắm giữ có thể niêm yết ZSAT để bán trên thị trường của giao thức. Mỗi giao dịch mua bán được thanh toán nguyên tử trong một giao dịch Bitcoin, không có bên lưu ký (Chương 5).
 

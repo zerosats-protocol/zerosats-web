@@ -134,7 +134,8 @@ describe('optional node mempool fields', () => {
   });
 
   it('are checked by the lot checks loaded on first use, with the path in the error', async () => {
-    const { validateLotsResponse, validateResponse } = await import('../src/api/node-client-validation');
+    const { validateLotsResponse } = await import('../src/api/node-client-validation');
+    const { validateResponse } = await import('../src/api/node-response-validation');
     expect(() => validateResponse('/market/lots', nodeView(false))).toThrow(/validateLotsResponse/);
     await expect(validateLotsResponse('/market/lots?limit=500', nodeView(true))).resolves.toMatchObject({ height: 12 });
     const invalid = nodeView(true) as MarketLotsView;

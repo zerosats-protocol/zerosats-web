@@ -1,11 +1,14 @@
+import { ACTIVE_NETWORK } from '../node/network';
 import { mintParameters, mintPaymentQuote, mintStageView } from '../node/network-params';
+import type { MintReferralMode } from './referral-mode';
 
 // The active network's stage table and share counts come from validator mint parameters.
 const activeNetworkParameters = mintParameters();
 
-export function getMintPricing(soldShares: number, requestedShares: number) {
-  const stageView = mintStageView(soldShares);
-  const mintCostSats = mintPaymentQuote(requestedShares, soldShares);
+// mode: the MINT referral mode the nodes run (snapshot.mintReferralMode); without it, the network's own.
+export function getMintPricing(soldShares: number, requestedShares: number, mode?: MintReferralMode | null) {
+  const stageView = mintStageView(soldShares, ACTIVE_NETWORK, mode ?? undefined);
+  const mintCostSats = mintPaymentQuote(requestedShares, soldShares, ACTIVE_NETWORK, mode ?? undefined);
   const currentStage = stageView.stages[stageView.currentStage - 1];
   const nextStage = stageView.stages[stageView.currentStage];
   const remainingShares = Math.max(0, activeNetworkParameters.stageShares - stageView.soldInCurrentStage);
@@ -26,6 +29,6 @@ export function getMintPricing(soldShares: number, requestedShares: number) {
   };
 }
 
-export function getMintRaisedSats(soldShares: number): bigint {
-  return mintPaymentQuote(soldShares, 0);
+export function getMintRaisedSats(soldShares: number, mode?: MintReferralMode | null): bigint {
+  return mintPaymentQuote(soldShares, 0, ACTIVE_NETWORK, mode ?? undefined);
 }

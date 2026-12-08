@@ -31,6 +31,9 @@ The proofs are only as sound as the setup ceremony (3.6). If every participant h
 - The Bitcoin side is public. A semi-privacy transaction, a mint or a purchase reveals the Bitcoin address that paid.
 - Timing can be correlated. Receiving ZSAT and spending it immediately, or buying and moving the same amount, can link actions.
 - Network-level privacy, such as hiding your IP address from nodes, is outside the protocol. Use Tor or a VPN if that matters to you.
+<!-- referral-btc -->
+- A MINT with a referral pays the referrer's payout address in the same transaction as the minter's payment, so the two Bitcoin addresses are publicly linked on chain.
+<!-- /referral-btc -->
 
 ## 8.6 Keys
 
@@ -42,6 +45,11 @@ The proofs are only as sound as the setup ceremony (3.6). If every participant h
 
 - **Minimum lot**: a lot's total price must be at least {{const:MIN_LOT_PRICE_SATS}} sats. One share of {{const:ZSAT_PER_SHARE}} ZSAT is worth that much only at {{const:ONE_SHARE_MIN_LIST_PRICE_SATS_PER_ZSAT}} sats/ZSAT or more, so below that price a single share cannot be listed on its own; combine two shares or wait for the price to rise. This website lists only standard lot sizes of 1, 2 or 5 × 10ⁿ ZSAT, so its smallest lot is the smallest such size worth at least {{const:MIN_LOT_PRICE_SATS}} sats at the listing price. The listing form says when your balance is below it.
 - **Mint overpayment**: near sell-out a MINT may receive fewer shares than requested; the excess is not refunded (4.4).
+<!-- referral-btc -->
+- **Minting at 90%**: a referral pays 10% of a MINT's price to the referrer, so a minter who refers their own second wallet in effect mints at 90% of the price. The protocol cannot tell this from a real referral.
+- **Referral paid by an invalid MINT**: the 10% is paid in the MINT transaction itself. If the MINT is invalid, for example confirmed after the mint window, the referral payment is not returned, like the rest of the payment.
+- **Registration and reorganisations**: if a block reorganisation undoes a referrer's registration, MINTs that named the referrer in the meantime still pay the referrer's address, but the referral is not recorded and does not bind the payer. This is why a link should be shared only after the registration is confirmed.
+<!-- /referral-btc -->
 - **Wallets**: only UniSat and OKX Wallet, Taproot addresses only.
 - **Market access**: the market is the only built-in way to trade ZSAT for bitcoin. There is no exchange listing and none is promised.
 

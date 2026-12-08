@@ -55,7 +55,12 @@ Minted ZSAT appears as *pending claim* until minting ends.
 
 ## 2.4 Claim
 
+<!-- referral-zsat -->
 After minting ends, the wallet shows what you can claim: your minted ZSAT, any referral rewards and your privacy vouchers. Press **Claim my ZSAT** and sign. Large claims are split into several steps automatically. Claims have no deadline.
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+After minting ends, the wallet shows what you can claim: your minted ZSAT and your privacy vouchers. Press **Claim my ZSAT** and sign. Large claims are split into several steps automatically. Claims have no deadline.
+<!-- /referral-btc -->
 
 ## 2.5 Send ZSAT
 
@@ -82,7 +87,12 @@ When the market is open (Chapter 5):
 
 ## 2.8 Refer others
 
+<!-- referral-zsat -->
 Each MINT gives you a referral code (`zref1…`). To receive the market share of referral fees, register a Taproot payout address on the **Referral** page. You can change it later; the change takes effect after a short waiting period. Referral rules are in 4.5 and 5.5.
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+Each MINT gives you a referral code (`zref1…`). Register a Taproot payout address on the **Referral** page; you can do this during the mint. Share your link only after the registration has at least one confirmation. From then on, a MINT made with your code pays 10% of its price in bitcoin to that address, in the same transaction, and you also receive the referral share of market fees. If you want referrals to be easy to tell apart, you can use an address that receives only referrals (it must be a Taproot address you control). You can change the address later; the change takes effect after a short waiting period. Referral rules are in 4.5 and 5.5.
+<!-- /referral-btc -->
 
 ## 2.9 Common problems
 

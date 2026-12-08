@@ -72,7 +72,7 @@ VITE_ZSAT_NETWORK=signet \
 VITE_ZSAT_DATA_SOURCE=nodes \
 VITE_ZSAT_NODE_URLS="https://signet.zerosats.com:8443,<signet-node-2-url>" \
 ZSAT_EXTRA_SIGNET_ORIGINS="https://signet.zerosats.com" \
-WEB_VALIDATOR_REF=ee703c35f \
+WEB_VALIDATOR_REF=3f17ec093 \
 node scripts/build.mjs dist
 cat dist/build-hash.json
 ```

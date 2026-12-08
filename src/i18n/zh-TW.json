@@ -70,6 +70,7 @@
     "fundingOutputTooSmall": "錢包中沒有任何一筆比特幣輸出達到 {minimumSats} sats，不足以支付這筆交易的資料載體和手續費；請先向錢包儲值。",
     "claimRecordsChanged": "這些紀錄已不在等待領取的狀態。請重新開啟領取頁面後再試。",
     "mintTermsChanged": "鑄造付款和你確認時不一致：鑄造價格或收款地址變了。什麼都沒有發送。請重新查看並確認。",
+    "mintKeyIndexInUse": "什麼都沒有發送：這次鑄造要用的錢包金鑰編號已被佔用。如果你有一筆鑄造還在等待確認，請等它確認後再重新整理頁面重試；否則請重新整理頁面後再試。",
     "claimTermsChanged": "要領取的數量和你確認時不一致。什麼都沒有發送。請重新整理領取頁後重試。",
     "claimTooManyOwners": "一筆領取最多涵蓋 {max} 次鑄造，其餘的請在下一步領取。",
     "nodeBusyRetrying": "節點忙碌中，稍後將重試。",
@@ -120,7 +121,10 @@
     "ruleVersionUnavailable": "節點沒有回報規則版本，沒有建立交易。請稍後再試。",
     "nodeOutdated": "該節點執行的規則已過時，拒絕了這個請求。請重試，錢包會不再使用該節點。",
     "ruleVersionMismatch": "節點拒絕了這筆交易：它按另一個規則版本建立，而下一個區塊用的是新版本（規則升級那一刻可能這樣）。交易沒有送出。請重新整理頁面後重試。",
-    "singleNodeCompared": "回應的節點中只有一個能參與比對，為安全起見暫停鑄造、買券、質押、掛單、購買和轉帳：一個節點不能單獨決定付款。沒有建立交易，請在更多節點一致後再試。"
+    "singleNodeCompared": "回應的節點中只有一個能參與比對，為安全起見暫停鑄造、買券、質押、掛單、購買和轉帳：一個節點不能單獨決定付款。沒有建立交易，請在更多節點一致後再試。",
+    "mintReferralUnconfirmed": "節點還沒有就這筆鑄造的引薦人收款地址達成一致。什麼都沒有發送。請稍後再試。",
+    "mintReferralModeMismatch": "節點執行的鑄造規則與本網站不同。什麼都沒有發送。請重新整理頁面；如果仍然如此，表示節點或網站的版本過舊。",
+    "mintReferralChanged": "這筆鑄造的引薦和你填寫的不一樣。什麼都沒有發送。請重新查看並確認。"
   },
   "network": {
     "protocolWarning": "節點資料已捨棄，因為 {field} 與協議不符。",
@@ -296,7 +300,24 @@
     "totalShares": "總份數",
     "closeHeight": "窗口結束高度",
     "yourShare": "你的份額",
-    "details": "詳情"
+    "details": "詳情",
+    "referralBoundOther": "你的付款地址已經綁定了一位引薦人，所以這筆鑄造會把 {sats}（付款的 10%）付給這位引薦人的地址 {address}，而不是你填寫的引薦碼。其餘付給專案國庫。",
+    "referralNotPaid": {
+      "UNKNOWN": "你填寫的引薦碼不是已登記的引薦人。",
+      "INELIGIBLE": "這個引薦碼的引薦人還沒有鑄造過，暫時不能收引薦。",
+      "NO_PAYOUT_SCRIPT": "這個引薦碼的引薦人還沒有登記比特幣收款地址。",
+      "SELF": "這是你自己的引薦碼，或者它的收款地址是你自己的地址。",
+      "BELOW_DUST": "這筆付款的 10% 不到 546 sats，低於比特幣網路轉發的最小輸出。",
+      "PAYER_UNRESOLVED": "讀不到你的付款地址綁定的引薦人。",
+      "PROTOCOL_SCRIPT": "引薦人的收款地址是專案自己的地址之一。",
+      "OTHER": "你填寫的引薦碼不能付引薦。"
+    },
+    "referralNotPaidAllToProject": "這筆鑄造不付引薦：付款全部付給專案國庫。確認即不帶引薦鑄造，也可以返回。",
+    "referralPaid": "這筆鑄造會把 {sats}（付款的 10%）付給引薦人的地址 {address}，其餘付給專案國庫。確認即簽名，也可以返回。",
+    "referralBtc": "填寫引薦碼時，鑄造付款的 10% 在同一筆交易裡付到引薦人登記的地址，其餘付給專案國庫。沒有引薦碼，或引薦碼不能付時，付款全部付給國庫。簽名前確認框會寫明是哪一種。",
+    "referralSplit": "引薦分配",
+    "referralSplitAmounts": "專案國庫 {projectSats} sats · 引薦人 {referrerSats} sats（10%）",
+    "referralSplitBelowDust": "這筆付款的 10% 不到 546 sats，所以付款全部付給專案國庫。"
   },
   "wallet": {
     "relayNodeUnchecked": "提示：目前的節點資料還無法確認這個中繼節點沒有作惡或版本過舊。此提示只會出現在測試網，主網會直接拒絕。",
@@ -756,6 +777,17 @@
       "buy": "支付引薦人 {amount} sats 的買入交易："
     },
     "referencePrice": "參考價格",
+    "lastTrade": {
+      "label": "最近成交價",
+      "value": "{price} sats/ZSAT · 區塊 {height}"
+    },
+    "priceRule": {
+      "summary": "參考價格怎麼變動",
+      "notLastTrade": "參考價格是全網節點共識的當前價，不是最近一筆成交的價格。每 {interval} 個區塊評估一次，每次最多變動一個價格檔位。",
+      "up": "上調一個價格檔位：自上次評估以來至少有 {sales} 筆買入（每筆總額不少於 {minSats} sats），按成交金額加權的中位價高於參考價格，並且參考價格上已沒有掛單。",
+      "down": "下調一個價格檔位：上述中位價低於參考價格；或參考價格上仍有掛單，且計時已滿 {timeout} 個區塊。計時在價格變動或開市時、參考價格上原本沒有掛單而有新掛單時、參考價格上最早的那個包被買走時重新開始。",
+      "limit": "下調限速：任意 {window} 個區塊內最多下調 {maxTicks} 個價格檔位；上調不設限制。"
+    },
     "referenceUnavailable": "目前無資料",
     "regtestSnapshotUnavailable": "無法讀取本機 regtest 市場快照（錯誤碼：{code}）。",
     "referenceRule": "開市價 = 最後一段鑄造價（目前 {price} sats/ZSAT）· 每 {blocks} 個區塊評估一次",
@@ -992,7 +1024,13 @@
     "connectWallet": "連接錢包後查看",
     "dataNotAvailable": "此次測試尚未開放引薦資料。",
     "codeReadFailed": "無法讀取引薦碼，請重試。",
-    "neutralRules": "別人使用你的引薦碼鑄造時，每份你可獲得 {mintReward} ZSAT；他們在市場買入時，你可獲得成交價的 {buyPercent}%，這部分從賣家的所得中扣除，並非額外增發。每個地址只能綁定一位引薦人，也不能引薦自己。"
+    "neutralRules": "別人使用你的引薦碼鑄造時，每份你可獲得 {mintReward} ZSAT；他們在市場買入時，你可獲得成交價的 {buyPercent}%，這部分從賣家的所得中扣除，並非額外增發。每個地址只能綁定一位引薦人，也不能引薦自己。",
+    "btcRules": "別人使用你的引薦碼鑄造時，鑄造付款的 10% 以 BTC 在同一筆交易裡付到你登記的收款地址。你還沒有登記收款地址時，付款全部付給專案國庫。他們在市場買入時，你可獲得成交價的 {buyPercent}%，這部分從賣家的所得中扣除，並非額外增發。每個地址只能綁定一位引薦人，也不能引薦自己。",
+    "btcRegisterFirst": "想收到鑄造引薦：先鑄造至少 1 份拿到引薦碼，再在下面登記收款地址（鑄造期間就可以登記），登記至少確認 1 塊後再分享連結。在那之前的鑄造不會付給你。如果想方便對帳，可以改用一個只收引薦的地址（必須是你自己控制的 Taproot 地址）。",
+    "btcPayoutAddress": "鑄造引薦付到",
+    "btcExplorerLink": "在區塊瀏覽器查看",
+    "btcPaidInMint": "每筆引薦在對方的鑄造交易裡直接付到這個地址。如果想方便對帳，可以改用一個只收引薦的地址（必須是你自己控制的 Taproot 地址）。",
+    "btcDedicatedAddress": "鑄造引薦會在對方的鑄造交易裡直接付到這個地址。如果想方便對帳，可以改用一個只收引薦的地址（必須是你自己控制的 Taproot 地址）。"
   },
   "node": {
     "connectToStake": "連接錢包後才能質押：質押的 ZSAT 會從你的錢包中扣除。",
@@ -1114,6 +1152,7 @@
     "buy": "買入",
     "cancel": "取消掛單",
     "purposeMint": "鑄造費用",
+    "purposeMintReferral": "引薦人（10%）",
     "purposeClaim": "領取餘額（示範單位）",
     "purposeTransfer": "轉帳（示範單位）",
     "destinationWallet": "你的錢包",

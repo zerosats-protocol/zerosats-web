@@ -95,6 +95,11 @@ export function useTransactionFlow(refreshSnapshot: () => Promise<unknown>) {
         await refreshFullTransferQuote(summary, true, true);
         return;
       }
+      // A MINT whose referral is not the one entered: the confirmation shows what the builder found (mintReferral).
+      if (state.status === 'failed' && state.mintReferral) {
+        setPendingTransaction({ summary: { ...summary, mintReferral: state.mintReferral }, onConfirmed });
+        return;
+      }
       setTransactionState(state);
       // A lot another buyer took first: the market is read again so the list stops offering it.
       if (state.status === 'failed' && state.reason.code === 'BUY_LOT_UNAVAILABLE') await refreshSnapshot();

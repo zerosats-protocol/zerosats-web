@@ -12,6 +12,8 @@ import {
 import { MAX_LISTING_BURN_BPS } from 'zerosats-validator/consensus/browser';
 import type { RegtestMarketSnapshot } from '../wallet/regtest-client';
 import type { Translator } from './page-types';
+import { MarketPriceRule } from './MarketPriceRule';
+import { LastTradePrice } from '../market/LastTradePrice';
 import { isNodeDataSource } from '../api/node-data-source';
 import { ladderDepthSteps } from '../market/ladder-depth';
 import { MAX_DISPLAYED_LOTS } from '../api/node-market-lot-pages';
@@ -72,6 +74,8 @@ export function MarketPriceLadder(props: MarketPriceLadderProps) {
               height: (marketData?.height ?? snapshot.height).toLocaleString(),
             })}
         </small>
+        <LastTradePrice t={t} locale={props.locale} height={marketData?.height ?? snapshot.height}
+          enabled={isNodeDataSource && !isRegtest && marketOpen} />
         {currentPrice !== null && priceDownAllowanceMessage && <small>{priceDownAllowanceMessage}</small>}
         <small>{t('market.ladder.burnRule', { percent: formatBurnPercent(MAX_LISTING_BURN_BPS) })}</small>
       </div>
@@ -105,6 +109,8 @@ export function MarketPriceLadder(props: MarketPriceLadderProps) {
             : t('market.ladder.timeoutUnavailable')}
         </small>
       </div>
+      {/* A row of its own across the summary: in one column at 768 px its paragraphs had 192 px (check:orphans). */}
+      <MarketPriceRule t={t} locale={props.locale} />
     </section>
 
     {isRegtest && marketData?.referralDemo && <section class="market-gate" aria-labelledby="regtest-referral-demo">

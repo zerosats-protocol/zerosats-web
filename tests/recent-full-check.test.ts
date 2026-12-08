@@ -15,6 +15,8 @@ afterEach(() => {
 // refused at once (second-node-rule.ts) instead of after the full check's grace periods.
 describe('the latest full check\'s agreeing nodes', () => {
   it('are one while a node hangs, for 30 s, and none are known before a check or once it is old', async () => {
+    // The answer checks load on first use; under fake timers they are loaded first (node-response-validation.ts).
+    await import('../src/api/node-response-validation');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     freshFakeNodes({ 'node-1.test': v2(ROOT_A), 'node-2.test': v2(ROOT_A) });
     const ds = await import('../src/api/node-data-source');

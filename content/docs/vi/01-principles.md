@@ -36,14 +36,31 @@ Dự án nắm giữ một số ít địa chỉ. Mỗi địa chỉ được c�
 
 | Địa chỉ | Nhận gì | Ai kiểm soát | Cách kiểm tra |
 | --- | --- | --- | --- |
+<!-- referral-zsat -->
 | Ngân quỹ (Bitcoin) | Số sats trả cho mỗi phần được đúc | Nhà sáng lập dự án | Địa chỉ Bitcoin công khai, xem trên bất kỳ trình khám phá khối nào |
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+| Ngân quỹ (Bitcoin) | Số sats trả cho mỗi phần được đúc, trừ 10% mà lần MINT có người giới thiệu trả cho người giới thiệu (4.5) | Nhà sáng lập dự án | Địa chỉ Bitcoin công khai, xem trên bất kỳ trình khám phá khối nào |
+<!-- /referral-btc -->
+<!-- referral-zsat -->
 | Địa chỉ không người giới thiệu (ZSAT, được che chắn) | Thưởng giới thiệu của mỗi lần MINT không có người giới thiệu (4.5) | Nhà sáng lập dự án | Mọi nút đều tính được tổng đã nhận; khóa xem công khai cho phép ai cũng giải mã từng note nhận vào |
+<!-- /referral-zsat -->
 | Địa chỉ không người giới thiệu (Bitcoin) | Phần giới thiệu {{bps:REFERRER_FEE_BPS}} của giao dịch thị trường khi người mua chưa có người giới thiệu đã đăng ký (5.5) | Nhà sáng lập dự án | Địa chỉ Bitcoin công khai, xem trên bất kỳ trình khám phá khối nào |
 | Ví phiếu riêng tư (Bitcoin) | Tiền mua phiếu riêng tư (Chương 7) | Dự án, đa chữ ký 2-of-3 | Địa chỉ Bitcoin công khai; các lần thanh toán được ghi trên chuỗi |
 
+<!-- referral-zsat -->
 Trong phần còn lại của tài liệu này, “địa chỉ không người giới thiệu” là địa chỉ phù hợp ngữ cảnh trong hai địa chỉ trên: địa chỉ ZSAT cho phần thưởng đúc, địa chỉ Bitcoin cho phí thị trường.
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+Trong phần còn lại của tài liệu này, “địa chỉ không người giới thiệu” là địa chỉ Bitcoin ở trên.
+<!-- /referral-btc -->
 
+<!-- referral-zsat -->
 Mọi khoản chi từ ngân quỹ hoặc các địa chỉ không người giới thiệu đều được công bố, kèm mục đích. Khóa xem chỉ cho thấy địa chỉ được che chắn nhận gì, không cho thấy chi gì; vì vậy với địa chỉ ZSAT, việc công bố này là bản ghi duy nhất về khoản chi.
+<!-- /referral-zsat -->
+<!-- referral-btc -->
+Mọi khoản chi từ ngân quỹ hoặc địa chỉ không người giới thiệu đều được công bố, kèm mục đích.
+<!-- /referral-btc -->
 
 > [!NOTE]
 > Nút của chính dự án cũng như mọi nút khác: khóa công khai của nó được công bố trên trang này và trên chuỗi, nhưng ví không ưu tiên nó khi so sánh gốc trạng thái (3.5). Vai trò đặc biệt duy nhất của nó là quyết định một thay đổi quy tắc có được chốt hay không trong giai đoạn bảo hộ (8.8).

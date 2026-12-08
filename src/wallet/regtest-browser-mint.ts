@@ -26,6 +26,8 @@ export async function buildRegtestMint(shares: number) {
     walletSeedHex: getRegtestSeedHex(),
     mintKeyIndex: keyIndex,
   });
+  // The draft goes to signing at once: its key index stays used (validator 97a1c6855), as before.
+  walletBrowser.markMintKeyIndexSigning(draft);
   const signing = walletSigning(draft);
   pendingMints.set(signing.draftId, { keyIndex, buyerPk: String(draft.decodedPayload.buyerPk), shares });
   return signing;

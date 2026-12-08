@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PRICE_EVAL_INTERVAL_BLOCKS } from 'zerosats-validator/consensus/params';
-import { validateResponse } from '../src/api/node-client-validation';
+import { validateResponse } from '../src/api/node-response-validation';
 import { MAX_PRICE_RECORDS, PRICE_RECORD_MARGIN, maxPriceRecords } from '../src/api/node-market-price-validation';
 
 // The /market/price answer the regtest node gave at block 16413 in the rule upgrade E2E (run 5, 2026-11-26): the

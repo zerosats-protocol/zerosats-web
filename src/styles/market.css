@@ -6,6 +6,15 @@
 .market-summary-item > span { color: #777C78; font: 9px var(--mono-font); letter-spacing: .08em; }
 .market-summary-item strong { color: var(--text); font-size: 14px; font-weight: 500; }
 .market-summary-item small { color: #777C78; font-size: 10px; }
+/* How the reference price moves (MarketPriceRule): a folded row across the whole summary, under its figures. */
+.market-summary > .market-price-rule { grid-column: 1 / -1; padding: 0 20px; background: #0C0E0D; color: #8C918C;
+  font-size: 12px; line-height: 1.6; }
+.market-price-rule > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
+  color: var(--text-dim); }
+.market-price-rule > summary::after { content: "+"; margin-left: auto; font-family: var(--mono-font); }
+.market-price-rule[open] > summary::after { content: "−"; }
+.market-price-rule p { margin: 0 0 8px; }
+.market-price-rule[open] { padding-bottom: 10px; }
 .market-gate { margin-bottom: 15px; padding: 17px 20px; border: 1px solid #464A3C; background: #12140F; }
 .market-gate h2 { margin: 6px 0 3px; font-size: 14px; font-weight: 500; }
 .market-gate p { margin: 0; color: var(--muted); font-size: 10px; }

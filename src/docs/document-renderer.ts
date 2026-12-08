@@ -91,13 +91,13 @@ export function collectDocumentConstantNames(markdownText: string): string[] {
   return [...names].sort();
 }
 
-// network chooses the signet-only blocks (document-network-blocks.ts); text with such a block cannot render without it.
+// network chooses the network blocks (document-network-blocks.ts); text with such a block cannot render without it.
 export function renderDocumentMarkdown(markdownText: string, locale: DocumentLocale, network?: ZsatNetwork): string {
   const withoutFrontmatter = markdownText.startsWith('---\n') || markdownText.startsWith('---\r\n')
     ? removeFrontmatter(markdownText).body
     : markdownText;
   if (network === undefined && hasNetworkBlocks(withoutFrontmatter)) {
-    throw new TypeError('documentation with a signet-only block needs the build network');
+    throw new TypeError('documentation with a network block needs the build network');
   }
   const body = network === undefined ? withoutFrontmatter : selectNetworkBlocks(withoutFrontmatter, network);
   const replacements = new Map<string, { html: string; text: string }>();

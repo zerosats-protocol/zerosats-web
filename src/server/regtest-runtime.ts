@@ -7,7 +7,7 @@ import { createIdempotentCleanup, findFreePort, jsonSafe } from './regtest-utils
 import { stopRegtestResources } from './regtest-cleanup';
 import { signPsbt } from './regtest-signer';
 import type { MintRecord, WalletNotes } from './regtest-types';
-import { validator, validatorConfig, referralFixture } from './regtest-paths';
+import { validator, referralFixture, loadRegtestValidatorConfig, regtestValidatorConfigPath } from './regtest-paths';
 import { MINT_DURATION_BLOCKS } from 'zerosats-validator/consensus/params';
 import { buildDerivationMessage } from 'zerosats-validator/consensus/browser';
 import { mintStartHeight } from '../node/network-params';
@@ -134,7 +134,7 @@ export class RegtestRuntime {
     // A node replays from the consensus mint start height (validator f23b46bcf: regtest 0), whatever the tip.
     this.nodeStartOptions = { rpcUrl: this.rpcUrl, cookiePath: this.cookiePath,
       startHeight: regtestMintStartHeight(), port: this.options.nodePort,
-      dataDirectory: join(this.tempRoot, 'node'),
+      dataDirectory: join(this.tempRoot, 'node'), configPath: regtestValidatorConfigPath(this.tempRoot),
       relay: { walletName: RELAY_WALLET_NAME, payoutScriptHex: String((await this.rpc('validateaddress',
         relayPayoutAddress)).scriptPubKey) } };
     this.node = await startRegtestNode(this.nodeStartOptions);
@@ -208,7 +208,7 @@ export class RegtestRuntime {
       try {
         const version = await this.rpc('getnetworkinfo');
         if (!String(version.subversion).includes('/Satoshi:')) throw new Error('unexpected Bitcoin Core RPC identity');
-        this.config = JSON.parse(await readFile(validatorConfig, 'utf8'));
+        this.config = await loadRegtestValidatorConfig(this.tempRoot);
         if (this.config.protocol.network !== 'regtest' || this.config.protocol.mainnet_or_testnet_allowed !==
           false) throw new Error('validator config is not regtest-only');
         return;

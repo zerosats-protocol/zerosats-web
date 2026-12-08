@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   buildClaim: vi.fn(),
   buildVoucherBuy: vi.fn(),
   sign: vi.fn(),
+  release: vi.fn(),
+  mark: vi.fn(),
   statusView: {} as Record<string, unknown>,
   secondNodeRequired: false,
   rootConfirmed: undefined as boolean | undefined,
@@ -60,6 +62,7 @@ vi.mock('../src/wallet/wallet-browser-loader', () => ({
   loadWalletBrowser: async () => ({
     buildMint: mocks.buildMint, prepareClaim: mocks.prepareClaim, buildClaim: mocks.buildClaim,
     buildVoucherBuy: mocks.buildVoucherBuy,
+    releaseUnsignedMintKeyIndex: mocks.release, markMintKeyIndexSigning: mocks.mark,
     createRandomBuyerKeyIndex: () => '7',
   }),
 }));
@@ -116,6 +119,8 @@ async function firstState(summary: TransactionSummary): Promise<TransactionState
 beforeEach(() => {
   mocks.sign.mockReset().mockRejectedValue(Object.assign(new Error('stop after signing'), { code: 'SIGN_STOP' }));
   mocks.buildMint.mockReset();
+  mocks.release.mockReset();
+  mocks.mark.mockReset();
   mocks.prepareClaim.mockReset();
   mocks.buildClaim.mockReset().mockResolvedValue({ psbts: ['p'], signingPlan: [] });
 });
@@ -127,10 +132,16 @@ describe('a MINT is signed only for the payment the buyer confirmed', () => {
     mocks.statusView = { height: 100, mint: { closeHeight: 10_000, mintedShares: 0 } };
   });
 
+  // CTO 12-08 (validator 97a1c6855): a MINT stopped before any signing request gives its key index back, so the MINT
+  // confirmed again is built on the same index; the live 9ceebb6 refused that rebuild ("mintKeyIndex 0 was already
+  // used") until a page reload.
   it('refuses a MINT the agreed state prices higher (the next stage) than the confirmation showed', async () => {
-    mocks.buildMint.mockResolvedValue(mintDraft(60_000));
+    const draft = mintDraft(60_000);
+    mocks.buildMint.mockResolvedValue(draft);
     expect(await firstState(mintSummary)).toMatchObject({ reason: { code: 'MINT_TERMS_CHANGED' } });
     expect(mocks.sign).not.toHaveBeenCalled();
+    expect(mocks.release).toHaveBeenCalledExactlyOnceWith(draft);
+    expect(mocks.mark).not.toHaveBeenCalled();
   });
 
   it('refuses a MINT that pays the treasury amount to another script than the one shown', async () => {
@@ -149,9 +160,14 @@ describe('a MINT is signed only for the payment the buyer confirmed', () => {
   });
 
   it('signs the MINT whose payments are the confirmed ones', async () => {
-    mocks.buildMint.mockResolvedValue(mintDraft(50_000));
+    const draft = mintDraft(50_000);
+    mocks.buildMint.mockResolvedValue(draft);
     expect(await firstState(mintSummary)).toMatchObject({ reason: { code: 'SIGN_STOP' } });
     expect(mocks.sign).toHaveBeenCalledTimes(1);
+    // Marked used before the wallet is asked to sign, and kept used although signing failed (CTO 12-08).
+    expect(mocks.mark).toHaveBeenCalledExactlyOnceWith(draft);
+    expect(mocks.mark.mock.invocationCallOrder[0]).toBeLessThan(mocks.sign.mock.invocationCallOrder[0]);
+    expect(mocks.release).not.toHaveBeenCalled();
   });
 
   // Scan v2, item 6 (M19): the MINT key index must not rest on one node's scan.

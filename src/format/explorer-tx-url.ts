@@ -15,3 +15,19 @@ export function explorerTxUrl(txid: string, network: ZsatNetwork): string | null
   if (base === null || !TXID_PATTERN.test(txid)) return null;
   return `${base}${txid}`;
 }
+
+// A mainnet or signet Taproot address, lowercase bech32m (bc1p/tb1p followed by data characters only).
+const ADDRESS_PATTERN = /^(?:bc|tb)1p[02-9ac-hj-np-z]{58}$/;
+const EXPLORER_ADDRESS_BASE: Record<ZsatNetwork, string | null> = {
+  mainnet: 'https://mempool.space/address/',
+  signet: 'https://mempool.space/signet/address/',
+  regtest: null,
+};
+
+// The public explorer page for a Taproot address, or null for regtest or anything that is not one (the address goes
+// into the URL, so it is checked first).
+export function explorerAddressUrl(address: string, network: ZsatNetwork): string | null {
+  const base = EXPLORER_ADDRESS_BASE[network];
+  if (base === null || !ADDRESS_PATTERN.test(address)) return null;
+  return `${base}${address}`;
+}

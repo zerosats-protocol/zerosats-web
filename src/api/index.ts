@@ -17,6 +17,7 @@ export type {
   TransactionState,
   TransactionSummary,
   TransactionKind,
+  MintReferralOutcome,
   ApiBalance,
   ApiListing,
   ApiMarketLadder,
