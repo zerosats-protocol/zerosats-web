@@ -7,6 +7,7 @@ import { isNodeDataSource } from '../api/node-data-source';
 import { getNodeWallet } from '../wallet/node-wallet';
 import { getWalletSession, subscribeToCurrentWalletValue } from '../wallet/wallet-connection-state';
 import { useNodeBalance } from '../wallet/use-node-balance';
+import { BalanceReadFailure } from './BalanceReadFailure';
 import { isWalletBalanceVisible, subscribeToCurrentWalletBalanceVisibility } from '../wallet/wallet-balance-visibility';
 import { readNodeWalletCursor } from '../api/node-wallet-balance';
 import { MintStagePrices } from './MintStagePrices';
@@ -39,7 +40,8 @@ export function MintEndedResults(props: {
   const [address, setAddress] = useState(connectedAddress);
   const [visible, setVisible] = useState(isWalletBalanceVisible);
   const [mintShareCount, setMintShareCount] = useState<number | null>(null);
-  const { balance } = useNodeBalance(api, address, dataVersion);
+  const balanceRead = useNodeBalance(api, address, dataVersion);
+  const { balance } = balanceRead;
   useEffect(() => subscribeToCurrentWalletValue(connectedAddress, setAddress), []);
   useEffect(() => subscribeToCurrentWalletBalanceVisibility(setVisible), []);
   useEffect(() => {
@@ -56,9 +58,12 @@ export function MintEndedResults(props: {
   const hasPending = (balance?.pendingAtomic ?? balance?.pendingZsat ?? 0n) > 0n
     || (balance?.pendingVoucherCount ?? 0n) > 0n;
 
-  return <MintEndedSummary locale={locale} t={t} snapshot={snapshot} soldShares={soldShares}
-    onNavigate={onNavigate} hasShare={mintShareCount !== null && mintShareCount > 0}
-    shareAmount={visible ? mintShareCount?.toLocaleString(locale) ?? '' : '••••••'} connected={Boolean(hasPending)} />;
+  return <>
+    <MintEndedSummary locale={locale} t={t} snapshot={snapshot} soldShares={soldShares}
+      onNavigate={onNavigate} hasShare={mintShareCount !== null && mintShareCount > 0}
+      shareAmount={visible ? mintShareCount?.toLocaleString(locale) ?? '' : '••••••'} connected={Boolean(hasPending)} />
+    {address && <BalanceReadFailure state={balanceRead} t={t} />}
+  </>;
 }
 
 export function MintEndedSummary(props: {

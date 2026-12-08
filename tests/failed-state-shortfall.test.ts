@@ -48,3 +48,26 @@ describe('failed transaction reason when the user declines to sign', () => {
     });
   });
 });
+
+// Next-version item 4: a failure on the generic copy says what went wrong; one with its own copy is not cluttered with
+// the error's (English) message; and a balance too small for the carrier has its own code naming the sats it needs.
+describe('the detail and code a failure shows', () => {
+  it('carries the message of an error that falls back on the generic copy, cut at 300 characters', () => {
+    expect(failedState(new TypeError('x is not a function'))).toEqual({ status: 'failed', reason: {
+      code: 'TRANSACTION_NOT_SENT', messageKey: 'errors.transactionNotSent', detail: 'x is not a function' } });
+    expect(failedState(Object.assign(new Error('odd'), { code: 'SOME_NEW_CODE' }))).toMatchObject({
+      reason: { code: 'SOME_NEW_CODE', messageKey: 'errors.transactionNotSent', detail: 'odd' } });
+    const long = failedState(new Error('y'.repeat(400)));
+    expect(long.status === 'failed' && long.reason.detail?.length).toBe(300);
+    expect(failedState(Object.assign(new Error('connect a wallet first'), { code: 'WALLET_NOT_CONNECTED' })))
+      .toEqual({ status: 'failed', reason: { code: 'WALLET_NOT_CONNECTED', messageKey: 'errors.walletNotConnected' } });
+  });
+
+  it('names the sats a carrier needs when no wallet output is large enough', () => {
+    const error = Object.assign(new Error('no output can fund the carrier'), { code: 'FUNDING_OUTPUT_TOO_SMALL',
+      minimumSats: '50400', detail: 'Wallet UTXOs: 1; total: 30000 sats' });
+    expect(failedState(error)).toEqual({ status: 'failed', reason: { code: 'FUNDING_OUTPUT_TOO_SMALL',
+      messageKey: 'errors.fundingOutputTooSmall', detail: 'Wallet UTXOs: 1; total: 30000 sats',
+      values: { minimumSats: '50,400' } } });
+  });
+});

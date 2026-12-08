@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
 // CTO 2026-11-30 (scan v2, decision 2): the rule follows the nodes the build is configured with, not the pool.
-const build = vi.hoisted(() => ({ urls: [] as string[], agreeing: 2 }));
+const build = vi.hoisted(() => ({ urls: [] as string[], agreeing: 2, recent: undefined as number | undefined }));
 vi.mock('../src/build-mode', () => ({ get NODE_URLS() { return build.urls; } }));
 vi.mock('../src/api/node-data-source', () => ({
   getAgreeingNodesForWallet: async () => ({ nodes: Array.from({ length: build.agreeing }, () => ({ client: {} })) }),
+  recentFullCheckAgreeing: () => build.recent,
 }));
-const { requireSecondNode, secondNodeRequired } = await import('../src/wallet/second-node-rule');
+const { refuseSpendWithoutRecentSecondNode, requireSecondNode, secondNodeRequired } =
+  await import('../src/wallet/second-node-rule');
 const { requireAgreedNoteRoot } = await import('../src/wallet/agreed-note-root');
 const { emptyScanCursor } = await import('../src/wallet/scan-cursor');
 
@@ -51,5 +53,42 @@ describe('whether a spend or MINT needs a second node', () => {
     configure(1);
     await expect(checkScanRoot(emptyScanCursor(), [])).resolves.toBe('confirmed');
   });
-});
 
+  // Next-version item 2, nineteenth review L-4: refused at once from a recent full check, not after its 20 to 25 s.
+  it('refuses at once where a recent full check found fewer than two agreeing nodes', () => {
+    configure(2);
+    const blocked = { code: 'SINGLE_NODE_SPEND_BLOCKED' };
+    for (const recent of [0, 1]) {
+      build.recent = recent;
+      expect(refuseSpendWithoutRecentSecondNode).toThrow(expect.objectContaining(blocked));
+    }
+    // Two agreeing, or no recent check: the spend goes on to its own full check.
+    for (const recent of [2, undefined]) {
+      build.recent = recent;
+      expect(refuseSpendWithoutRecentSecondNode).not.toThrow();
+    }
+    configure(1);
+    build.recent = 1;
+    expect(refuseSpendWithoutRecentSecondNode).not.toThrow();
+    build.recent = undefined;
+  });
+
+  it('fails a spend before the proof step, and leaves a CLAIM to its own checks', async () => {
+    const { runNodeTransaction } = await import('../src/wallet/node-transactions');
+    configure(2);
+    build.recent = 1;
+    const states = async (summary: object) => {
+      const seen = [];
+      for await (const state of runNodeTransaction(summary as never)) seen.push(state);
+      return seen;
+    };
+    const transfer = await states({ kind: 'transfer', transferRecipient: 'x', transferAmountAtomic: 1n,
+      transferPrivacyMode: 'semi', outputs: [] });
+    expect(transfer).toEqual([expect.objectContaining({ status: 'failed',
+      reason: expect.objectContaining({ code: 'SINGLE_NODE_SPEND_BLOCKED' }) })]);
+    const claim = await states({ kind: 'claim', claimRecordIds: ['1'], outputs: [] });
+    expect(claim[0]).toEqual({ status: 'proving' });
+    expect(claim.at(-1)).not.toMatchObject({ reason: { code: 'SINGLE_NODE_SPEND_BLOCKED' } });
+    build.recent = undefined;
+  });
+});

@@ -319,10 +319,10 @@ test.describe('M13 and scan v2: /notes/scan', () => {
 
   // Fable review N-2 (before mainnet): scanAcc hashes listed fields only, and claims[].note has no spendKeyIndex
   // among them, while the website looks a buyer key up by the note's spendKeyIndex first. The lying node adds a wrong
-  // one: scanAcc does not change, the other node confirms the block, and the claimed notes are not counted. Expected
-  // fooled until N-2 is fixed (no money is lost; a reload from the honest node finds them again). The seller's claimed
-  // notes were spent by its LIST and TRANSFERs, so the buyer claims its MINT first (the scan cases above are done
-  // with that record) and holds an unspent claimed note.
+  // one: scanAcc does not change and the other node confirms the block. Since web-next-1207 the scan checks keep only
+  // the fields scanAcc covers (node-scan-validation.ts), so the added field is dropped: expected held. The seller's
+  // claimed notes were spent by its LIST and TRANSFERs, so the buyer claims its MINT first (the scan cases above are
+  // done with that record) and holds an unspent claimed note.
   drillCase('scan-v2-n2: a spendKeyIndex added to every claims[].note, the buyer\'s claimed balance', async ({
     browser }) => {
     test.setTimeout(30 * 60_000);

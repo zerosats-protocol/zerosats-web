@@ -23,6 +23,7 @@ import { marketParameters } from '../node/network-params';
 import { useMinimumStake } from '../node/minimum-stake';
 import { isQuietStakeAmountError, parseStakeAmountAtomic, stakeAmountError } from '../wallet/stake-amount';
 import { useNodeBalance } from '../wallet/use-node-balance';
+import { BalanceReadFailure } from '../components/BalanceReadFailure';
 import { Skeleton } from '../components/Skeleton';
 import type { ZsatApi } from '../api/types';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
@@ -58,7 +59,8 @@ PageProps & { api: ZsatApi; dataVersion: number }) {
   useEffect(() => { // Prefilled with the minimum once the nodes' rule version gives it.
     if (typeof minimumStake === 'bigint') setStakeAmountText((text) => text || String(minimumStake / ATOMIC_PER_ZSAT));
   }, [minimumStake]);
-  const { balance: nodeBalance } = useNodeBalance(api, walletAddress, dataVersion);
+  const balanceRead = useNodeBalance(api, walletAddress, dataVersion);
+  const nodeBalance = balanceRead.balance;
   const [nodePublicKey, setNodePublicKey] = useState('');
   const [unstakeSignature, setUnstakeSignature] = useState('');
   const [signatureValid, setSignatureValid] = useState(false);
@@ -117,9 +119,10 @@ PageProps & { api: ZsatApi; dataVersion: number }) {
         ? <p id="stake-amount-error" role="alert">{t(`node.stakeAmountError.${shownAmountError}`, {
           minimum: minimumStakeZsat,
         })}</p>
-        : <p>{availableZsat === null && walletAddress
+        : <p>{availableZsat === null && walletAddress && balanceRead.loading
           ? <Skeleton width="18ch" height="1em" label={stakeAmountHelp(minimumStakeZsat, null, t)} />
           : stakeAmountHelp(minimumStakeZsat, availableZsat, t)}</p>}
+      {walletAddress && <BalanceReadFailure state={balanceRead} t={t} />}
       {isNodeDataSource && !walletAddress && <WalletConnectPrompt t={t} messageKey="node.connectToStake" />}
     </div>
     <div class="node-field">

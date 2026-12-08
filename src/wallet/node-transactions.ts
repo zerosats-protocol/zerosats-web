@@ -2,7 +2,7 @@
 // extension, sent through the agreeing nodes (TxBackend), and followed until a node's chain confirms them.
 import type { TransactionState, TransactionSummary } from '../api/types';
 import { readNodeWalletCursor, readNodeWalletSpendState } from '../api/node-wallet-balance';
-import { requireSecondNode, secondNodeRequired } from './second-node-rule';
+import { refuseSpendWithoutRecentSecondNode, requireSecondNode, secondNodeRequired } from './second-node-rule';
 import { MAX_CLAIM_OWNERS } from 'zerosats-validator/consensus/params';
 import { proveClaimOwners } from './claim-owner-proofs';
 import { getWalletErrorMessageKey, getWalletErrorMessageValues } from './error-message-key';
@@ -42,19 +42,32 @@ export function walletRejectionCode(error: unknown): 'WALLET_REQUEST_REJECTED' |
     ? 'WALLET_REQUEST_REJECTED' : undefined;
 }
 
+// Next-version item 4: what the failure page shows under its message: an error's own detail; and for a failure that
+// falls back on the generic TRANSACTION_NOT_SENT copy, the error's message, so the page still says what went wrong.
+// At most MAX_DETAIL_CHARS.
+const MAX_DETAIL_CHARS = 300;
+function failureDetail(error: unknown, generic: boolean): string | undefined {
+  const { detail, message } = (typeof error === 'object' && error !== null ? error : {}) as
+    { detail?: unknown; message?: unknown };
+  const text = typeof detail === 'string' && detail !== '' ? detail
+    : !generic ? '' : typeof message === 'string' ? message : typeof error === 'string' ? error : '';
+  return text === '' ? undefined : text.length > MAX_DETAIL_CHARS ? `${text.slice(0, MAX_DETAIL_CHARS - 1)}…` : text;
+}
+
 export function failedState(error: unknown): TransactionState {
   const rawCode = walletRejectionCode(error) ?? (error as { code?: string }).code;
   const code = rawCode === undefined ? undefined : spendFailureCode(rawCode);
   // An error without a code has no copy of its own: the page shows the generic message, the console keeps the cause.
   if (code === undefined) console.error('Transaction not sent:', error);
-  const detail = (error as { detail?: unknown }).detail;
+  const generic = code === undefined || code === 'TRANSACTION_NOT_SENT' || getWalletErrorMessageKey(code) === undefined;
+  const detail = failureDetail(error, generic);
   // The validator's builders report INSUFFICIENT_FUNDS with shortfallSats (a number); our own commit-change planning
   // reports it as a decimal string. Either way the message names what is missing.
   const shortfall = (error as { shortfallSats?: unknown }).shortfallSats;
   const shortfallSats = typeof shortfall === 'number' && Number.isSafeInteger(shortfall) && shortfall > 0
     ? String(shortfall) : typeof shortfall === 'string' && /^[1-9][0-9]{0,15}$/.test(shortfall) ? shortfall : undefined;
   const minimumSats = (error as { minimumSats?: unknown }).minimumSats;
-  const state = failedReason(code ?? 'TRANSACTION_NOT_SENT', typeof detail === 'string' ? detail : undefined,
+  const state = failedReason(code ?? 'TRANSACTION_NOT_SENT', detail,
     shortfallSats, typeof minimumSats === 'string' && /^[1-9][0-9]{0,15}$/.test(minimumSats) ? minimumSats : undefined);
   const retry = (error as { relayRetry?: { nodeUrl: string; quoteId: string } }).relayRetry;
   return state.status === 'failed' && retry ? { ...state, relayRetry: retry } : state;
@@ -194,7 +207,13 @@ async function *nodeClaim(summary: TransactionSummary, recordIds: readonly strin
   yield* sendAndFollow(backend, await backend.sign(draft.psbts, draft.signingPlan));
 }
 
+// The kinds a build with two or more nodes holds back on one node's word (second-node-rule.ts): they spend notes, MINT,
+// or pay bitcoin for a lot. CLAIM, CANCEL, UNSTAKE and a referrer registration are not held back.
+const SECOND_NODE_KINDS: ReadonlySet<TransactionSummary['kind']> = new Set(['mint', 'transfer', 'voucher-transfer',
+  'voucher-buy', 'list', 'buy', 'stake']);
+
 async function *dispatchNodeTransaction(summary: TransactionSummary): AsyncGenerator<TransactionState> {
+  if (SECOND_NODE_KINDS.has(summary.kind)) refuseSpendWithoutRecentSecondNode();
   if (summary.kind === 'mint' && summary.mintShares !== undefined) {
     yield* nodeMint(summary, summary.mintShares);
     return;

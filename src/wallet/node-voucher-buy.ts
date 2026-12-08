@@ -32,7 +32,7 @@ function voucherBuyDraft(value: unknown): VoucherBuyDraft {
     || Number(value.voucherKeyIndex) < 0 || !Number.isSafeInteger(value.viewKeyIndex)
     || Number(value.viewKeyIndex) < 0 || typeof value.voucherPaymentSats !== 'string'
     || !/^(0|[1-9][0-9]*)$/.test(value.voucherPaymentSats)) {
-    throw codedError('TRANSACTION_NOT_SENT', 'the VOUCHER_BUY builder returned invalid data');
+    throw codedError('TRANSACTION_BUILD_INVALID', 'the VOUCHER_BUY builder returned invalid data');
   }
   const signingPlan = value.signingPlan.map(validatorSigningEntry);
   return {
@@ -54,7 +54,7 @@ function validatorSigningEntry(value: unknown): SigningPlanEntry {
     || Number(value.sighashType) > 0xff || typeof value.disableTweak !== 'boolean'
     || (value.tapLeafHashHex !== undefined && typeof value.tapLeafHashHex !== 'string')
     || (value.tapInternalKeyHex !== undefined && typeof value.tapInternalKeyHex !== 'string')) {
-    throw codedError('TRANSACTION_NOT_SENT', 'the VOUCHER_BUY builder returned an invalid signing plan');
+    throw codedError('TRANSACTION_BUILD_INVALID', 'the VOUCHER_BUY builder returned an invalid signing plan');
   }
   return {
     psbtIndex: Number(value.psbtIndex),

@@ -29,7 +29,7 @@ function markerOutput(
   const sats = proofMarkerSats(config, operation, fallbackSats);
   const scriptHex = config.mint?.p2a_marker_script;
   if (!Number.isSafeInteger(sats) || sats <= 0 || typeof scriptHex !== 'string' || !/^[0-9a-f]{2,}$/.test(scriptHex)) {
-    throw codedError('TRANSACTION_NOT_SENT', 'the wallet config has no P2A marker output');
+    throw codedError('NODE_CONFIG_INCOMPLETE', 'the wallet config has no P2A marker output');
   }
   return { sats, scriptHex };
 }

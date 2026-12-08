@@ -21,6 +21,7 @@ import { formatSensitiveIdentifier } from '../format/sensitive-identifier';
 import { copyText } from '../format/copy-text';
 import { IS_DEMO_BUILD } from '../build-mode';
 import { isNodeDataSource } from '../api/node-data-source';
+import { recordsReadFailureKey } from '../wallet/nodes-disagreement';
 import { createClaimTransactionOutput, exactClaimAmount } from '../api/transaction-output-builders';
 import { LogoMark } from '../components/LogoMark';
 import { Skeleton } from '../components/Skeleton';
@@ -41,16 +42,14 @@ export function ClaimPage({ api, dataVersion, locale, t, stage, onNavigate, snap
   PageProps & { api: ZsatApi; dataVersion: number }) {
   const [records, setRecords] = useState<ApiClaimRecord[]>(() => getClaimLedger().records);
   const lastSuccessfulRecordIds = useRef(records.map((record) => record.id));
-  const [selectedIds, setSelectedIds] = useState<string[]>(() => (
-    getClaimLedger().records.map((record) => record.id)
-  ));
+  const [selectedIds, setSelectedIds] = useState<string[]>(() => getClaimLedger().records.map((record) => record.id));
   const [regtest, setRegtest] = useState<RegtestStatus | null>(null);
   const [claimedAmount, setClaimedAmount] = useState(0n);
   const [mintKeyWarning, setMintKeyWarning] = useState('');
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
   const [regtestClaimNotice, setRegtestClaimNotice] = useState('');
-  const [recordsUnavailable, setRecordsUnavailable] = useState(false);
+  const [recordsUnavailable, setRecordsUnavailable] = useState<string | null>(null);
   const walletNeeded = useWalletNeeded();
   const [recordsLoading, setRecordsLoading] = useState(true);
   const stepNumbers = [1, 2, 3, 4];
@@ -78,7 +77,7 @@ export function ClaimPage({ api, dataVersion, locale, t, stage, onNavigate, snap
   useEffect(() => {
     if (walletNeeded) {
       setRecords([]);
-      setRecordsUnavailable(false);
+      setRecordsUnavailable(null);
       setRecordsLoading(false);
       return undefined;
     }
@@ -92,12 +91,12 @@ export function ClaimPage({ api, dataVersion, locale, t, stage, onNavigate, snap
         lastSuccessfulRecordIds.current, pendingRecords.map((record) => record.id), current,
       ));
       lastSuccessfulRecordIds.current = pendingRecords.map((record) => record.id);
-      setRecordsUnavailable(false);
-    }).catch(() => {
+      setRecordsUnavailable(null);
+    }).catch((error: unknown) => {
       if (!active) return;
       setRecordsLoading(false);
       setRecords([]);
-      setRecordsUnavailable(true);
+      setRecordsUnavailable(recordsReadFailureKey(error));
     });
     return () => { active = false; };
   }, [api, dataVersion, walletNeeded]);
@@ -173,7 +172,7 @@ export function ClaimPage({ api, dataVersion, locale, t, stage, onNavigate, snap
   >
     {walletNeeded && <WalletConnectPrompt t={t} messageKey="claim.connectToSee" />}
     {mintKeyWarning && <p class="inline-result" role="status">{mintKeyWarning}</p>}
-    {recordsUnavailable && <p class="inline-result" role="status">{t('errors.noteScanUnavailable')}</p>}
+    {recordsUnavailable && <p class="inline-result" role="status">{t(recordsUnavailable)}</p>}
     <section class="claim-lesson">
       <h2>{t('claim.lessonTitle')}</h2>
       <ol class="claim-steps">

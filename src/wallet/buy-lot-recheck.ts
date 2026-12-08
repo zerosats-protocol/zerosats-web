@@ -12,7 +12,7 @@ export async function stillBuyableLots(summary: TransactionSummary):
   const valuesAtomic = summary.marketLotValuesAtomic;
   const unitPriceSats = summary.marketPriceSatsPerZsat;
   if (selectedIds === undefined || valuesAtomic?.length !== selectedIds.length || unitPriceSats === undefined) {
-    throw codedError('TRANSACTION_NOT_SENT', 'BUY summary is missing its lot amounts or price');
+    throw codedError('TRANSACTION_SUMMARY_INVALID', 'BUY summary is missing its lot amounts or price');
   }
   const confirmedLots = selectedIds.map((key, index) => ({
     key, valueAtomic: valuesAtomic[index], unitPriceSats: Number(unitPriceSats),

@@ -324,7 +324,9 @@ describe('incremental scan cursor', () => {
     const listingTxid = 'cd'.repeat(32);
     const saleTxid = 'ef'.repeat(32);
     const first = await advance(emptyScanCursor(), await chain(['a0', 'a1', 'a2']), requested);
-    const withListing = { ...first, listings: [{ listingTxid, shareTableAtomic: ['100', '250'], height: 1 }] };
+    // A listing the scanner recognized from this wallet's LIST carries the view key index it was found with.
+    const ownListing = { listingTxid, shareTableAtomic: ['100', '250'], height: 1, viewKeyIndex: 1 };
+    const withListing = { ...first, listings: [ownListing] };
     const saleBlock = await committedBlock({ height: 3, hash: hx('a3'), leaves: ['5'], extra: {
       newCommitments: [{ leafIndex: 0, commitment: '5', txid: saleTxid, type: 'BUY',
         sourceData: { listingTxid, lotIndex: 1, buyerPk: '7', buyerKeyIndex: '3', valueAtomic: '250' } }],

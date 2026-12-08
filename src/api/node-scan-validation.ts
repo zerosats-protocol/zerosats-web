@@ -2,7 +2,9 @@
 // size here; the validator's scanner and note tree check the values themselves (commitments, roots, records).
 import { NodeApiError } from './node-client-errors';
 import { KNOWN_SCAN_ACC_VERSION, type ScanCommitmentView } from './node-scan-types';
-import { isSafeIntegerAtLeast, pick, requireHash, requireRecord, throwInvalid } from './node-validation-helpers';
+import {
+  isRecord, isSafeIntegerAtLeast, pick, requireHash, requireRecord, throwInvalid,
+} from './node-validation-helpers';
 
 const MAX_SCAN_BLOCKS_PER_PAGE = 144;
 // The node's page rules (validator 2c1cf1774 node-api/views.mjs notesScanView): at most `limit` blocks, in height
@@ -16,6 +18,34 @@ export const SCAN_PAGE_BYTE_BUDGET = 1_500_000;
 // The commas between up to 144 blocks and the page's own fields, with room to spare.
 const SCAN_PAGE_BYTE_ALLOWANCE = 16_384;
 const MAX_PAYLOAD_HEX_CHARS = 800_000;
+
+// Fable review N-2: the scanner reads only the record fields scanAcc covers. scanAcc hashes each record reduced to
+// these lists (validator note-scan-agreement.mjs normalizeNoteScanBlocks), so another node confirming a block's scanAcc
+// says nothing about any other field. A lying node could add one (a spendKeyIndex in a claim note, a leafIndex in a
+// refund, a viewKeyIndex in REFUND sourceData) and stop the wallet counting its notes. COPIES of the validator's lists:
+// tests/node-scan-acc-fields.test.ts holds them equal to what the pinned validator's normalizeNoteScanBlocks keeps,
+// and checks that each field kept here changes scanAcc. A commitment record's txIndex is hashed but not needed, and
+// its payloadDecodeFailure is a diagnostic scanAcc leaves out: both are dropped.
+export const SCAN_RECORD_FIELDS = {
+  payloads: ['txid', 'txIndex', 'payloadHex'],
+  newCommitments: ['leafIndex', 'commitment', 'txid', 'type', 'ciphertextHex'],
+  sourceData: ['role', 'listingTxid', 'lotIndex', 'buyerPk', 'buyerKeyIndex', 'valueAtomic', 'unstakeRefundPk',
+    'stakeAtomic', 'sellerRefundPk', 'sellerRefundViewPkHex', 'sellerRecognitionCiphertextHex', 'shareTableAtomic'],
+  refunds: ['listingTxid', 'lotIndex', 'spendingTxid', 'commitment'],
+  mints: ['txid', 'buyerPk', 'rewardOwnerPk', 'rewardRole', 'rewardValueAtomic', 'rewardCredits', 'shares', 'stage',
+    'totalPriceSats', 'allocatedAtomic', 'entitlementIds'],
+  claims: ['txid', 'entitlementIds'],
+  claimNote: ['assetId', 'ownerPk', 'buyerKeyIndex', 'commitment', 'rho', 'valueAtomic', 'credits'],
+};
+// Display only, not hashed: a BUY record's unitPriceSats, a canonical decimal string (the validator's chain follower
+// writes it on BUY records only). It is shown only when every agreeing node reports the same value
+// (buy-price-agreement.ts), and never used to recognize a note. On any other record it is dropped (twentieth review
+// L-1: in a REFUND it would seed the listing cache, and the history would show a made-up price).
+const CANONICAL_DECIMAL = /^(0|[1-9][0-9]*)$/;
+function displaySourceData(type: unknown, sourceData: Record<string, unknown>): Record<string, unknown> {
+  const price = sourceData.unitPriceSats;
+  return type === 'BUY' && typeof price === 'string' && CANONICAL_DECIMAL.test(price) ? { unitPriceSats: price } : {};
+}
 const FIELD_PATTERN = /^(0|[1-9][0-9]{0,77})$/;
 const PAYLOAD_PATTERN = /^(?:[0-9a-f]{2})+$/;
 
@@ -50,8 +80,16 @@ function payloads(value: unknown, field: string) {
       || raw.payloadHex.length > MAX_PAYLOAD_HEX_CHARS || !PAYLOAD_PATTERN.test(raw.payloadHex)) {
       throwInvalid(`${field}[${index}]`, 'has invalid txIndex or payloadHex');
     }
-    return pick(raw, ['txid', 'txIndex', 'payloadHex']);
+    return pick(raw, SCAN_RECORD_FIELDS.payloads);
   });
+}
+
+// A claim with its note, when it has one, reduced to the fields scanAcc covers. A note that is not a record is kept
+// as it is: the scanner skips it.
+function claimRecord(claim: Record<string, unknown>) {
+  const picked = pick(claim, SCAN_RECORD_FIELDS.claims);
+  if (claim.note === undefined) return picked;
+  return { ...picked, note: isRecord(claim.note) ? pick(claim.note, SCAN_RECORD_FIELDS.claimNote) : claim.note };
 }
 
 function scanBlock(item: unknown, field: string, scanAccKnown: boolean) {
@@ -71,7 +109,8 @@ function scanBlock(item: unknown, field: string, scanAccKnown: boolean) {
   // is answering wrongly, and the wallet cannot keep its note tree from it.
   const leaves = fieldElements(block.leaves, `${field}.leaves`);
   if (leaves.length !== leafCount) throwInvalid(`${field}.leaves`, 'must match leafCount');
-  const newCommitments = records(block.newCommitments, `${field}.newCommitments`).map((entry, index) => {
+  const newCommitments = records(block.newCommitments, `${field}.newCommitments`).map((entry, index):
+    Record<string, unknown> => {
     const entryField = `${field}.newCommitments[${index}]`;
     if (!isSafeIntegerAtLeast(entry.leafIndex) || entry.leafIndex < firstLeafIndex
       || entry.leafIndex >= firstLeafIndex + leafCount || typeof entry.commitment !== 'string'
@@ -80,12 +119,15 @@ function scanBlock(item: unknown, field: string, scanAccKnown: boolean) {
       throwInvalid(entryField, 'has invalid commitment record fields');
     }
     if (typeof entry.txid === 'string') requireHash(entry.txid, `${entryField}.txid`);
-    if (entry.sourceData !== undefined) {
-      const sourceData = requireRecord(entry.sourceData, `${entryField}.sourceData`);
-      for (const [key, value] of Object.entries(sourceData)) {
+    const wireSourceData = entry.sourceData === undefined ? undefined
+      : requireRecord(entry.sourceData, `${entryField}.sourceData`);
+    const sourceData = wireSourceData === undefined ? undefined
+      : { ...pick(wireSourceData, SCAN_RECORD_FIELDS.sourceData), ...displaySourceData(entry.type, wireSourceData) };
+    if (sourceData !== undefined) {
+      for (const value of Object.values(sourceData)) {
         // A REFUND record's shareTableAtomic is the listing's lot values as decimal strings (validator chain-follower).
         const isDecimalList = Array.isArray(value) && value.length <= 100
-          && value.every((item) => typeof item === 'string' && /^(0|[1-9][0-9]*)$/.test(item));
+          && value.every((item) => typeof item === 'string' && CANONICAL_DECIMAL.test(item));
         const isSafeInteger = typeof value === 'number' && Number.isSafeInteger(value);
         if (!(typeof value === 'string' || isSafeInteger || isDecimalList)) {
           throwInvalid(`${entryField}.sourceData`, 'must contain only strings, safe integers and decimal string lists');
@@ -96,7 +138,8 @@ function scanBlock(item: unknown, field: string, scanAccKnown: boolean) {
       || entry.ciphertextHex.length > MAX_PAYLOAD_HEX_CHARS || !PAYLOAD_PATTERN.test(entry.ciphertextHex))) {
       throwInvalid(`${entryField}.ciphertextHex`, 'must be bounded lowercase hexadecimal bytes');
     }
-    return pick(entry, ['leafIndex', 'commitment', 'txid', 'type', 'sourceData', 'ciphertextHex']);
+    return { ...pick(entry, SCAN_RECORD_FIELDS.newCommitments),
+      ...(sourceData === undefined ? {} : { sourceData }) };
   });
   // One record per new leaf, in leaf order, naming that leaf (validator chain-follower.mjs writes them together).
   if (block.newCommitments !== undefined && (newCommitments.length !== leafCount
@@ -117,10 +160,10 @@ function scanBlock(item: unknown, field: string, scanAccKnown: boolean) {
     ...(block.newCommitments === undefined ? {} : { newCommitments }),
     noteRoot: block.noteRoot,
     payloads: payloads(block.payloads, `${field}.payloads`),
-    refunds: records(block.refunds, `${field}.refunds`),
+    refunds: records(block.refunds, `${field}.refunds`).map((refund) => pick(refund, SCAN_RECORD_FIELDS.refunds)),
     nullifiers: block.nullifiers === undefined ? [] : fieldElements(block.nullifiers, `${field}.nullifiers`),
-    mints: records(block.mints, `${field}.mints`),
-    claims: records(block.claims, `${field}.claims`),
+    mints: records(block.mints, `${field}.mints`).map((mint) => pick(mint, SCAN_RECORD_FIELDS.mints)),
+    claims: records(block.claims, `${field}.claims`).map(claimRecord),
     ...(scanAccKnown && block.scanAcc !== undefined ? { scanAcc: block.scanAcc } : {}),
   };
   return Object.defineProperty(checked, 'wire', { value: block, enumerable: false });

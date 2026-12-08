@@ -94,6 +94,14 @@ const SLOW_NODE_GRACE_MS = 1_000;
 const DISPLAY_AGREEMENT_REUSE_MS = 10_000;
 let displayAgreement: { agreement: Agreement; checkedAtMs: number } | null = null;
 
+// How many nodes the latest full check found agreeing (0 when it failed) and when it ended. A spend that a two-node
+// build holds back with fewer than two is refused from it at once, before any proof (second-node-rule.ts).
+let lastFullCheck: { agreeing: number; endedAtMs: number } | null = null;
+
+export function recentFullCheckAgreeing(maxAgeMs: number): number | undefined {
+  return lastFullCheck !== null && Date.now() - lastFullCheck.endedAtMs < maxAgeMs ? lastFullCheck.agreeing : undefined;
+}
+
 // One check of each kind at a time: callers arriving while one runs share its answer instead of starting their own
 // /status, /params and /digests round on every node.
 function getAgreeingNodes(kind: CheckKind = 'full'): Promise<Agreement> {
@@ -102,7 +110,11 @@ function getAgreeingNodes(kind: CheckKind = 'full'): Promise<Agreement> {
   agreementChecks[kind] ??= checkAgreement(kind)
     .then((agreement) => {
       if (kind === 'display') displayAgreement = { agreement, checkedAtMs: Date.now() };
+      else lastFullCheck = { agreeing: agreement.nodes.length, endedAtMs: Date.now() };
       return agreement;
+    }, (error: unknown) => {
+      if (kind === 'full') lastFullCheck = { agreeing: 0, endedAtMs: Date.now() };
+      throw error;
     })
     .finally(() => {
       agreementChecks[kind] = null;

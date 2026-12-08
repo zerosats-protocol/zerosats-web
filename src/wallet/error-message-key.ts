@@ -101,6 +101,12 @@ const walletErrorKeys: Record<string, string> = {
   INSUFFICIENT_REGISTRATION_FUNDS: 'errors.insufficientRegistrationFunds',
   FUNDING_OUTPUTS_EMPTY: 'errors.fundingOutputsEmpty',
   TRANSACTION_NOT_SENT: 'errors.transactionNotSent',
+  // Next-version item 4: the failures that used to fall back on TRANSACTION_NOT_SENT say what went wrong.
+  TRANSACTION_SUMMARY_INVALID: 'errors.transactionSummaryInvalid',
+  TRANSACTION_BUILD_INVALID: 'errors.transactionBuildInvalid',
+  NODE_CONFIG_INCOMPLETE: 'errors.nodeConfigIncomplete',
+  BROADCAST_TXID_INVALID: 'errors.broadcastTxidInvalid',
+  FUNDING_OUTPUT_TOO_SMALL: 'errors.fundingOutputTooSmall',
   CLAIM_RECORDS_CHANGED: 'errors.claimRecordsChanged',
   CLAIM_TERMS_CHANGED: 'errors.claimTermsChanged',
   MINT_TERMS_CHANGED: 'errors.mintTermsChanged',

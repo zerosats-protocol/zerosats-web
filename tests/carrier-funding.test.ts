@@ -39,18 +39,19 @@ describe('carrier funding choice', () => {
     const { carrier } = splitCarrierFunding(outputs, statusView, 1, [], 2);
     expect(carrier.amountSats).toBe('100946');
     expect(() => splitCarrierFunding([utxo('a', '100945')], statusView, 1, [], 2))
-      .toThrow(expect.objectContaining({ code: 'CARRIER_CONFIRMATION_HEIGHT_REQUIRED' }));
+      .toThrow(expect.objectContaining({ code: 'FUNDING_OUTPUT_TOO_SMALL', minimumSats: '100946' }));
     // A single registration through the batch call also keeps the dust margin: 50,200 + 546.
     expect(splitCarrierFunding([utxo('a', '50746')], statusView, 1, [], 1).carrier.amountSats).toBe('50746');
     expect(() => splitCarrierFunding([utxo('a', '50745')], statusView, 1, [], 1))
-      .toThrow(expect.objectContaining({ code: 'CARRIER_CONFIRMATION_HEIGHT_REQUIRED' }));
+      .toThrow(expect.objectContaining({ code: 'FUNDING_OUTPUT_TOO_SMALL', minimumSats: '50746' }));
     // Without a chain the carrier alone is sized, as before.
     expect(splitCarrierFunding([utxo('a', '50200')], statusView, 1, []).carrier.amountSats).toBe('50200');
   });
 
-  it('asks for more wallet outputs when none covers the carrier', () => {
+  // Next-version item 4: the balance is too small for the carrier, which is not a height problem.
+  it('asks for a larger wallet output when none covers the carrier, naming the sats it needs', () => {
     expect(() => splitCarrierFunding([utxo('a', '30000')], statusView, 1, []))
-      .toThrow(expect.objectContaining({ code: 'CARRIER_CONFIRMATION_HEIGHT_REQUIRED' }));
+      .toThrow(expect.objectContaining({ code: 'FUNDING_OUTPUT_TOO_SMALL', minimumSats: '50200' }));
   });
 
   it('allows the only output to fund the carrier with no separate reveal funding', () => {
@@ -78,7 +79,7 @@ describe('carrier funding choice', () => {
 
   it('rejects a carrier amount that does not cover the carrier and fee', () => {
     expect(() => splitCarrierFunding([utxo('a', '50399')], statusView, 2, []))
-      .toThrow(expect.objectContaining({ code: 'CARRIER_CONFIRMATION_HEIGHT_REQUIRED' }));
+      .toThrow(expect.objectContaining({ code: 'FUNDING_OUTPUT_TOO_SMALL', minimumSats: '50400' }));
   });
 
   it('prefers a confirmed output to a smaller unknown output', () => {

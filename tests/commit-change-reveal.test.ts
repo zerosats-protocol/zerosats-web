@@ -120,7 +120,7 @@ describe('proof-bound change of a reveal paid from the commit change', () => {
     const carrier = builderUtxo(wallet('33'.repeat(32), '1000000'));
     await expect(planCommitChangeReveal({
       walletBrowser, operation: 'STAKE', carrier, config: { mint: {} }, feeRateSatVb,
-    })).rejects.toMatchObject({ code: 'TRANSACTION_NOT_SENT' });
+    })).rejects.toMatchObject({ code: 'NODE_CONFIG_INCOMPLETE' });
   });
 });
 

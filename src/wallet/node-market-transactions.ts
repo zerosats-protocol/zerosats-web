@@ -82,7 +82,7 @@ async function *nodeList(summary: TransactionSummary): AsyncGenerator<Transactio
     || summary.marketPriceSatsPerZsat === undefined || lotsAtomic === undefined
     || lotsAtomic.length !== summary.marketParts
     || lotsAtomic.reduce((sum, lot) => sum + lot, 0n) !== summary.marketAmountAtomic) {
-    throw codedError('TRANSACTION_NOT_SENT', 'LIST summary is missing its amount, lots, or price');
+    throw codedError('TRANSACTION_SUMMARY_INVALID', 'LIST summary is missing its amount, lots, or price');
   }
   const { backend, rules } = await nodeWriteBackend('LIST');
   const [statusView, fee, utxos, { cursor, notes: spendable }, walletBrowser, agreeing] = await Promise.all([

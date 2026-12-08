@@ -89,7 +89,7 @@ export function splitCarrierFunding(
   const market = (statusView.config as { market?: { carrier_commit_sats?: unknown } } | undefined)?.market;
   const carrierCommitSats = market?.carrier_commit_sats;
   if (!Number.isSafeInteger(carrierCommitSats) || (carrierCommitSats as number) <= 0) {
-    throw codedError('TRANSACTION_NOT_SENT', 'the wallet config has no carrier commit amount');
+    throw codedError('NODE_CONFIG_INCOMPLETE', 'the wallet config has no carrier commit amount');
   }
   const perCommit = BigInt(carrierCommitSats as number) + BigInt(feeRateSatVb) * COMMIT_FEE_VBYTES;
   const needed = chainedCommits === undefined
@@ -108,7 +108,11 @@ export function splitCarrierFunding(
     && utxo.confirmedHeight! >= startHeight && utxo.confirmedHeight! <= Number(statusHeight));
   const canFund = (utxo: FundingUtxo) => BigInt(utxo.amountSats) >= needed;
   const carrier = confirmed.find(canFund) ?? sorted.find(canFund);
-  if (!carrier) throw codedError('CARRIER_CONFIRMATION_HEIGHT_REQUIRED', 'no output can fund the carrier');
+  // No single output covers the carrier and its commit fee: the balance is too small for it, not the height.
+  if (!carrier) {
+    throw Object.assign(fundingOutputError('FUNDING_OUTPUT_TOO_SMALL', 'no output can fund the carrier', available),
+      { minimumSats: needed.toString() });
+  }
   // TEMPORARY: the validator may relax this check to statusView.height + 1; remove this shim then.
   // UniSat does not provide confirmation heights. Consensus checks only the commit's own on-chain height,
   // not its carrier input's confirmation height. Once the node reaches mint start, a commit built now can only
@@ -128,7 +132,7 @@ export async function finalizeRawTransactions(signedPsbts: readonly string[]): P
         ? transaction.rawTransactionHex
         : null;
     if (rawTransactionHex === null || !/^(?:[0-9a-fA-F]{2})+$/.test(rawTransactionHex)) {
-      throw codedError('TRANSACTION_NOT_SENT', 'wallet finalization returned an invalid transaction');
+      throw codedError('TRANSACTION_BUILD_INVALID', 'wallet finalization returned an invalid transaction');
     }
     return rawTransactionHex;
   });
@@ -159,7 +163,8 @@ export async function *sendAndFollow(
   onPossiblyBroadcast?.();
   const txid = txids[txids.length - 1];
   if (typeof txid !== 'string' || !/^[0-9a-f]{64}$/.test(txid)) {
-    throw codedError('TRANSACTION_NOT_SENT', 'node returned an invalid transaction id');
+    // Not TRANSACTION_NOT_SENT: the node took the transactions, so they may be on the network.
+    throw codedError('BROADCAST_TXID_INVALID', 'node returned an invalid transaction id');
   }
   await afterBroadcast?.(txid);
   const stepState = operationStep ? { operationStep } : {};

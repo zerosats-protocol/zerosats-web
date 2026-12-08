@@ -17,13 +17,13 @@ import {
   type PendingEntitlement, type ScanCursor, type ScannedNote,
 } from './scan-cursor';
 import { forgetRejectedLocalListings } from './local-listings';
+import { ownListings } from './own-listings';
 import { availabilityChecks, isAvailableNote, type AvailabilityChecks } from './available-notes';
 import { collectSales } from './scan-sales';
 import { scanAccWindow } from './scan-acc-window';
 import { committedScanInput } from './committed-scan-input';
 import { loadWalletBrowser } from './wallet-browser-loader';
 import { validateUnrecognizedCommitmentCount } from './unrecognized-commitment-warning';
-
 import { pendingVoucherCountOf } from './pending-voucher-count';
 import { recoverBuyerSpendKeys } from './recover-buyer-spend-keys';
 import { attachBuySpendKeyIndexes } from './buy-note-spend-index';
@@ -61,7 +61,6 @@ export type NodeWalletBalance = {
   // cursor's window): the balance is one node's alone (node-wallet-balance.ts).
   scanRootUnchecked?: boolean;
 };
-
 type ScanSource = ScanPageSource;
 
 export async function readScanBlocks(source: ScanSource, fromHeight: number): Promise<NoteScanBlock[]> {
@@ -135,12 +134,14 @@ export async function advanceScanCursor(options: {
     claimedEntitlementIds: cursor.claims.map((claim) => claim.id),
   };
   const refundWallet = { seed: wallet.seedHex, ownerPk: wallet.ownerPk, viewPk: wallet.viewPk };
+  const listingOwnerPks = [wallet.ownerPk];
   const result = await scanWithViewKeyGap(wallet, network, MINT_KEY_SCAN_GAP_LIMIT,
     async ({ keys, changeViewKeyIndexes }) => {
       // Fable review 2026-11-28, M2: by itself the scanner derives refund identities 1-20 only, so a LIST or STAKE
       // made after about twenty transfers left its refund or release unrecognized. It gets those of the range the
       // spends use, for the indexes this window knows as used.
       const refundKeys = await refundSpendKeys(refundWallet, changeViewKeyIndexes);
+      listingOwnerPks.push(...refundKeys.map((key) => key.ownerPk));
       const spendKeys = [...baseSpendKeys, ...refundKeys];
       return scanWithVoucherGap(scanNotesForViewKeys, { ...scanInput, viewKeys: keys, changeViewKeyIndexes,
         refundPublicKeys: refundKeys.map((key) => key.ownerPk),
@@ -173,7 +174,7 @@ export async function advanceScanCursor(options: {
     .filter((id) => !knownClaims.has(String(id)))
     .map((id) => ({ id: String(id), height: heights.claims.get(String(id)) ?? lastHeight }));
   const noteTree = await extendNoteTree(cursor, newBlocks, notes);
-  const listings = result.listings.map((listing) => withoutSecrets({
+  const listings = ownListings(result.listings, listingOwnerPks, notes).map((listing) => withoutSecrets({
     ...listing,
     height: typeof listing.height === 'number' ? listing.height : heights.payloads.get(listing.listingTxid),
   }));
@@ -296,5 +297,4 @@ export async function scanNodeWallet(options: {
   };
   return { balance, cursor, keep };
 }
-
 export { carrySpendKeyIndexes, emptyScanCursor, pendingEntitlementsOf, type ScanCursor };
