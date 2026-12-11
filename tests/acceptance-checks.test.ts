@@ -37,6 +37,8 @@ describe('08e visual and state contracts', () => {
   const wallet = readFileSync(new URL('../src/pages/WalletPage.tsx', import.meta.url), 'utf8');
   const ladder = readFileSync(new URL('../src/pages/MarketPriceLadder.tsx', import.meta.url), 'utf8');
   const home = readFileSync(new URL('../src/pages/HomePage.tsx', import.meta.url), 'utf8');
+  const homeHero = readFileSync(new URL('../src/pages/home/HomeHero.tsx', import.meta.url), 'utf8');
+  const homeReadout = readFileSync(new URL('../src/pages/home/home-readout.ts', import.meta.url), 'utf8');
   const activity = readFileSync(new URL('../src/components/WalletActivity.tsx', import.meta.url), 'utf8');
   const header = readFileSync(new URL('../src/components/SiteHeader.tsx', import.meta.url), 'utf8');
   const marketData = readFileSync(new URL('../src/market/use-market-page-data.ts', import.meta.url), 'utf8');
@@ -95,7 +97,10 @@ describe('08e visual and state contracts', () => {
     expect(home).not.toContain('home-example-marker');
     expect(footer).toContain("input.nodeOnline ? 'common.nodeOnline' : 'common.offline'");
     expect(footer).toContain("if (!input.nodesMode) return 'common.online'");
-    expect(home).toContain('observerNodeCount={isNodeDataSource && !waiting ? null : snapshot.observerNodeCount}');
+    // The sample snapshot's node figures never reach a nodes build: the readout shows the real waiting node count,
+    // and otherwise the agreement the nodes report.
+    expect(homeHero).toContain('waitingNodeCount: props.waiting ? snapshot.observerNodeCount : null');
+    expect(homeReadout).toContain('return isNodeDataSource ? agreement : fallback;');
   });
 
   it('keeps mint progress and phase metrics off the home page', () => {

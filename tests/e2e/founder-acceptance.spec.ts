@@ -85,30 +85,6 @@ test.describe('founder feedback acceptance', () => {
     });
   }
 
-  test('10-31 home cards line up with the node orbit at every width', async ({ page }) => {
-    for (const width of [390, 768, 1024, 1440, 2000]) {
-      await page.setViewportSize({ width, height: 900 });
-      await openHome(page, 'en', 'market', true);
-      const orbit = await boxOf(page, '.home-hero-stage .node-orbit');
-      const hero = await boxOf(page, '.home-hero-stage .hero');
-      for (const cards of ['.home-figures', '.home-steps']) {
-        const box = await boxOf(page, cards);
-        if (width <= 768) {
-          // One column: the orbit is centred over the cards.
-          expect(Math.abs(orbit.center - box.center), `${cards} at ${width}`).toBeLessThanOrEqual(1);
-        } else {
-          // Two columns: the text starts at the cards' left edge and the orbit ends at their right edge.
-          expect(Math.abs(hero.left - box.left), `${cards} left at ${width}`).toBeLessThanOrEqual(1);
-          expect(Math.abs(orbit.right - box.right), `${cards} right at ${width}`).toBeLessThanOrEqual(1);
-        }
-      }
-      // On a phone the three entries come before the orbit.
-      if (width === 390) {
-        expect((await boxOf(page, '.hero-actions')).bottom).toBeLessThanOrEqual(orbit.top);
-      }
-    }
-  });
-
   test('11-09 a seller can page past the first nine prices and list far above the current price', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/en/market');

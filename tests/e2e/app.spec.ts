@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   MIN_VALID_NODES_TO_OPEN,
   getHeroLineWidths,
@@ -107,69 +107,38 @@ test('transfer page and market keep their primary actions visible', async ({ pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
-test('hero headlines use the required line counts at mobile and desktop widths', async ({ page }) => {
-  for (const width of [360, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/zh-CN');
-    await waitForHeroFonts(page);
-    expect(await getHeroLineWidths(page)).toHaveLength(1);
+test('the home title keeps its lines at every width and reads as one sentence', async ({ page }) => {
+  for (const [locale, lineCount] of [['zh-CN', 2], ['en', 3]] as const) {
+    for (const width of [320, 375, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/${locale}`);
+      await waitForHeroFonts(page);
+      await expect.poll(() => getHeroLineWidths(page)).toHaveLength(lineCount);
+      // Every line ends inside the page: the html element clips overflow, so scrollWidth alone would not show it.
+      const overflow = await page.locator('.home-hero-line').evaluateAll((lines) => Math.max(...lines.map((line) => {
+        const parts = Array.from(line.querySelectorAll('.home-hero-final'));
+        return Math.max(...parts.map((part) => part.getBoundingClientRect().right)) - window.innerWidth;
+      })));
+      expect(overflow, `${locale} at ${width}`).toBeLessThanOrEqual(0);
+    }
   }
-
-  await page.setViewportSize({ width: 390, height: 900 });
   await page.goto('/en');
-  await waitForHeroFonts(page);
-  const mobileEnglishLineWidths = await getHeroLineWidths(page);
-  expect(mobileEnglishLineWidths).toHaveLength(2);
-  const mobileWidthRatio = Math.min(...mobileEnglishLineWidths)
-    / Math.max(...mobileEnglishLineWidths);
-  expect(mobileWidthRatio).toBeGreaterThanOrEqual(0.6);
-  expect(mobileWidthRatio).toBeLessThanOrEqual(1);
-
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/en');
-  await waitForHeroFonts(page);
-  expect(await getHeroLineWidths(page)).toHaveLength(1);
+  // The accessible name leaves out the drawn lines and their noise (aria-hidden): one sentence, read once.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Private money on Bitcoin.');
+  await expect(page.locator('.home-hero-lines')).toHaveAttribute('aria-hidden', 'true');
 });
 
-test('mock home shows the node orbit and Bitcoin block height summary', async ({ page }) => {
+// The mock compared 21 of 24 nodes: a neutral "checked", not a warning (Fable review 2026-12-10, M1); before the
+// market opens, the staked node count too (L6).
+test('mock home shows the block and the node agreement above the title', async ({ page }) => {
   await page.goto('/en');
   const snapshot = await getMockSnapshot(page);
-  const height = snapshot.height.toLocaleString('en');
-  const observerCount = snapshot.observerNodeCount.toLocaleString('en');
-  const stakedCount = snapshot.stakedNodeCount.toLocaleString('en');
-  const orbit = page.locator('.node-orbit');
-  await expect(orbit).toBeVisible();
-  await expect(orbit).toContainText(`Block ${height} · ${observerCount} observer nodes · ${stakedCount} staked nodes`);
-  await expect(orbit.locator('.node-orbit-dots circle')).toHaveCount(snapshot.nodeCount);
-  await expect(orbit.locator('.node-orbit-inner')).toHaveCount(0);
-  await expect(orbit.locator('.node-orbit-center')).toHaveCount(0);
-  await expect(orbit.locator('.node-orbit-slash')).toHaveAttribute('d', 'M127 393L393 127');
-  const orbitStrokes = await orbit.evaluate((element) => ({
-    grayWidth: element.querySelector('.node-orbit-track')?.getAttribute('stroke-width'),
-    grayDash: element.querySelector('.node-orbit-track')?.getAttribute('stroke-dasharray'),
-    grayLinecap: element.querySelector('.node-orbit-track')?.getAttribute('stroke-linecap'),
-    orangeWidth: element.querySelector('.node-orbit-orange')?.getAttribute('stroke-width'),
-    slashWidth: element.querySelector('.node-orbit-slash')?.getAttribute('stroke-width'),
-    orangeOpacity: element.querySelector('.node-orbit-orange')?.getAttribute('stroke-opacity'),
-    dotRadius: element.querySelector('.node-orbit-dots circle')?.getAttribute('r'),
-    dotX: element.querySelector('.node-orbit-dots circle')?.getAttribute('cx'),
-    dotY: element.querySelector('.node-orbit-dots circle')?.getAttribute('cy'),
-  }));
-  expect(orbitStrokes).toEqual({
-    grayWidth: '14',
-    grayDash: '22 14',
-    grayLinecap: 'butt',
-    orangeWidth: '14',
-    slashWidth: '14',
-    orangeOpacity: null,
-    dotRadius: '3',
-    dotX: '260',
-    dotY: '24',
-  });
-  await expect(orbit).toHaveAttribute(
-    'aria-label',
-    `Bitcoin block height ${height} · ${observerCount} observer nodes · ${stakedCount} staked nodes`,
-  );
+  const readout = page.getByRole('list', { name: 'Live readout' });
+  await expect(readout).toContainText(`Block ${snapshot.height.toLocaleString('en')}`);
+  await expect(readout).toContainText(
+    `Nodes ${snapshot.node.matchingNodes.toLocaleString('en')} / ${snapshot.node.networkNodes.toLocaleString('en')} checked`);
+  await expect(readout.locator('.home-readout-item.is-warn')).toHaveCount(0);
+  await expect(readout).toContainText(`Staked nodes ${snapshot.stakedNodeCount.toLocaleString('en')}`);
 });
 
 test('footer opens the example network status summary with public values and copy controls', async ({ page }) => {
@@ -193,20 +162,30 @@ test('footer opens the example network status summary with public values and cop
   await expect(page.getByRole('button', { name: 'Copy', exact: true })).toHaveCount(2);
 });
 
-test('home node orbit stays still with reduced motion and uses a compact phone width', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+// Whether the title ever started its scramble: recorded from the first moment of the page, since a check made after
+// the load would pass once a scramble had ended (Fable review 2026-12-10, L4).
+async function titleScrambled(page: Page, reducedMotion: 'reduce' | 'no-preference') {
+  await page.emulateMedia({ reducedMotion });
+  await page.addInitScript(() => {
+    const seen = window as unknown as { titleScrambled: boolean };
+    seen.titleScrambled = false;
+    new MutationObserver(() => {
+      if (document.querySelector('.home-hero-title.is-scrambling')) seen.titleScrambled = true;
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/en');
-  const rotor = page.locator('.node-orbit-rotor');
-  await expect.poll(() => rotor.evaluate((element) => getComputedStyle(element).animationName))
-    .toBe('none');
-  await expect.poll(() => page.locator('.node-orbit-slash')
-    .evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
-  const orbitWidth = await page.locator('.node-orbit').evaluate((element) => (
-    element.getBoundingClientRect().width
-  ));
-  expect(orbitWidth).toBeGreaterThanOrEqual(290);
-  expect(orbitWidth).toBeLessThanOrEqual(310);
+  await expect(page.locator('.home-hero-final').first()).toBeVisible();
+  await expect(page.locator('.home-hero-title')).not.toHaveClass(/is-scrambling/);
+  return page.evaluate(() => (window as unknown as { titleScrambled: boolean }).titleScrambled);
+}
+
+test('the home title shows at once with reduced motion', async ({ page }) => {
+  expect(await titleScrambled(page, 'reduce')).toBe(false);
+});
+
+test('the home title scrambles without reduced motion, so the test above can fail', async ({ page }) => {
+  expect(await titleScrambled(page, 'no-preference')).toBe(true);
 });
 
 test('mock node switches all three phases and shows the premarket gate', async ({ page }) => {
@@ -217,21 +196,20 @@ test('mock node switches all three phases and shows the premarket gate', async (
     await expect(page.locator('main')).toHaveAttribute('data-stage', stage);
   }
   await phase.selectOption('premarket');
-  await expect(page.locator('.node-orbit')).toContainText(
-    `${mockSnapshots.premarket.observerNodeCount} observer nodes · ${mockSnapshots.premarket.stakedNodeCount} staked nodes`,
-  );
+  await expect(page.getByRole('heading', { level: 1 }))
+    .toHaveAccessibleName('Minting has ended. The market is getting ready.');
   await page.goto('/en/market');
   await page.getByLabel('Mock network stage').selectOption('premarket');
   await expect(page.getByText(new RegExp(`${MIN_VALID_NODES_TO_OPEN - 1}/${MIN_VALID_NODES_TO_OPEN} staked nodes`)))
     .toBeVisible();
 });
 
-test('home layout keeps the orbit and actions visible across desktop widths', async ({ page }) => {
+test('home layout keeps the readout and actions visible across desktop widths', async ({ page }) => {
   for (const width of [390, 768, 1024, 1440, 2000]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/en');
-    await expect(page.locator('.hero h1')).toBeVisible();
-    await expect(page.locator('.node-orbit')).toBeVisible();
+    await expect(page.locator('.home-hero-title')).toBeVisible();
+    await expect(page.locator('.home-readout')).toBeVisible();
     await expect(page.locator('.hero-actions button')).toHaveCount(3);
     await expect(page.locator('.intro-grid')).toHaveCount(0);
     const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth);

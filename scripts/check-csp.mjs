@@ -66,6 +66,22 @@ const routes = [
   '/zh-CN/docs/vouchers',
 ];
 const formulaRoutes = new Set(['/en/docs/market', '/zh-CN/docs/vouchers']);
+
+// The home page loads its particle ring and the sections under the first screen as separate files after the first
+// paint, and some of them start drawing only when scrolled into view: wait for both and scroll through the page.
+async function loadWholeHomePage(page) {
+  await page.locator('.home-hero.is-ring-ready').waitFor();
+  await page.locator('.home-sections .home-source').waitFor();
+  await page.evaluate(async () => {
+    for (let top = 0; top < document.documentElement.scrollHeight; top += window.innerHeight / 2) {
+      window.scrollTo(0, top);
+      await new Promise((resolveFrame) => setTimeout(resolveFrame, 50));
+    }
+  });
+  await page.waitForLoadState('networkidle');
+  const inlineStyles = await page.locator('.home-page [style]').count();
+  if (inlineStyles > 0) failures.push(`/en: the home page has ${inlineStyles} inline style attributes`);
+}
 const failures = [];
 try {
   const page = await browser.newPage();
@@ -87,6 +103,7 @@ try {
     await page.waitForLoadState('networkidle');
     const landedPath = new URL(page.url()).pathname;
     if (landedPath !== route) failures.push(`${route}: redirected to ${landedPath}, so its page was not checked`);
+    if (route === '/en') await loadWholeHomePage(page);
     if (formulaRoutes.has(route)) {
       await page.locator('.docs-article math').waitFor();
       const hasInlineStyles = await page.locator('.docs-article [style]').count();

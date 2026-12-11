@@ -1,0 +1,227 @@
+/* The home page's first screen: the readout, the large title and the particle ring behind and in front of it. */
+html:has(.home-page) { overflow-x: clip; }
+
+.home-hero {
+  position: relative;
+  width: 100vw;
+  /* vh first for browsers without svh (before Chrome 108, Safari 15.4, Firefox 101; hint 10). */
+  min-height: max(620px, min(calc(100vh - 82px), 960px));
+  min-height: max(620px, min(calc(100svh - 82px), 960px));
+  margin-left: calc(50% - 50vw);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--line-strong);
+  background: radial-gradient(ellipse 46% 52% at 67% 46%, rgba(247, 147, 26, .15), rgba(247, 147, 26, .04) 55%,
+    rgba(8, 9, 10, 0) 75%);
+  touch-action: pan-y pinch-zoom;
+  /* Height of everything on the first screen but the title, on the fullest screen (the page header, a rules-upgrade
+     line, the testnet notice, the readout, the copy, the buttons, and on a phone the tab bar). The title's size is
+     capped so it takes no more than the rest: the buy button stays on the first screen (second review, finding 4). */
+  --hero-chrome: 470px;
+}
+/* With a rules-upgrade line over the page, the first screen gives up that line's height, so its foot (the buttons)
+   is not pushed below the window. */
+body:has(.upgrade-notice) .home-hero {
+  min-height: max(620px, min(calc(100vh - 117px), 925px));
+  min-height: max(620px, min(calc(100svh - 117px), 925px));
+}
+/* The Vietnamese copy runs about two lines longer. */
+:lang(vi) .home-hero { --hero-chrome: 545px; }
+/* Scan lines, and a fade into the page at the bottom. */
+.home-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px),
+    linear-gradient(0deg, var(--bg) 2%, rgba(8, 9, 10, 0) 40%);
+}
+.home-hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.home-hero-canvas.is-back { z-index: 0; }
+.home-hero-canvas.is-front { z-index: 4; pointer-events: none; }
+.home-hero-canvas.is-grain { z-index: 5; pointer-events: none; opacity: .07; mix-blend-mode: overlay; }
+
+/* Until the ring module draws, and wherever canvas is unavailable: the brand mark at the ring's place. */
+.home-hero-fallback {
+  position: absolute;
+  z-index: 0;
+  left: 67%;
+  top: 46%;
+  width: min(66vh, 46vw);
+  height: auto;
+  opacity: .55;
+  transform: translate(-50%, -50%);
+  transition: opacity .8s ease;
+  pointer-events: none;
+}
+.home-hero.is-ring-ready .home-hero-fallback { opacity: 0; }
+
+.home-hero-main {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1440px;
+  margin: auto auto 0;
+  padding: 28px 48px clamp(26px, 4vw, 52px);
+  display: flex;
+  flex-direction: column;
+}
+.home-hero-main .docs-testnet-notice {
+  max-width: 640px;
+  margin: 0 0 clamp(20px, 2.4vw, 32px);
+  background: rgba(8, 9, 10, .82);
+}
+.home-hero-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin: 0 0 16px; }
+.home-hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 5px 10px 5px 0;
+  background: rgba(8, 9, 10, .82);
+  color: var(--accent);
+  font: 12px var(--mono-font);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.home-hero-eyebrow-dot { width: 8px; height: 8px; background: var(--accent); animation: home-hero-blink 1.4s steps(2) infinite; }
+@keyframes home-hero-blink { 50% { opacity: .15; } }
+
+.home-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  margin: 0;
+  padding: 5px 10px;
+  list-style: none;
+  background: rgba(8, 9, 10, .82);
+  color: var(--text-dim);
+  font: 11.5px/1.6 var(--mono-font);
+  letter-spacing: .08em;
+}
+.home-readout-item + .home-readout-item::before { content: '/'; margin: 0 10px; color: var(--line-strong); }
+.home-readout-item b { color: var(--text); font-weight: 400; }
+.home-readout-item.is-ok b { color: #7FD1A0; }
+.home-readout-item.is-warn b { color: var(--accent); }
+
+/* The title. Each locale's size comes from its longest line measured in em (Titillium Web and Noto Sans, bold):
+   about 87 % of the viewport width over that measure, so the line fits from 320 px up, and a cap on the viewport
+   height so the title, the readout and the actions share one screen on a laptop. */
+.home-hero-title {
+  margin: 0 0 0 -.03em;
+  font-family: var(--display-font);
+  /* Two lines at 1.02: the room left on the screen over 2.04. */
+  font-size: clamp(56px, min(17.6vw, 27vh, calc((100vh - var(--hero-chrome)) / 2.04)), 270px);
+  font-size: clamp(56px, min(17.6vw, 27svh, calc((100svh - var(--hero-chrome)) / 2.04)), 270px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -.045em;
+}
+.home-hero-title.is-plain { max-width: 15em; font-size: clamp(40px, 7.4vw, 120px); line-height: 1.08; }
+.home-hero-title.is-upper { text-transform: uppercase; }
+.home-hero-title.is-three-lines { line-height: .9; letter-spacing: -.055em; }
+:lang(en) .home-hero-title.is-split {
+  /* Three lines at .9. */
+  font-size: clamp(56px, min(19.2vw, 18.5vh, calc((100vh - var(--hero-chrome)) / 2.7)), 290px);
+  font-size: clamp(56px, min(19.2vw, 18.5svh, calc((100svh - var(--hero-chrome)) / 2.7)), 290px);
+}
+:lang(ja) .home-hero-title.is-split {
+  font-size: clamp(28px, min(9.1vw, 26vh, calc((100vh - var(--hero-chrome)) / 2.24)), 136px);
+  font-size: clamp(28px, min(9.1vw, 26svh, calc((100svh - var(--hero-chrome)) / 2.24)), 136px);
+  line-height: 1.12;
+}
+:lang(ko) .home-hero-title.is-split {
+  font-size: clamp(44px, min(15.2vw, 24vh, calc((100vh - var(--hero-chrome)) / 2.2)), 225px);
+  font-size: clamp(44px, min(15.2vw, 24svh, calc((100svh - var(--hero-chrome)) / 2.2)), 225px);
+  line-height: 1.1;
+  letter-spacing: -.03em;
+}
+/* Vietnamese in two lines (TIỀN RIÊNG TƯ / TRÊN BITCOIN.), so the buy button shows on a 375 × 812 first screen. */
+:lang(vi) .home-hero-title.is-split {
+  font-size: clamp(40px, min(13.6vw, 23vh, calc((100vh - var(--hero-chrome)) / 2.08)), 210px);
+  font-size: clamp(40px, min(13.6vw, 23svh, calc((100svh - var(--hero-chrome)) / 2.08)), 210px);
+  line-height: 1.04;
+  letter-spacing: -.04em;
+}
+.home-hero-line { display: block; white-space: nowrap; }
+.home-hero-part { position: relative; display: inline-block; }
+.home-hero-part.is-solid, .home-hero-part.is-accent {
+  text-shadow: 0 0 60px rgba(8, 9, 10, .85), 0 0 18px rgba(8, 9, 10, .6);
+}
+/* The stroke follows the type size (Y2): a fixed 1.5 px is hairline at 250 px and heavy at 60 px. */
+.home-hero-part.is-outline {
+  margin-right: .04em;
+  color: transparent;
+  -webkit-text-stroke: max(1px, .012em) var(--text);
+}
+.home-hero-part.is-accent { color: var(--accent); }
+/* The noise keeps to its part's width: wide random capitals (W, M) would otherwise run past the screen edge. */
+.home-hero-noise { position: absolute; left: 0; right: 0; top: 0; overflow-x: clip; white-space: nowrap; }
+.home-hero-title.is-scrambling .home-hero-final { visibility: hidden; }
+
+.home-hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 22px 32px;
+  margin-top: clamp(18px, 2vw, 28px);
+}
+.home-hero-copy { max-width: 520px; }
+.home-hero-copy .hero-body { color: #B9BCB7; font-size: 16px; }
+/* The copy sits over the ring on small screens: a dark halo keeps it readable over the dots. */
+.home-hero-copy { text-shadow: 0 0 14px rgba(8, 9, 10, .95), 0 0 4px rgba(8, 9, 10, .9); }
+.home-hero-actions .home-pending-claim { margin: 0 0 18px; }
+.home-hero-actions .hero-actions { margin-top: 0; gap: 10px; }
+
+@media (max-width: 900px) {
+  .home-hero-main { padding: 24px 28px 30px; }
+  .home-hero-fallback { left: 50%; top: 33%; width: 86vw; }
+  /* The readout goes under the title on small screens (Y12): the first thing read is the title, not figures. */
+  .home-hero-top { display: contents; }
+  .home-hero-eyebrow { order: 1; align-self: flex-start; margin-bottom: 14px; }
+  .home-hero-title { order: 2; }
+  .home-readout { order: 3; align-self: flex-start; gap: 2px 16px; margin-top: 18px; }
+  /* Items wrap onto new lines here: no separator may start a line. */
+  .home-readout-item + .home-readout-item::before { content: none; }
+  .home-hero-foot { order: 4; flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 900px) {
+  .home-hero, :lang(vi) .home-hero { --hero-chrome: 560px; }
+}
+@media (max-width: 700px) {
+  /* A phone: tighter steps between the parts, and the tab bar under the first screen. */
+  /* The screen less the page header and the tab bar (130 px), and the upgrade line when there is one: the buttons
+     end above the tab bar however much stands over the first screen. */
+  .home-hero {
+    min-height: max(560px, calc(100vh - 130px));
+    min-height: max(560px, calc(100svh - 130px));
+  }
+  body:has(.upgrade-notice) .home-hero {
+    min-height: max(560px, calc(100vh - 165px));
+    min-height: max(560px, calc(100svh - 165px));
+  }
+  .home-hero, :lang(vi) .home-hero { --hero-chrome: 640px; }
+  .home-hero-main .docs-testnet-notice { margin-bottom: 14px; }
+  .home-hero-eyebrow { margin-bottom: 10px; }
+  .home-readout { margin-top: 12px; }
+  .home-hero-foot { margin-top: 14px; gap: 14px; }
+  .home-hero-main { padding: 22px 21px 28px; }
+  .home-hero-copy .hero-body { font-size: 14px; }
+}
+
+/* Windows high contrast (Y11): no canvas art, and solid letters where the outline would vanish. */
+@media (forced-colors: active) {
+  .home-hero-canvas, .home-hero-fallback { display: none; }
+  .home-hero-part.is-outline { color: CanvasText; -webkit-text-stroke: 0; }
+  .home-hero-part.is-accent { color: Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-eyebrow-dot { animation: none; }
+  .home-hero-fallback { transition: none; }
+}
+
+/* Room kept for the sections below the first screen until their module arrives (HomePage). */
+.home-sections-pending { min-height: 100vh; }

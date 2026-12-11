@@ -69,14 +69,16 @@ def matches(cp: int, descriptor: str | None) -> bool:
 def download_subset_faces(family_query: str, family_name: str, chars: set[str], css_path: Path, asset_prefix: str):
     css_url = 'https://fonts.googleapis.com/css2?family=' + family_query + '&display=swap'
     faces = list(parse_face_blocks(get(css_url).decode('utf8')))
-    remaining = {ord(ch) for ch in chars}
+    # Each weight is subset on its own: a family loaded at 400 and 700 needs both faces for every character.
     selected = []
-    for face in faces:
-        if any(matches(cp, face['range']) for cp in remaining):
-            selected.append(face)
-            remaining = {cp for cp in remaining if not matches(cp, face['range'])}
-    if remaining:
-        print(f'Warning: {len(remaining)} glyphs unsupported by {family_name}')
+    for weight in dict.fromkeys(face['weight'] for face in faces):
+        remaining = {ord(ch) for ch in chars}
+        for face in faces:
+            if face['weight'] == weight and any(matches(cp, face['range']) for cp in remaining):
+                selected.append(face)
+                remaining = {cp for cp in remaining if not matches(cp, face['range'])}
+        if remaining:
+            print(f'Warning: {len(remaining)} glyphs unsupported by {family_name} {weight}')
     css_lines = []
     urls = list(dict.fromkeys(face['src'] for face in selected))
     def local_asset(url):
@@ -117,7 +119,7 @@ for locale, family in [('zh-CN', 'Noto Sans SC'), ('zh-TW', 'Noto Sans TC'), ('j
 common_chars = {ch for ch in used_chars([ROOT / 'src' / 'i18n' / f'{locale}.json' for locale in ['en', 'zh-CN', 'zh-TW', 'ko', 'ja', 'vi']])
                 if ord(ch) <= 0x024F or 0x2000 <= ord(ch) <= 0x206F or 0x20A0 <= ord(ch) <= 0x20CF}
 for family, query, prefix in [
-    ('Titillium Web', 'Titillium+Web:wght@400', 'titillium'),
+    ('Titillium Web', 'Titillium+Web:wght@400;700', 'titillium'),
     ('JetBrains Mono', 'JetBrains+Mono:wght@400..700', 'jetbrains'),
     ('Noto Sans', 'Noto+Sans:wght@400..700', 'noto-sans'),
 ]:

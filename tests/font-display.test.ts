@@ -14,6 +14,6 @@ describe('local fonts', () => {
         expect(face[1], file).toMatch(/font-display:\s*swap\s*;/);
       }
     }
-    expect(faceCount).toBe(63);
+    expect(faceCount).toBe(66);
   });
 });

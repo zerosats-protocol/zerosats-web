@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { mockSnapshots } from '../src/api/mock-snapshots';
 import { HomeActions, HomePage } from '../src/pages/HomePage';
 import { WaitingHomePage } from '../src/pages/WaitingHomePage';
-import { NodeOrbit, nodeOrbitLabels } from '../src/components/NodeOrbit';
+import { HomeHero } from '../src/pages/home/HomeHero';
+import { homeReadoutItems } from '../src/pages/home/home-readout';
 import { footerStatusKey } from '../src/components/SiteFooter';
 import { mintParameters } from '../src/node/network-params';
 import { waitingHomeSnapshot, waitingScheduleValues } from '../src/node/waiting-home';
@@ -44,15 +45,19 @@ describe('the homepage while every node waits for the mint start', () => {
     });
   });
 
-  it('renders the orbit with the tip and the nodes, the waiting line and the schedule, with a Mint button', async () => {
+  it('renders the hero with the tip and the nodes, the waiting line and the schedule, with a Mint button', async () => {
     await loadLocale('en');
     const outer = WaitingHomePage({
       api: {} as never, dataVersion: 0, locale: 'en' as Locale, t: translate, snapshot: mockSnapshots.mint,
       onNavigate: () => undefined, waiting,
     });
-    const nodes = allNodes(HomePage(outer.props as never));
-    const orbit = nodes.find((node) => node.type === NodeOrbit)!;
-    expect(orbit.props).toMatchObject({ height: 330_404, observerNodeCount: 2, stakedNodeCount: null });
+    const hero = allNodes(HomePage(outer.props as never)).find((node) => node.type === HomeHero)!;
+    expect(hero.props).toMatchObject({ waiting: true, splitTitle: true, marketOpen: false,
+      title: translate('home.mintTitle') });
+    expect((hero.props as unknown as { snapshot: { height: number; observerNodeCount: number } }).snapshot)
+      .toMatchObject({ height: 330_404, observerNodeCount: 2 });
+    const nodes = [...allNodes((hero.props as unknown as { copy: unknown }).copy),
+      ...allNodes((hero.props as unknown as { actions: unknown }).actions)];
     const text = (className: string) => nodes
       .find((node) => (node.props as Record<string, unknown>)?.class === className)?.props.children;
     expect(text('hero-waiting')).toContain('blocks to go');
@@ -68,21 +73,19 @@ describe('the homepage while every node waits for the mint start', () => {
   });
 });
 
-describe('the orbit label and the footer status while nodes wait', () => {
-  const orbitProps = (staked: number | null) => ({
-    height: 330_404, observerNodeCount: 1, stakedNodeCount: staked, blockLabel: 'Bitcoin block height', blockWord: 'Block',
-    observerLabel: 'node', stakedLabel: 'staked nodes', locale: 'en',
-  });
-  const labels = (staked: number | null) => nodeOrbitLabels(orbitProps(staked));
-
-  it('leaves the staked count out of the label when it is not known, and shows it when it is', () => {
-    expect(labels(null).caption).toBe('Block 330,404 · 1 node');
-    expect(labels(0).caption).toBe('Block 330,404 · 1 node · 0 staked nodes');
-    expect(labels(3).caption).toBe('Block 330,404 · 1 node · 3 staked nodes');
+describe('the readout and the footer status while nodes wait', () => {
+  const readout = (count: number) => homeReadoutItems({
+    height: 330_404, agreement: { checked: 2, total: 2 }, waitingNodeCount: count, stakedNodeCount: null,
+    priceSatsPerZsat: null,
+    upgrade: null, locale: 'en', t: translate,
   });
 
-  it('keeps the staked count out of the accessible label too', () => {
-    expect(labels(null).accessible).toBe('Bitcoin block height 330,404 · 1 node');
+  it('shows the tip and the node count, and no agreement before any node has state', async () => {
+    await loadLocale('en');
+    expect(readout(1).map((item) => [item.label, item.value, item.tone])).toEqual([
+      ['Block', '330,404', undefined],
+      ['Nodes', '1', undefined],
+    ]);
   });
 
   it('maps the footer status: waiting is neither offline nor online', () => {

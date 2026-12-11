@@ -110,7 +110,6 @@
   .settings-link { width: 31px; height: 31px; }
   .dev-control { position: relative; top: auto; right: auto; width: fit-content; margin: 11px 0 0 auto; font-size: 9px; }
   .hero { padding: 77px 0 48px; }
-  .node-orbit { width: min(300px, 100%); }
   .hero h1 { max-width: 540px; margin-top: 20px; }
   :lang(en) .hero h1 { font-size: clamp(36px, 10vw, 44px); }
   :lang(zh-CN) .hero h1, :lang(zh-TW) .hero h1 { font-size: clamp(34px, 10vw, 44px); }
@@ -204,6 +203,4 @@
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-  .node-orbit-rotor { animation: none; }
-  .node-orbit-slash { animation: none; }
 }

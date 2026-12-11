@@ -23,6 +23,7 @@ export type MockSnapshotSummary = {
   observerNodeCount: number;
   stakedNodeCount: number;
   nodeCount: number;
+  node: { matchingNodes: number; networkNodes: number };
 };
 
 export async function setupAppPage(page: Page): Promise<void> {
@@ -83,7 +84,7 @@ export async function expectMockAvailableZsat(page: Page, expectedZsat: bigint):
 }
 
 export async function getHeroLineWidths(page: Page): Promise<number[]> {
-  return page.locator('.hero h1').evaluate((element) => {
+  return page.locator('.home-hero-lines').evaluate((element) => {
     const range = document.createRange();
     range.selectNodeContents(element);
     const lines: Array<{ top: number; bottom: number; left: number; right: number }> = [];
@@ -108,7 +109,7 @@ export async function getHeroLineWidths(page: Page): Promise<number[]> {
 }
 
 export async function waitForHeroFonts(page: Page): Promise<void> {
-  await page.locator('.hero h1').waitFor({ state: 'visible' });
+  await page.locator('.home-hero-title').waitFor({ state: 'visible' });
   await page.evaluate(async () => {
     await document.fonts.ready;
     await new Promise<void>((resolve) => requestAnimationFrame(() => (

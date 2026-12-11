@@ -52,7 +52,7 @@ test('signet nodes build says when minting starts while a caught-up node waits, 
 
 // The homepage while a caught-up node waits: the orbit with the node's tip and one node, the line saying when minting
 // starts and the static mint facts; no sample figures. HOME_WAITING_SHOTS_DIR saves desktop and phone screenshots.
-test('signet nodes build draws the homepage orbit and caption while a caught-up node waits', async ({ page }) => {
+test('signet nodes build draws the homepage readout while a caught-up node waits', async ({ page }) => {
   const nodeTip = 330_404;
   await page.route('https://203.0.113.7:8443/**', (route) => route.fulfill({
     status: 200,
@@ -64,10 +64,9 @@ test('signet nodes build draws the homepage orbit and caption while a caught-up 
     }),
   }));
   await page.goto('/en');
-  const orbit = page.locator('figure.node-orbit');
-  await expect(orbit).toBeVisible({ timeout: 25_000 });
-  await expect(orbit).toHaveAttribute('aria-label', 'Bitcoin block height 330,404 · 1 node');
-  await expect(orbit.locator('figcaption')).toHaveText('Block 330,404 · 1 node');
+  const readout = page.locator('.home-readout');
+  await expect(readout).toBeVisible({ timeout: 25_000 });
+  await expect(readout.locator('li')).toHaveText(['Block 330,404', 'Nodes 1']);
   await expect(page.locator('.hero-waiting')).toContainText('waiting for minting to start at block 330980');
   await expect(page.locator('.hero-waiting')).toContainText(`${330_980 - (nodeTip + 1)} blocks to go`);
   await expect(page.locator('.hero-schedule')).toContainText('21 stages');

@@ -114,13 +114,7 @@ test('a CJK locale loads only its matching Noto Sans subset stylesheet', async (
 });
 
 test('proof motion respects reduced-motion preference', async ({ page }) => {
-  await page.goto('/en');
-  const orbitRotor = page.locator('.node-orbit-rotor');
-  await expect.poll(() => orbitRotor.evaluate((element) => getComputedStyle(element).animationName))
-    .not.toBe('none');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(() => orbitRotor.evaluate((element) => getComputedStyle(element).animationName))
-    .toBe('none');
   await page.goto('/en/mint');
   await connectMockWalletFromMint(page);
   await page.getByRole('button', { name: 'Review mint' }).click();

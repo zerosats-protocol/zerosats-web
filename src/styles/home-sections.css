@@ -1,0 +1,258 @@
+/* The home page under its first screen (HomeSections.tsx). A separate style sheet, loaded with that module. Every
+   section spans the window like the first screen, with its content on the same left edge as the title. */
+.home-sections {
+  --home-gutter: max(48px, calc((100vw - 1440px) / 2 + 48px));
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+.home-pad { padding-right: var(--home-gutter); padding-left: var(--home-gutter); }
+.home-tag {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 30px;
+  color: var(--text-dim);
+  font: 12px var(--mono-font);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+.home-tag::before { content: ''; flex: none; width: 28px; height: 1px; background: var(--accent); }
+
+/* The band: six words sliding by; paused off screen, on hover and on focus (Y6). */
+.home-band { overflow: hidden; border-bottom: 1px solid var(--bg); background: var(--accent); color: var(--bg); }
+.home-band:focus-visible { outline: 2px solid var(--text); outline-offset: -4px; }
+.home-band-track {
+  display: flex;
+  width: max-content;
+  padding: 16px 0;
+  font: 700 clamp(20px, 2.6vw, 34px)/1 var(--display-font);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: home-band-slide 30s linear infinite;
+}
+.home-band-word { padding: 0 22px; }
+.home-band.is-paused .home-band-track, .home-band:hover .home-band-track,
+.home-band:focus-visible .home-band-track { animation-play-state: paused; }
+@keyframes home-band-slide { to { transform: translateX(-50%); } }
+
+/* Hold to decrypt. */
+.home-decrypt {
+  padding-top: clamp(80px, 11vw, 160px);
+  padding-bottom: clamp(70px, 9vw, 130px);
+  border-bottom: 1px solid var(--line);
+}
+.home-decrypt-big {
+  max-width: 1500px;
+  margin: 0;
+  font: 700 clamp(30px, 6vw, 98px)/1.16 var(--display-font);
+  letter-spacing: -.045em;
+}
+.home-decrypt-muted { color: #5B605C; }
+/* Chinese and Japanese have no spaces to break at: keep each short word of the sentence whole. */
+:lang(zh-CN) .home-decrypt-word, :lang(zh-TW) .home-decrypt-word,
+:lang(ja) .home-decrypt-word { white-space: nowrap; }
+.home-decrypt-field {
+  color: #3A3F3B;
+  font: 500 .72em/1 var(--mono-font);
+  letter-spacing: -.06em;
+  white-space: nowrap;
+  transition: color .25s;
+}
+.home-decrypt-field.is-clear { color: var(--accent); }
+.home-decrypt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 44px; }
+.home-decrypt-hold {
+  min-height: 54px;
+  padding: 0 26px;
+  font: 600 13px var(--mono-font);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.home-decrypt.is-open .home-decrypt-hold { border-color: var(--accent); background: var(--accent); color: var(--bg); }
+.home-decrypt-note { max-width: 520px; margin: 0; color: var(--text-dim); font: 12px/1.7 var(--mono-font); }
+/* With reduced motion (Y10): the two views side by side, nothing to hold. */
+.home-decrypt-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; }
+.home-decrypt.is-static .home-decrypt-big { font-size: clamp(24px, 3.4vw, 56px); }
+.home-decrypt-side { margin: 0 0 18px; color: var(--accent); font: 12px var(--mono-font); letter-spacing: .14em;
+  text-transform: uppercase; }
+
+/* Three principles; the whole row turns orange under the pointer. */
+.home-principles { border-bottom: 1px solid var(--line-strong); }
+.home-principle {
+  display: grid;
+  grid-template-columns: clamp(70px, 9vw, 150px) minmax(0, 1fr) minmax(260px, 420px);
+  align-items: center;
+  gap: 28px;
+  padding-top: clamp(26px, 3.4vw, 48px);
+  padding-bottom: clamp(26px, 3.4vw, 48px);
+  border-top: 1px solid var(--line-strong);
+  transition: background .2s, color .2s;
+}
+.home-principle-index { color: var(--accent); font: 13px var(--mono-font); letter-spacing: .1em; }
+.home-principle h3 {
+  margin: 0;
+  /* Sized to its column: the longest English title keeps its last words together on one line. */
+  font: 700 clamp(24px, 4.2vw, 64px)/1.08 var(--display-font);
+  letter-spacing: -.045em;
+  text-transform: uppercase;
+}
+.home-principle p { margin: 0; color: #A9ADA8; font-size: 15px; }
+/* The row turns orange on hover, as in the prototype; it is not a link, so no arrow and the default cursor (hint 11). */
+.home-principle { cursor: default; }
+.home-principle:hover { background: var(--accent); color: var(--bg); }
+.home-principle:hover p, .home-principle:hover .home-principle-index { color: var(--bg); }
+
+/* Six figures, three to a row; five as three and two; four as two and two; three in one row (a figure the nodes do
+   not report, or a last trade not found, is left out). The grid has six columns so each count fills its rows; a cell is ruled on its right and below unless it ends
+   a row or sits in the last one. */
+.home-figures {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0;
+  padding: 0 calc(var(--home-gutter) - clamp(18px, 3.2vw, 48px));
+  border-bottom: 1px solid var(--line-strong);
+}
+.home-figure { min-width: 0; padding: clamp(26px, 3.4vw, 46px) clamp(18px, 3.2vw, 48px); }
+.home-figures .home-figure {
+  grid-column: span 2;
+  border-right: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+}
+/* Desktop only: these selectors outrank the narrow-screen rules below, so left unscoped they would make the
+   two-column grid grow extra columns and take borders off the wrong cells. */
+@media (min-width: 901px) {
+  .home-figures.is-count-5 .home-figure:nth-child(n + 4), .home-figures.is-count-4 .home-figure { grid-column: span 3; }
+  .home-figures.is-count-6 .home-figure:nth-child(3n), .home-figures.is-count-5 .home-figure:nth-child(3),
+  .home-figures.is-count-5 .home-figure:nth-child(5), .home-figures.is-count-4 .home-figure:nth-child(2n),
+  .home-figures.is-count-3 .home-figure:nth-child(3) {
+    border-right: 0;
+  }
+  .home-figures.is-count-6 .home-figure:nth-child(n + 4), .home-figures.is-count-5 .home-figure:nth-child(n + 4),
+  .home-figures.is-count-4 .home-figure:nth-child(n + 3), .home-figures.is-count-3 .home-figure { border-bottom: 0; }
+}
+.home-figure dt { color: var(--text-dim); font: 11px var(--mono-font); letter-spacing: .14em; text-transform: uppercase; }
+.home-figure dd { margin: 0; }
+.home-figure strong {
+  display: block;
+  margin: 16px 0 10px;
+  font: 700 clamp(30px, 4.6vw, 76px)/.95 var(--display-font);
+  letter-spacing: -.05em;
+  overflow-wrap: anywhere;
+}
+.home-figure.is-accent strong { color: var(--accent); }
+.home-figure-note { color: var(--text-dim); font: 12px var(--mono-font); letter-spacing: .06em; }
+.home-figure-note.is-warn { color: var(--accent); }
+.home-figure-skeleton { width: 2.4em; height: .8em; }
+
+/* The first three steps. */
+.home-start { padding-top: clamp(80px, 10vw, 140px); padding-bottom: clamp(80px, 10vw, 140px); }
+.home-start h2 {
+  max-width: 1000px;
+  margin: 0 0 clamp(36px, 5vw, 70px);
+  text-wrap: balance;
+  font: 700 clamp(26px, 5vw, 76px)/1.1 var(--display-font);
+  letter-spacing: -.045em;
+  text-transform: uppercase;
+}
+.home-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  background: var(--line-strong);
+  list-style: none;
+}
+/* A long run of Japanese kept whole by the site's phrase breaking may still wrap inside a narrow card. */
+.home-step { display: flex; flex-direction: column; min-width: 0; min-height: 280px;
+  overflow-wrap: anywhere; padding: 30px 28px 34px; background: var(--bg);
+  transition: background .2s; }
+.home-step:hover { background: #0E100F; }
+.home-step-number { margin-bottom: auto; padding-bottom: 60px; color: var(--accent); font: 12px var(--mono-font);
+  letter-spacing: .14em; text-transform: uppercase; }
+.home-step h3 { margin: 0 0 10px; font: 700 26px/1.1 var(--display-font); letter-spacing: -.03em; }
+.home-step p { margin: 0; color: #A9ADA8; }
+.home-step-action {
+  align-self: flex-start;
+  margin-top: 18px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--accent);
+  color: var(--text);
+  font: 12px var(--mono-font);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.home-step-action:hover { color: var(--accent); }
+
+/* The open-source end and the large wordmark. */
+.home-source { padding-top: clamp(50px, 6vw, 90px); overflow: hidden; }
+.home-source-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 28px; }
+.home-source h2 { max-width: 980px; margin: 0; text-wrap: balance; font: 700 clamp(26px, 3.6vw, 52px)/1.18 var(--display-font);
+  letter-spacing: -.04em; }
+.home-source-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.home-source-links .button { min-height: 54px; padding: 0 26px; }
+.home-wordmark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The whole line box stays inside the section, which hides overflow: no letter is cut at the bottom. */
+  margin: clamp(40px, 6vw, 90px) 0 0;
+  padding-bottom: .2em;
+  font: 700 min(18vw, 270px)/1.3 var(--display-font);
+  letter-spacing: .02em;
+  white-space: nowrap;
+  user-select: none;
+}
+.home-wordmark-mark { width: .74em; height: .74em; margin: 0 .04em; }
+
+/* Below a laptop width the body goes under the title, so the title keeps the row's width. */
+@media (max-width: 1200px) {
+  .home-principle { grid-template-columns: clamp(70px, 9vw, 150px) minmax(0, 1fr); row-gap: 14px; }
+  .home-principle p { grid-column: 2; max-width: 640px; }
+}
+@media (max-width: 900px) {
+  .home-sections { --home-gutter: 28px; }
+  .home-principle { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .home-principle p { grid-column: auto; }
+  /* Two to a row; of five or three, the last takes the whole row. */
+  .home-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-figures .home-figure:nth-child(n) {
+    grid-column: span 1;
+    border-right: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .home-figures.is-count-5 .home-figure:nth-child(5), .home-figures.is-count-3 .home-figure:nth-child(3) {
+    grid-column: span 2;
+  }
+  .home-figures .home-figure:nth-child(2n), .home-figures.is-count-5 .home-figure:nth-child(5),
+  .home-figures.is-count-3 .home-figure:nth-child(3) { border-right: 0; }
+  .home-figures.is-count-6 .home-figure:nth-child(n + 5), .home-figures.is-count-5 .home-figure:nth-child(n + 5),
+  .home-figures.is-count-4 .home-figure:nth-child(n + 3), .home-figures.is-count-3 .home-figure:nth-child(n + 3) {
+    border-bottom: 0;
+  }
+  .home-steps { grid-template-columns: minmax(0, 1fr); }
+  .home-step { min-height: 0; }
+  .home-step-number { padding-bottom: 34px; }
+  .home-decrypt-compare { grid-template-columns: 1fr; gap: 32px; }
+}
+@media (max-width: 700px) {
+  .home-sections { --home-gutter: 21px; }
+  /* The longest English title, its last words kept together, still fits a 320 px screen. */
+  .home-principle h3 { font-size: clamp(19px, 6vw, 30px); }
+  .home-figures { padding: 0; }
+  .home-figure { padding: 22px 16px; }
+  .home-figure strong { font-size: clamp(24px, 7.4vw, 40px); }
+  .home-source-links .button { min-height: 50px; padding: 0 20px; }
+}
+@media (forced-colors: active) {
+  .home-principle:hover { background: Highlight; color: HighlightText; }
+  .home-decrypt-field.is-clear { color: Highlight; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-band-track { animation: none; }
+  .home-decrypt-field, .home-principle, .home-step { transition: none; }
+}
