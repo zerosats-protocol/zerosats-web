@@ -2,8 +2,8 @@ import { HeroTextBoxes } from './hero-ring-boxes';
 import { HeroPointer } from './hero-ring-pointer';
 import { createGlowSprite, drawDots } from './hero-ring-dots';
 import {
-  createParticles, drawBeam, drawGrain, drawOrbits, drawWaves, easeOut, ringLayout, ringRotation, type Particle,
-  type ShockWave,
+  bandDensity, createParticles, drawBeam, drawGrain, drawOrbits, drawWaves, easeOut, ringLayout, ringRotation,
+  type Particle, type ShockWave,
 } from './hero-ring-draw';
 import { isIdle, skipsFrame, stepIdleShare, type IdleState } from './hero-ring-idle';
 import { dotsForLevel, initialQuality, recordFrame, restartMeasure, type QualityState } from './hero-ring-quality';
@@ -27,7 +27,9 @@ export interface HeroRing {
 }
 
 const WIDE_DOTS = 9_500;
-const NARROW_DOTS = 3_200;
+// A phone's ring is smaller than a wide one, in its own band: a few more dots than before make it denser and brighter
+// (12-11); the quality steps still thin them out on a slow phone.
+const NARROW_DOTS = 3_800;
 const NARROW_WIDTH = 900;
 const MAX_PIXEL_RATIO = 2;
 // Seconds after which every dot has arrived and the beam is drawn in full: the still frame and a repeat visit.
@@ -118,7 +120,7 @@ class HeroRingController implements HeroRing {
 
   blockPulse() {
     if (this.reduced || this.quality.stopped) return;
-    const layout = ringLayout(this.width, this.height, 0);
+    const layout = ringLayout(this.width, this.height, 0, this.text.stage);
     this.waves.push({ x: layout.centerX, y: layout.centerY, startMs: performance.now() });
     this.pulsesSent += 1;
     this.elements.host.dataset.ringPulses = String(this.pulsesSent);
@@ -171,19 +173,28 @@ class HeroRingController implements HeroRing {
     this.tilt.x += (this.pointer.tiltX - this.tilt.x) * follow;
     this.tilt.y += (this.pointer.tiltY - this.tilt.y) * follow;
     this.pulse *= .93 ** frameSteps;
-    const layout = ringLayout(this.width, this.height, this.pulse);
-    const rotation = ringRotation(this.reduced ? 0 : timeMs, this.tilt.x, this.tilt.y, window.scrollY);
+    const layout = ringLayout(this.width, this.height, this.pulse, this.text.stage);
+    const rotation = ringRotation(this.reduced ? 0 : timeMs, this.tilt.x, this.tilt.y, window.scrollY, layout);
     for (const context of [this.back, this.front]) {
       context.clearRect(0, 0, this.width, this.height);
       context.globalCompositeOperation = 'lighter';
     }
     const skeleton = easeOut((elapsedS - SKELETON_DELAY_S) / SKELETON_FADE_S);
+    // In a band the orbit lines and the beam's light keep inside it too (the dots fade out at its edges). The shock
+    // waves are not held: they answer a tap or a new block, and pass in under a second.
+    this.back.save();
+    if (layout.band) {
+      this.back.beginPath();
+      this.back.rect(0, layout.band.top, this.width, layout.band.bottom - layout.band.top);
+      this.back.clip();
+    }
     if (skeleton > 0) drawOrbits(this.back, rotation, layout, skeleton);
-    drawDots(this.dots, this.dotCount(), {
+    drawDots(this.dots, Math.round(this.dotCount() * bandDensity(layout)), {
       layout, rotation, elapsedS, timeMs, frameSteps, pointerX: this.pointer.x, pointerY: this.pointer.y,
       width: this.width, height: this.height, titleBox: this.text.title, clearBoxes: this.text.clear,
     }, { back: this.back, front: this.front, glow: this.glow });
     if (skeleton > 0) drawBeam(this.back, layout, skeleton, timeMs);
+    this.back.restore();
     this.waves = drawWaves(this.back, this.waves, timeMs, this.width, this.height);
   }
 

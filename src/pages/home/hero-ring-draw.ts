@@ -53,17 +53,74 @@ export interface RingLayout {
   centerY: number;
   scale: number;
   pushRadius: number;
+  // On a phone, the band the ring keeps to (its own area above the text): dots fade out towards its edges, nothing
+  // of the ring is drawn past them, and the ring lies flatter so it fills the band's width. Null on a wide screen,
+  // where the ring stands beside the title.
+  band: { top: number; bottom: number } | null;
+  // The ring's tilt towards the viewer (radians about the horizontal axis) and the slant of the beam.
+  tilt: number;
+  beamAngle: number;
 }
 
-// The ring sits right of the title on wide screens and above it on narrow ones; a click swells it for a moment.
-export function ringLayout(width: number, height: number, pulse: number): RingLayout {
-  const narrow = width < 900;
-  const scale = (narrow ? width * .4 : Math.min(height * .37, width * .26)) * (1 + pulse * .1);
+// The box of the ring's own area, relative to the first screen.
+export interface StageBox { left: number; top: number; right: number; bottom: number }
+
+const NARROW = 900;
+const WIDE_TILT = 1.3;
+const WIDE_BEAM_ANGLE = -.8;
+// On a phone the ring is seen more from the side: an ellipse about two thirds as tall as it is wide (sin .75 = .68),
+// which fills a short band across the screen better than a circle that would have to be small to fit (12-11).
+export const BAND_TILT = .75;
+// How far the pointer tilts a band ring (per unit of the pointer's offset, which runs from -.5 to .5): less than a
+// wide ring (.35), so it stays the shape its band was fitted to.
+const BAND_POINTER_TILT = .15;
+const BAND_BEAM_ANGLE = -.42;
+// The band ring's height in ring units, over a full turn and any pointer or scroll tilt: the tube (.2 ± .03) around
+// radius 1, its far side .81 above the centre and its near side, enlarged by perspective, 1.25 below; a little more,
+// so the ring's edge reaches only partly into the fade at the band's edges. The ring is raised by its offset so it
+// stands in the middle of the band.
+const BAND_RING_HEIGHT = 2.15;
+const BAND_RING_OFFSET = .22;
+// The widest a band ring gets, as a share of the screen width (its edge reaches about 1.33 times this per side).
+const BAND_WIDTH_SHARE = .36;
+// A band ring this size (px per ring unit) or larger draws every dot at full band size; a smaller one, on a short
+// screen, draws fewer and smaller dots in proportion, so it does not blur into one bright patch.
+export const BAND_FULL_SCALE = 100;
+export function bandDensity(layout: Pick<RingLayout, 'band' | 'scale'>): number {
+  return layout.band ? Math.min(1, layout.scale / BAND_FULL_SCALE) : 1;
+}
+// Under this height the band is too short to hold a ring: the ring falls back to the old narrow place.
+const MIN_BAND = 64;
+
+// The ring sits right of the title on wide screens, in its own band above the text on narrow ones (a band read from
+// the page: the stage, when the style sheet makes it a band; without one, above the title); a click swells it for a
+// moment.
+export function ringLayout(width: number, height: number, pulse: number, stage: StageBox | null = null): RingLayout {
+  const swell = 1 + pulse * .1;
+  // The style sheet decides where the stage is: a band is a stage shorter than the first screen.
+  const bandHeight = stage ? stage.bottom - stage.top : 0;
+  if (stage && bandHeight < height - 2 && bandHeight >= MIN_BAND) {
+    const scale = Math.min(width * BAND_WIDTH_SHARE, bandHeight / BAND_RING_HEIGHT);
+    return {
+      centerX: width / 2,
+      centerY: stage.top + bandHeight / 2 - BAND_RING_OFFSET * scale,
+      scale: scale * swell,
+      pushRadius: 90,
+      band: { top: stage.top, bottom: stage.bottom },
+      tilt: BAND_TILT,
+      beamAngle: BAND_BEAM_ANGLE,
+    };
+  }
+  const narrow = width < NARROW;
+  const scale = (narrow ? width * .4 : Math.min(height * .37, width * .26)) * swell;
   return {
     centerX: width * (narrow ? .5 : .67),
     centerY: height * (narrow ? .33 : .46),
     scale,
     pushRadius: narrow ? 90 : 150,
+    band: null,
+    tilt: WIDE_TILT,
+    beamAngle: WIDE_BEAM_ANGLE,
   };
 }
 
@@ -71,11 +128,14 @@ export interface Rotation {
   cosY: number; sinY: number; cosX: number; sinX: number; cosZ: number; sinZ: number;
 }
 
-// Turning slowly about the vertical axis; the pointer tilts it, and scrolling tips it back.
-export function ringRotation(timeMs: number, tiltX: number, tiltY: number, scrollY: number): Rotation {
-  const aroundY = timeMs * .00013 + tiltX * .7;
-  const aroundX = 1.3 + tiltY * .35 - scrollY * .0009;
-  const aroundZ = -.3;
+// Turning slowly about the vertical axis; the pointer tilts it, and scrolling tips it back. A band ring turns faster:
+// on a phone it is smaller, and the motion is what says it is alive (12-11).
+export const BAND_SPIN = 2.2;
+export function ringRotation(timeMs: number, tiltX: number, tiltY: number, scrollY: number,
+  layout: Pick<RingLayout, 'tilt' | 'band'> = { tilt: WIDE_TILT, band: null }): Rotation {
+  const aroundY = timeMs * .00013 * (layout.band ? BAND_SPIN : 1) + tiltX * .7;
+  const aroundX = layout.tilt + tiltY * (layout.band ? BAND_POINTER_TILT : .35) - scrollY * .0009;
+  const aroundZ = layout.band ? -.12 : -.3;
   return { cosY: Math.cos(aroundY), sinY: Math.sin(aroundY), cosX: Math.cos(aroundX), sinX: Math.sin(aroundX),
     cosZ: Math.cos(aroundZ), sinZ: Math.sin(aroundZ) };
 }
@@ -116,13 +176,16 @@ export function drawOrbits(context: CanvasRenderingContext2D, rotation: Rotation
   }
 }
 
-const BEAM_ANGLE = -.8;
-
-// The slash of the zero: a beam fading out at both ends, with a light running along it.
+// The slash of the zero: a beam fading out at both ends, with a light running along it. In a band it ends inside the
+// band.
 export function drawBeam(context: CanvasRenderingContext2D, layout: RingLayout, strength: number, timeMs: number) {
-  const length = layout.scale * 1.7 * strength;
-  const dx = Math.cos(BEAM_ANGLE) * length;
-  const dy = Math.sin(BEAM_ANGLE) * length;
+  const angle = layout.beamAngle;
+  const reach = layout.band
+    ? Math.min(layout.scale * 1.7, (layout.band.bottom - layout.band.top) / 2 / Math.abs(Math.sin(angle)))
+    : layout.scale * 1.7;
+  const length = reach * strength;
+  const dx = Math.cos(angle) * length;
+  const dy = Math.sin(angle) * length;
   const [x1, y1, x2, y2] = [layout.centerX - dx, layout.centerY - dy, layout.centerX + dx, layout.centerY + dy];
   const line = context.createLinearGradient(x1, y1, x2, y2);
   line.addColorStop(0, 'rgba(240,236,224,0)');

@@ -18,6 +18,11 @@
 }
 .home-hero-foot { animation-delay: .5s; }
 
+/* On a phone the copy and the buttons are what the first screen is for: they follow the title sooner (12-11). */
+@media (max-width: 900px) {
+  .home-hero-foot { animation-delay: .15s; }
+}
+
 @keyframes home-rise {
   from { opacity: 0; transform: translateY(18px); }
   to { opacity: 1; transform: translateY(0); }

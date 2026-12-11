@@ -1,4 +1,4 @@
-import { easeOut, project, type Particle, type RingLayout, type Rotation } from './hero-ring-draw';
+import { bandDensity, easeOut, project, type Particle, type RingLayout, type Rotation } from './hero-ring-draw';
 
 // The dots of the ring, drawn in batches: one path per layer (behind or in front of the title), colour (white or
 // orange) and brightness step, so 9,500 dots take 36 fills a frame instead of 9,500.
@@ -21,6 +21,13 @@ const TITLE_DIM = .4;
 const TEXT_DIM = .22;
 // Dots nearer than this depth, once arrived, are drawn in front of the title.
 const FRONT_DEPTH = -.18;
+// In a phone's band (12-11): dots fade out over the last this many px inside the band's edges and are not drawn past
+// them, so none lies over the text around it; they are drawn larger and brighter, since the ring is smaller there
+// than on a wide screen.
+const BAND_FADE_PX = 16;
+const BAND_SIZE = 1.3;
+const BAND_SMALL_SIZE = .85;
+const BAND_BRIGHTNESS = 1.35;
 
 export interface TitleBox { left: number; top: number; right: number; bottom: number }
 
@@ -71,8 +78,10 @@ function placeDot(dot: Particle, scene: DotScene): Float64Array {
   const point = project(ringRadius * Math.cos(dot.around), dot.radius * Math.sin(dot.tube),
     ringRadius * Math.sin(dot.around), scene.rotation, scene.layout);
   const arrival = easeOut((scene.elapsedS - dot.delayS) / ARRIVAL_S);
+  // In a band the dots fly in from across the band, not from the whole first screen: the flight stays off the text.
+  const band = scene.layout.band;
   const startX = dot.startX * scene.width;
-  const startY = dot.startY * scene.height;
+  const startY = band ? band.top + dot.startY * (band.bottom - band.top) : dot.startY * scene.height;
   let x = startX + (point[0] - startX) * arrival;
   let y = startY + (point[1] - startY) * arrival;
   if (arrival < 1) {
@@ -113,8 +122,18 @@ function inAnyBox(boxes: readonly TitleBox[], x: number, y: number, margin = 0):
   return false;
 }
 
+// 1 well inside the band (or with no band), falling to 0 at its edges over BAND_FADE_PX, 0 outside it. A dot's
+// square reaches a few px below its point: the bottom edge counts from that much higher.
+export function bandShare(band: { top: number; bottom: number } | null, y: number): number {
+  if (!band) return 1;
+  const inside = Math.min(y - band.top, band.bottom - 4 - y);
+  return Math.max(0, Math.min(1, inside / BAND_FADE_PX));
+}
+
 export function drawDots(dots: readonly Particle[], count: number, scene: DotScene, targets: DotTargets) {
   for (const batch of batches) batch.length = 0;
+  const density = bandDensity(scene.layout);
+  const bandSize = BAND_SMALL_SIZE + (BAND_SIZE - BAND_SMALL_SIZE) * density;
   for (let index = 0; index < count; index += 1) {
     const dot = dots[index];
     const placed = placeDot(dot, scene);
@@ -124,19 +143,27 @@ export function drawDots(dots: readonly Particle[], count: number, scene: DotSce
     const arrival = placed[4];
     const pushed = placed[5] === 1;
     const twinkle = .6 + .4 * Math.sin(scene.timeMs * .0022 + dot.twinkle);
-    let alpha = Math.max(.12, Math.min(1, (perspective - .62) * 2.7)) * twinkle * (.3 + .7 * arrival);
+    const band = scene.layout.band;
+    const inBand = bandShare(band, y);
+    if (inBand === 0) continue;
+    let alpha = Math.min(1, Math.max(.12, Math.min(1, (perspective - .62) * 2.7)) * twinkle * (.3 + .7 * arrival)
+      * (band ? BAND_BRIGHTNESS : 1)) * inBand;
     const behindText = inAnyBox(scene.clearBoxes, x, y);
     if (behindText) alpha *= TEXT_DIM;
     else if (inBox(scene.titleBox, x, y)) alpha *= TITLE_DIM;
-    const size = perspective * (dot.orange ? 2.7 : 1.9) * (pushed ? 1.5 : 1);
-    const front = placed[2] < FRONT_DEPTH && arrival > .97 && !inAnyBox(scene.clearBoxes, x, y, FRONT_CLEAR_MARGIN);
+    const size = perspective * (dot.orange ? 2.7 : 1.9) * (pushed ? 1.5 : 1) * (band ? bandSize : 1);
+    // In a band a front dot also keeps its glow inside the band.
+    const front = placed[2] < FRONT_DEPTH && arrival > .97 && !inAnyBox(scene.clearBoxes, x, y, FRONT_CLEAR_MARGIN)
+      && (band === null || (y >= band.top + FRONT_CLEAR_MARGIN && y <= band.bottom - FRONT_CLEAR_MARGIN));
     const batch = ((front ? 2 : 0) + (dot.orange || pushed ? 1 : 0)) * (BRIGHTNESS_STEPS + 1)
       + Math.round(alpha * BRIGHTNESS_STEPS);
     batches[batch].push(x, y, size);
     if (dot.glow && arrival > .6) {
       const glowSize = 30 * perspective * (pushed ? 1.5 : 1);
       const context = front ? targets.front : targets.back;
-      context.globalAlpha = alpha * .9;
+      // In a band the glow, wider than the dot, fades with its own top and bottom edge.
+      const glowShare = band ? Math.min(bandShare(band, y - glowSize / 2), bandShare(band, y + glowSize / 2)) : 1;
+      context.globalAlpha = alpha * .9 * glowShare;
       context.drawImage(targets.glow, x - glowSize / 2, y - glowSize / 2, glowSize, glowSize);
       context.globalAlpha = 1;
     }

@@ -10,13 +10,19 @@ export interface HeroRingRefs {
   title: RefObject<HTMLElement | null>;
 }
 
-// The longest wait for an idle moment, and the wait where the browser has no idle callback.
+// The longest wait for an idle moment, and the wait where the browser has no idle callback. On a busy phone (the
+// title's reveal runs at the same time) the idle moment came late, and the static mark stood in for the ring for up
+// to the whole wait: there 400 ms still lets the title paint first (12-11). A wide screen keeps the longer wait, so
+// the ring's start stays out of the page's first load there (it added about 40 ms of blocking time at 4x slowdown).
 const IDLE_TIMEOUT_MS = 1_500;
+const PHONE_IDLE_TIMEOUT_MS = 400;
+const PHONE = '(max-width: 900px)';
 const NO_IDLE_CALLBACK_MS = 300;
 
 function whenIdle(callback: () => void): number {
   const idle = (window as Partial<Window>).requestIdleCallback;
-  if (idle) return idle.call(window, callback, { timeout: IDLE_TIMEOUT_MS });
+  const timeout = window.matchMedia(PHONE).matches ? PHONE_IDLE_TIMEOUT_MS : IDLE_TIMEOUT_MS;
+  if (idle) return idle.call(window, callback, { timeout });
   return window.setTimeout(callback, NO_IDLE_CALLBACK_MS);
 }
 

@@ -91,8 +91,12 @@ export function HomeHero(props: HomeHeroProps) {
     split && HERO_TITLE_UPPER_CASE.includes(locale) ? 'is-upper' : '',
   ].filter(Boolean).join(' ');
 
+  // The ring's own area (hero-ring.ts reads its box): on a phone a band above the text, which the text never covers
+  // (12-11); on a wide screen the whole first screen, the ring right of the title.
   return <section class="home-hero" data-hero-host="" ref={hostRef}>
-    <LogoMark className="home-hero-fallback" />
+    <div class="home-hero-stage" data-hero-stage="" aria-hidden="true">
+      <LogoMark className="home-hero-fallback" />
+    </div>
     <canvas class="home-hero-canvas is-back" aria-hidden="true" ref={backRef} />
     <canvas class="home-hero-canvas is-front" aria-hidden="true" ref={frontRef} />
     <canvas class="home-hero-canvas is-grain" aria-hidden="true" ref={grainRef} />

@@ -17,6 +17,8 @@ function boxIn(hostBox: DOMRect, element: Element): TitleBox {
 
 export class HeroTextBoxes {
   title: TitleBox | null = null;
+  // The ring's own area (HomeHero's stage): on a phone the band the ring keeps to (12-11).
+  stage: TitleBox | null = null;
   clear: TitleBox[] = [];
   private readonly sizes: ResizeObserver;
   private connected = true;
@@ -48,6 +50,9 @@ export class HeroTextBoxes {
     const clear = this.clearElements();
     for (const element of clear) this.sizes.observe(element);
     this.clear = clear.map((element) => boxIn(hostBox, element));
+    const stage = this.host.querySelector('[data-hero-stage]');
+    if (stage) this.sizes.observe(stage);
+    this.stage = stage ? boxIn(hostBox, stage) : null;
     this.changed();
   };
 

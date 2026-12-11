@@ -43,6 +43,9 @@ body:has(.upgrade-notice) .home-hero {
 .home-hero-canvas.is-front { z-index: 4; pointer-events: none; }
 .home-hero-canvas.is-grain { z-index: 5; pointer-events: none; opacity: .07; mix-blend-mode: overlay; }
 
+/* The ring's own area. On a wide screen the whole first screen (the ring stands right of the title); on a phone a band
+   above the text (below). */
+.home-hero-stage { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 /* Until the ring module draws, and wherever canvas is unavailable: the brand mark at the ring's place. */
 .home-hero-fallback {
   position: absolute;
@@ -177,8 +180,34 @@ body:has(.upgrade-notice) .home-hero {
 .home-hero-actions .hero-actions { margin-top: 0; gap: 10px; }
 
 @media (max-width: 900px) {
-  .home-hero-main { padding: 24px 28px 30px; }
-  .home-hero-fallback { left: 50%; top: 33%; width: 86vw; }
+  /* The ring gets a band of its own above the text (12-11): before, it lay behind the notice, the title and the
+     readout, which hid most of it, and its front dots fell on the letters. The first screen keeps the screen's
+     height and the band takes what the text leaves: when the text needs more (a longer language, a fourth readout
+     item, a narrow screen), the band gives way first, down to 64 px, and only then does the first screen grow
+     (min-content), so the buttons stay above the tab bar as long as the text alone fits. The ring module reads the
+     band's box. The warm glow moves with it. */
+  .home-hero {
+    height: max(620px, min(calc(100vh - 82px), 960px));
+    height: max(620px, min(calc(100svh - 82px), 960px));
+    min-height: min-content;
+    background: none;
+    --hero-stage-min: 150px;
+  }
+  body:has(.upgrade-notice) .home-hero {
+    height: max(620px, min(calc(100vh - 117px), 925px));
+    height: max(620px, min(calc(100svh - 117px), 925px));
+    min-height: min-content;
+  }
+  .home-hero-stage {
+    position: relative;
+    inset: auto;
+    flex: 1 1 0;
+    min-height: 64px;
+    background: radial-gradient(ellipse 50% 46% at 50% 50%, rgba(247, 147, 26, .16), rgba(247, 147, 26, .04) 60%,
+      rgba(8, 9, 10, 0) 80%);
+  }
+  .home-hero-main { margin: 0 auto; padding: 4px 28px 30px; }
+  .home-hero-fallback { left: 50%; top: 50%; width: auto; height: 86%; aspect-ratio: 1; }
   /* The readout goes under the title on small screens (Y12): the first thing read is the title, not figures. */
   .home-hero-top { display: contents; }
   .home-hero-eyebrow { order: 1; align-self: flex-start; margin-bottom: 14px; }
@@ -189,32 +218,41 @@ body:has(.upgrade-notice) .home-hero {
   .home-hero-foot { order: 4; flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 900px) {
-  .home-hero, :lang(vi) .home-hero { --hero-chrome: 560px; }
+  /* The ring's band is part of what the title shares the screen with. */
+  .home-hero, :lang(vi) .home-hero { --hero-chrome: calc(560px + var(--hero-stage-min)); }
 }
 @media (max-width: 700px) {
   /* A phone: tighter steps between the parts, and the tab bar under the first screen. */
   /* The screen less the page header and the tab bar (130 px), and the upgrade line when there is one: the buttons
      end above the tab bar however much stands over the first screen. */
   .home-hero {
-    min-height: max(560px, calc(100vh - 130px));
-    min-height: max(560px, calc(100svh - 130px));
+    height: max(560px, calc(100vh - 130px));
+    height: max(560px, calc(100svh - 130px));
   }
   body:has(.upgrade-notice) .home-hero {
-    min-height: max(560px, calc(100vh - 165px));
-    min-height: max(560px, calc(100svh - 165px));
+    height: max(560px, calc(100vh - 165px));
+    height: max(560px, calc(100svh - 165px));
   }
-  .home-hero, :lang(vi) .home-hero { --hero-chrome: 640px; }
-  .home-hero-main .docs-testnet-notice { margin-bottom: 14px; }
-  .home-hero-eyebrow { margin-bottom: 10px; }
-  .home-readout { margin-top: 12px; }
-  .home-hero-foot { margin-top: 14px; gap: 14px; }
-  .home-hero-main { padding: 22px 21px 28px; }
-  .home-hero-copy .hero-body { font-size: 14px; }
+  .home-hero, :lang(vi) .home-hero { --hero-chrome: 640px; --hero-stage-min: 130px; }
+  .home-hero-main .docs-testnet-notice { margin-bottom: 8px; line-height: 1.5; }
+  .home-hero-eyebrow { margin-bottom: 6px; }
+  .home-readout { margin-top: 10px; gap: 2px 12px; letter-spacing: .04em; }
+  .home-hero-foot { margin-top: 12px; gap: 12px; }
+  .home-hero-main { padding: 2px 21px 12px; }
+  .home-hero-copy .hero-body { font-size: 14px; line-height: 1.5; }
+  /* The title gives up some size on a phone so the ring's band keeps room on the first screen with the buy button
+     (12-11); it stays the largest thing there. Japanese was already sized below this. */
+  .home-hero-title { font-size: clamp(40px, 14.2vw, 100px); }
+  :lang(en) .home-hero-title.is-split { font-size: clamp(40px, 13vw, 100px); }
+  :lang(ko) .home-hero-title.is-split { font-size: clamp(36px, 12.4vw, 90px); }
+  :lang(vi) .home-hero-title.is-split { font-size: clamp(34px, 11.6vw, 84px); }
 }
 
 /* Windows high contrast (Y11): no canvas art, and solid letters where the outline would vanish. */
 @media (forced-colors: active) {
   .home-hero-canvas, .home-hero-fallback { display: none; }
+  /* With no ring, a phone's band keeps no height of its own. */
+  .home-hero { --hero-stage-min: 0px; }
   .home-hero-part.is-outline { color: CanvasText; -webkit-text-stroke: 0; }
   .home-hero-part.is-accent { color: Highlight; }
 }
