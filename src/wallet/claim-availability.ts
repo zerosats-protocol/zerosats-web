@@ -1,3 +1,4 @@
+import { type AtomicZsat, sumAtomicZsat, wholeZsatToAtomic } from '../market/atomic-zsat';
 import type { NetworkStage, NodeSnapshot } from '../node/snapshot-types';
 import { getMintProgress } from '../node/mint-progress';
 import type { ApiClaimRecord } from '../api/types';
@@ -5,7 +6,7 @@ import type { RegtestStatus } from './regtest-client';
 
 export interface ClaimDataSource {
   records: ApiClaimRecord[];
-  pendingAmount: bigint;
+  pendingAtomic: AtomicZsat;
 }
 
 type RegtestConnection = Pick<RegtestStatus, 'connected'> | null;
@@ -25,17 +26,13 @@ export function selectDataSource<T>(
 export function selectClaimData(
   regtest: RegtestStatus | null,
   records: ApiClaimRecord[],
-  pendingAmount: bigint,
 ): ClaimDataSource {
   const regtestPendingAmount = BigInt(regtest?.pending ?? 0);
-  const regtestData = regtest?.mint && regtestPendingAmount > 0n
-    ? {
-      records: [{ id: regtest.mint.txid, amountZsat: regtestPendingAmount }],
-      pendingAmount: regtestPendingAmount,
-    }
-    : { records: [], pendingAmount: 0n };
-
-  return selectDataSource(regtest, regtestData, { records, pendingAmount }).data;
+  const regtestRecords = regtest?.mint && regtestPendingAmount > 0n
+    ? [{ id: regtest.mint.txid, amountAtomic: wholeZsatToAtomic(regtestPendingAmount) }]
+    : [];
+  const selected = selectDataSource<ApiClaimRecord[]>(regtest, regtestRecords, records).data;
+  return { records: selected, pendingAtomic: sumAtomicZsat(selected) };
 }
 
 interface RegtestMintState {

@@ -58,10 +58,14 @@ vi.mock('../src/wallet/node-tx-backend', async () => (await import('./helpers/no
 }));
 vi.mock('../src/wallet/node-transaction-shared', () => ({
   codedError: (code: string, message: string) => Object.assign(new Error(message), { code }),
-  resolveSelectedInputs: async () => [{ note: {}, spendSecret: 'secret' }],
+  CONFIRMATION_TIMEOUT_MS: 60_000,
+  resolveSelectedInputs: async () => [{ note: { commitment: 'stake-input' }, spendSecret: 'secret' }],
   // Confirms at once, so the flow records what it used.
-  sendAndFollow: async function *(_backend: unknown, _psbts: unknown, onConfirmed: () => Promise<void>) {
+  sendAndFollow: async function *(_backend: unknown, _psbts: unknown, onConfirmed: () => Promise<void>,
+    _step: unknown, _afterConfirmed: unknown, onPossiblyBroadcast: () => void) {
+    onPossiblyBroadcast();
     await onConfirmed();
+    yield { status: 'confirmed', txid: 'ab'.repeat(32), height: 7 };
   },
   splitCarrierFunding: () => ({ carrier: {}, funding: [{}] }),
 }));
@@ -86,6 +90,7 @@ vi.mock('../src/wallet/node-transfer', () => ({
 }));
 
 const { nodeStake } = await import('../src/wallet/node-stake');
+const { readSpendableWalletNotes } = await import('../src/wallet/spendable-wallet-notes');
 
 describe('STAKE node public key', () => {
   it('accepts a valid 32-byte x-only hex value', () => {
@@ -115,7 +120,7 @@ describe('STAKE node public key', () => {
 
   it('passes the normalized field key to STAKE proof, not the carrier key', async () => {
     mocks.proofInput = null;
-    const generator = nodeStake('bcrt1payout', '12'.repeat(31) + 'AB');
+    const generator = nodeStake('bcrt1payout', '12'.repeat(31) + 'AB', undefined, undefined);
     await generator.next();
     const proofInput = mocks.proofInput as Record<string, unknown> | null;
     expect(proofInput?.nodeSignPk).toBe('12'.repeat(31) + 'ab');
@@ -126,7 +131,7 @@ describe('STAKE node public key', () => {
     mocks.proofInput = null;
     mocks.selectedAmountAtomic = null;
     writeOperations.length = 0;
-    const generator = nodeStake('bcrt1payout', 'cd'.repeat(32), 100_000_000_000n);
+    const generator = nodeStake('bcrt1payout', 'cd'.repeat(32), 100_000_000_000n, undefined);
     await generator.next();
     // The agreeing nodes' rule version is set before the amount is checked and again before the STAKE is built.
     expect(writeOperations).toEqual(['STAKE', 'STAKE']);
@@ -138,7 +143,7 @@ describe('STAKE node public key', () => {
   it('defaults a signet STAKE proof to the agreed rule version\'s minimum, 1,000 ZSAT', async () => {
     mocks.proofInput = null;
     mocks.selectedAmountAtomic = null;
-    const generator = nodeStake('bcrt1payout', 'cd'.repeat(32));
+    const generator = nodeStake('bcrt1payout', 'cd'.repeat(32), undefined, undefined);
     await generator.next();
     expect(mocks.selectedAmountAtomic).toBe(100_000_000_000n);
     const proofInput = mocks.proofInput as Record<string, unknown> | null;
@@ -147,14 +152,25 @@ describe('STAKE node public key', () => {
 
   it('records both view key indexes the stake proof allocated, change and unstake refund', async () => {
     mocks.recordedViewKeyIndexes = [];
-    const generator = nodeStake('bcrt1payout', 'cd'.repeat(32));
+    const generator = nodeStake('bcrt1payout', 'cd'.repeat(32), undefined, undefined);
     while (!(await generator.next()).done) { /* runs the flow to its end */ }
     expect(mocks.recordedViewKeyIndexes).toEqual([4, 5]);
   });
 
+  // E6 case 5: the block of a confirmed STAKE can be dropped by a reorg, and its note then shows as unspent.
+  it('does not offer the notes of a confirmed STAKE again when the chain shows them as unspent', async () => {
+    const generator = nodeStake('bcrt1payout', 'cd'.repeat(32), undefined, undefined);
+    let last: unknown;
+    for (let step = await generator.next(); !step.done; step = await generator.next()) last = step.value;
+    expect(last).toMatchObject({ status: 'confirmed' });
+    const { cursor, notes } = await readSpendableWalletNotes({ ownerPk: 'owner', seed: '11'.repeat(32) });
+    expect(cursor.notes).toHaveLength(1);
+    expect(notes).toEqual([]);
+  });
+
   it('refuses an amount below the agreed rule version\'s minimum before selecting notes', async () => {
     mocks.selectedAmountAtomic = null;
-    await expect(nodeStake('bcrt1payout', 'cd'.repeat(32), 99_999_999_999n).next())
+    await expect(nodeStake('bcrt1payout', 'cd'.repeat(32), 99_999_999_999n, undefined).next())
       .rejects.toMatchObject({ code: 'STAKE_AMOUNT_BELOW_MINIMUM' });
     expect(mocks.selectedAmountAtomic).toBeNull();
   });
@@ -164,7 +180,7 @@ describe('STAKE node public key', () => {
     try {
       mocks.selectedAmountAtomic = null;
       writeOperations.length = 0;
-      const generator = nodeStake('bcrt1payout', 'cd'.repeat(32));
+      const generator = nodeStake('bcrt1payout', 'cd'.repeat(32), undefined, undefined);
       while (!(await generator.next()).done) { /* runs the flow to its end */ }
       expect(writeOperations).toEqual(['STAKE', 'STAKE']);
       // Rule version 2 changes no number: the minimum stays 1,000 ZSAT on signet.
@@ -178,7 +194,7 @@ describe('STAKE node public key', () => {
   it('rejects an invalid key before calling the wallet', async () => {
     mocks.proofInput = null;
     mocks.walletLoadCalls = 0;
-    const generator = nodeStake('bcrt1payout', 'invalid');
+    const generator = nodeStake('bcrt1payout', 'invalid', undefined, undefined);
     await expect(generator.next()).rejects.toMatchObject({ code: 'STAKE_NODE_PUBLIC_KEY_INVALID' });
     expect(mocks.proofInput).toBeNull();
     expect(mocks.walletLoadCalls).toBe(0);

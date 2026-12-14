@@ -13,6 +13,7 @@ import { confirmReferrerPayoutSeq } from './referrer-payout-seq';
 import { getActiveDerivedWallet } from './key-derivation';
 import { loadDeriveBuyerOneTimeKeyFromSeed, loadDeriveMintOneTimeKeyFromSeed } from './settlement-browser-loader';
 import { loadWalletBrowser } from './wallet-browser-loader';
+import { afterSent } from './sent-transaction-error';
 import { stakePayoutScriptHex } from './stake-address';
 import { builderUtxo, type FundingUtxo } from './wallet-utxos';
 import { clearPendingReferrerRegistration, setPendingReferrerRegistration } from './pending-referrer-registration';
@@ -87,6 +88,7 @@ async function referralOwnerKey(seedHex: string, identity: OwnReferralIdentity) 
 export async function *nodeReferrerRegistration(
   payoutAddress: string,
   expectedOwnerPk: string,
+  confirmedFeeRate: number | undefined,
 ): AsyncGenerator<TransactionState> {
   const derived = getActiveDerivedWallet();
   if (!derived) throw codedError('WALLET_NOT_CONNECTED', 'connect a wallet first');
@@ -97,7 +99,7 @@ export async function *nodeReferrerRegistration(
   }
   const { backend } = await nodeWriteBackend('CLAIM');
   const [nodeSet, fee, utxos, cursor] = await Promise.all([
-    getAgreeingNodesForWallet(), backend.feeRate(), backend.fundingUtxos(), readNodeWalletCursor(),
+    getAgreeingNodesForWallet(), backend.feeRate(confirmedFeeRate), backend.fundingUtxos(), readNodeWalletCursor(),
   ]);
   if (nodeSet.writesPaused) throw codedError('NODE_DISAGREEMENT', 'nodes disagree on the chain state');
   const confirmed = await confirmReferrerPayoutSeq(nodeSet.nodes.map((node) => ({
@@ -131,7 +133,8 @@ export async function *nodeReferrerRegistration(
       setPendingReferrerRegistration({ ownerPk: selected.ownerPk, scriptHex, txid: state.txid });
     }
     if (state.status === 'confirmed'
-      && await waitForRegisteredPayout(() => backend.statusView(), selected.ownerPk, scriptHex)) {
+      && await afterSent(state.txid,
+        () => waitForRegisteredPayout(() => backend.statusView(), selected.ownerPk, scriptHex))) {
       clearPendingReferrerRegistration(selected.ownerPk);
     }
     if (state.status === 'failed') clearPendingReferrerRegistration(selected.ownerPk);
@@ -145,6 +148,7 @@ export async function *nodeReferrerRegistration(
 export async function *nodeReferrerRegistrations(
   payoutAddress: string,
   ownerPks: readonly string[],
+  confirmedFeeRate: number | undefined,
 ): AsyncGenerator<TransactionState> {
   const derived = getActiveDerivedWallet();
   if (!derived) throw codedError('WALLET_NOT_CONNECTED', 'connect a wallet first');
@@ -164,7 +168,7 @@ export async function *nodeReferrerRegistrations(
   });
   const { backend } = await nodeWriteBackend('CLAIM');
   const [nodeSet, fee, utxos, cursor] = await Promise.all([
-    getAgreeingNodesForWallet(), backend.feeRate(), backend.fundingUtxos(), readNodeWalletCursor(),
+    getAgreeingNodesForWallet(), backend.feeRate(confirmedFeeRate), backend.fundingUtxos(), readNodeWalletCursor(),
   ]);
   if (nodeSet.writesPaused) throw codedError('NODE_DISAGREEMENT', 'nodes disagree on the chain state');
   const endpoints = nodeSet.nodes.map((node) => ({
@@ -208,7 +212,8 @@ export async function *nodeReferrerRegistrations(
     }
     if (state.status === 'confirmed') {
       for (const identity of identities) {
-        if (await waitForRegisteredPayout(() => backend.statusView(), identity.ownerPk, scriptHex)) {
+        if (await afterSent(state.txid,
+          () => waitForRegisteredPayout(() => backend.statusView(), identity.ownerPk, scriptHex))) {
           clearPendingReferrerRegistration(identity.ownerPk);
         }
       }

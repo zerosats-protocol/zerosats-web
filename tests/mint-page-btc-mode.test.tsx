@@ -47,8 +47,7 @@ const mintView = (referralMode?: string): MintStageView => ({
 const status = { network: 'regtest', height: 100, ruleVersion: 1, stateRoot: 'a'.repeat(64), market: null,
   protocol: {}, stats: { mintStartHeight: 90, validNodeCount: 0, marketOpenHeight: null, blocksUntilMarketOpen: null },
   syncStoppedAtHeight: null } as unknown as StatusView;
-const fees = { targets: { '1': { feeRateSatPerVb: 9, estimated: true }, '3': { feeRateSatPerVb: 4, estimated: true },
-  '6': { feeRateSatPerVb: 2, estimated: false } } } as const;
+const fees = { feeRateSatPerVb: 4, estimated: true };
 
 describe('the mint view of the node snapshot', () => {
   it('carries the mode the nodes report, the network default without one, and null for a mode not allowed', () => {

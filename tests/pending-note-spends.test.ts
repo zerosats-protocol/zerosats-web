@@ -3,7 +3,7 @@ import type { TransactionState } from '../src/api/types';
 import { CONFIRMATION_TIMEOUT_MS } from '../src/wallet/node-transaction-shared';
 import {
   confirmHoldingNotes, followNoteSpend, isNotePendingSpend, markNotesPendingSpend, relaySubmitMayHaveBroadcast,
-  releasePendingNoteSpends, spendFailureCode, spendableNotes, spentCommitments,
+  spendFailureCode, spendableNotes, spentCommitments,
 } from '../src/wallet/pending-note-spends';
 import * as firstModule from '../src/wallet/pending-note-spends';
 import type { ScannedNote } from '../src/wallet/scan-cursor';
@@ -57,7 +57,8 @@ describe('spendable notes', () => {
 });
 
 describe('following a transaction that spends notes', () => {
-  it('holds the notes from the broadcast until the confirmation', async () => {
+  // E6 case 5: a reorg can drop the confirmed block, and the note then shows as unspent again.
+  it('holds the notes from the broadcast, and for a full wait after the confirmation', async () => {
     const pendingAtEachState: boolean[] = [];
     const states = followNoteSpend(['follow-note'], async function* (onPossiblyBroadcast) {
       yield { status: 'proving' };
@@ -70,7 +71,9 @@ describe('following a transaction that spends notes', () => {
       pendingAtEachState.push(isNotePendingSpend('follow-note'));
       expect(['proving', 'signed', 'mempool', 'confirmed']).toContain(state.status);
     }
-    expect(pendingAtEachState).toEqual([false, true, true, false]);
+    expect(pendingAtEachState).toEqual([false, true, true, true]);
+    expect(isNotePendingSpend('follow-note', Date.now() + CONFIRMATION_TIMEOUT_MS - 1_000)).toBe(true);
+    expect(isNotePendingSpend('follow-note', Date.now() + CONFIRMATION_TIMEOUT_MS)).toBe(false);
   });
 
   it('does not hold the notes when the transaction fails before it may have been broadcast', async () => {
@@ -89,7 +92,6 @@ describe('following a transaction that spends notes', () => {
     });
     await expect(collect(states)).rejects.toThrow('storage quota exceeded');
     expect(isNotePendingSpend('after-broadcast-note')).toBe(true);
-    releasePendingNoteSpends(['after-broadcast-note']);
   });
 
   it('holds the notes for a further full wait when the confirmation wait times out', async () => {
@@ -114,14 +116,13 @@ describe('following a transaction that spends notes', () => {
     }
   });
 
-  it('a relayed transfer holds its notes for a further full wait when its confirmation wait fails', async () => {
+  it('a relayed transfer holds its notes for a further full wait however its confirmation wait ends', async () => {
     await expect(confirmHoldingNotes(['relay-wait-note'], async () => {
       throw Object.assign(new Error('not confirmed yet'), { code: 'NOT_CONFIRMED' });
     })).rejects.toThrow('not confirmed');
     expect(isNotePendingSpend('relay-wait-note')).toBe(true);
-    releasePendingNoteSpends(['relay-wait-note']);
     expect(await confirmHoldingNotes(['relay-confirmed-note'], async () => 21)).toBe(21);
-    expect(isNotePendingSpend('relay-confirmed-note')).toBe(false);
+    expect(isNotePendingSpend('relay-confirmed-note')).toBe(true);
   });
 });
 
@@ -183,13 +184,14 @@ describe('pending marks across a page reload', () => {
       expect((await spendable(otherSession, otherWallet, notes)).map((entry) => entry.commitment))
         .toEqual(['reload-spent', 'reload-other']);
 
-      // The confirmation removes the stored tag, so a later reload offers the note's successor state as scanned.
-      await spendable(reloaded, wallet, notes);
-      reloaded.releasePendingNoteSpends(['reload-spent']);
-      expect(stored.size).toBe(0);
+      // Set again at the confirmation, when the last load saw the note spent and gave it no tag: stored all the same,
+      // so the note is held after a reload once a reorg shows it as unspent.
+      expect(await spendable(reloaded, wallet, [note('reload-spent', { spent: true })])).toEqual([]);
+      reloaded.markNotesPendingSpend(['reload-spent'], Date.now() + 60_000);
+      const renewed = JSON.parse([...stored.values()][0]) as Array<{ tag: string; until: number }>;
+      expect(renewed.map((entry) => entry.tag)).toEqual(entries.map((entry) => entry.tag));
+      expect(renewed[0].until).toBeGreaterThan(entries[0].until);
     } finally {
-      // The first module instance of this test file still holds its own mark.
-      releasePendingNoteSpends(['reload-spent']);
       vi.unstubAllGlobals();
       stored.clear();
     }
@@ -219,19 +221,27 @@ describe('pending marks across a page reload', () => {
     await spendable(firstModule, wallet, notes);
     markNotesPendingSpend(['no-storage-note']);
     expect((await spendable(firstModule, wallet, notes)).map((entry) => entry.commitment)).toEqual([]);
-    releasePendingNoteSpends(['no-storage-note']);
   });
 });
 
 describe('what a failed spend is called while notes are pending', () => {
-  it('names the pending transaction instead of a shortage, and only while a mark is active', () => {
+  it('names the pending transaction instead of a shortage, only while a mark holds back an unspent note', () => {
+    const read = (spent: boolean) => spendableNotes([note('failure-code-note', { spent }), note('failure-other')],
+      new Set(['failure-code-note', 'failure-other']));
+    read(false);
     expect(spendFailureCode('INSUFFICIENT_CREDITS')).toBe('INSUFFICIENT_CREDITS');
     markNotesPendingSpend(['failure-code-note']);
     for (const code of ['INSUFFICIENT_ZSAT', 'INSUFFICIENT_CREDITS', 'TRANSFER_VOUCHERS_INSUFFICIENT']) {
       expect(spendFailureCode(code)).toBe('NOTES_PENDING_CONFIRMATION');
     }
     expect(spendFailureCode('WALLET_REQUEST_REJECTED')).toBe('WALLET_REQUEST_REJECTED');
-    releasePendingNoteSpends(['failure-code-note']);
+    // Spent in a block: the mark lives on, but the shortage is a real one.
+    read(true);
+    expect(isNotePendingSpend('failure-code-note')).toBe(true);
     expect(spendFailureCode('INSUFFICIENT_ZSAT')).toBe('INSUFFICIENT_ZSAT');
+    // The block is gone: the note is held back again, until the mark lapses.
+    read(false);
+    expect(spendFailureCode('INSUFFICIENT_ZSAT')).toBe('NOTES_PENDING_CONFIRMATION');
+    expect(spendFailureCode('INSUFFICIENT_ZSAT', Date.now() + CONFIRMATION_TIMEOUT_MS)).toBe('INSUFFICIENT_ZSAT');
   });
 });

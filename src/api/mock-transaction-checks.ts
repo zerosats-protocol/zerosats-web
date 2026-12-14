@@ -1,3 +1,4 @@
+import { wholeZsatToAtomic } from '../market/atomic-zsat';
 import type { NetworkStage } from '../node/snapshot-types';
 import { isValidVoucherBuySummary } from '../wallet/voucher-buy';
 import { getVoucherTransferFailure } from '../wallet/voucher-transfer';
@@ -58,10 +59,10 @@ function hasInvalidSummary(
   voucherDebitCount: bigint,
   voucherTransferCount: bigint,
 ): boolean {
-  const transferAmountZsat = sumOutputAmount(input.summary, 'ZSAT');
+  const transferAmountAtomic = sumOutputAmount(input.summary, 'ZSAT');
   const voucherOutputCount = sumOutputAmount(input.summary, 'vouchers');
   const insufficientDemoBalance = input.kind === 'transfer'
-    && transferAmountZsat > input.availableZsat;
+    && transferAmountAtomic > wholeZsatToAtomic(input.availableZsat);
   return (input.summary.networkFeeSats !== null && input.summary.networkFeeSats < 0n)
     || input.summary.burnSats < 0n
     || voucherDebitCount < 0n

@@ -1,4 +1,5 @@
 import { estimateTxFeeSats } from 'zerosats-validator/consensus/browser';
+import { cancelTransactionCount } from './wallet-transaction-count';
 
 export type FeeTransaction = 'MINT' | 'CLAIM' | 'LIST' | 'BUY' | 'CANCEL';
 export type FeeParameters = { recordCount?: number; lotCount?: number; sellerCount?: number };
@@ -14,15 +15,14 @@ export function estimateNetworkFee(
   return estimateTxFeeSats(type, params, feeRateSatPerVb).totalFeeSats;
 }
 
-// A CANCEL batch is one transaction per listing (node-market-transactions.ts nodeCancel): the confirmation shows the
-// fee of all of them, not of one (Fable review 2026-11-25, audit after C1).
+// A CANCEL batch is one transaction per listing: the confirmation shows the fee of all of them, not of one (Fable
+// review 2026-11-25, audit after C1).
 export function estimateCancelNetworkFee(
   selectedLots: ReadonlyArray<{ listingTxid: string }>,
   feeRateSatPerVb: number | null | undefined,
 ): bigint | null {
   const perCancel = estimateNetworkFee('CANCEL', {}, feeRateSatPerVb);
-  const listingCount = new Set(selectedLots.map((lot) => lot.listingTxid)).size;
-  return perCancel === null ? null : perCancel * BigInt(Math.max(1, listingCount));
+  return perCancel === null ? null : perCancel * BigInt(cancelTransactionCount(selectedLots));
 }
 
 export function estimateTransferNetworkFee(

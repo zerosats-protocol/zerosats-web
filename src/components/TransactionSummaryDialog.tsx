@@ -11,6 +11,7 @@ import { shownTransactionOutputs } from '../mint/mint-referral-outputs';
 import { REFERRER_REGISTRATION_GRACE_BLOCKS } from 'zerosats-validator/consensus/params';
 import { relayQuoteRemainingSeconds, relayVoucherShortfall } from '../wallet/relay-quote-state';
 import { useP2aMarkerSats, walletFundsP2aMarker } from '../fees/p2a-marker';
+import { walletTransactionCount } from '../fees/wallet-transaction-count';
 
 interface TransactionSummaryDialogProps {
   summary: TransactionSummary;
@@ -33,7 +34,7 @@ export function TransactionSummaryDialog(props: TransactionSummaryDialogProps) {
   const { summary, locale, t, onConfirm, onCancel, onRefreshQuote, onBuyVouchers, onSwitchSemi } = props;
   const [nowMs, setNowMs] = useState(Date.now());
   const p2aMarkerSats = useP2aMarkerSats();
-  // The P2A marker is one of the transaction's outputs whenever the wallet funds it (not a node-paid relay).
+  // Each transaction the wallet funds (not a node-paid relay) has a P2A marker output; the row shows their total.
   const showP2aMarker = p2aMarkerSats !== null && walletFundsP2aMarker(summary);
   const quoteSeconds = summary.transferRelayQuote && summary.transferRelayExpiresAt !== undefined
     ? relayQuoteRemainingSeconds(summary.transferRelayExpiresAt, nowMs) : null;
@@ -147,7 +148,8 @@ export function TransactionSummaryDialog(props: TransactionSummaryDialogProps) {
             : `${formatSats(output.amount, locale)} sats`}</strong>
         </div>)}
       {showP2aMarker && <div class="transaction-output-row">
-        <span>{t('market.p2aMarker')}</span><strong>{formatSats(p2aMarkerSats, locale)} sats</strong></div>}
+        <span>{t('market.p2aMarker')}</span>
+        <strong>{formatSats(p2aMarkerSats * BigInt(walletTransactionCount(summary)), locale)} sats</strong></div>}
       <div class="transaction-fee-row"><span>{t(
         summary.kind === 'transfer' || summary.kind === 'voucher-transfer'
           || summary.kind === 'referrer-registration'

@@ -1,12 +1,13 @@
+import { type AtomicZsat, sumAtomicZsat, wholeZsatToAtomic } from '../market/atomic-zsat';
 import type { NetworkStage } from '../node/snapshot-types';
-import { MAX_MINT_SHARES_PER_TX, ZSAT_PER_SHARE } from 'zerosats-validator/consensus/params';
+import { ATOMIC_PER_ZSAT, MAX_MINT_SHARES_PER_TX, ZSAT_PER_SHARE } from 'zerosats-validator/consensus/params';
 
 export const MAX_MINT_UNITS = MAX_MINT_SHARES_PER_TX;
 
 export interface ClaimLedger {
   pending: bigint;
   available: bigint;
-  records: Array<{ id: string; amountZsat: bigint }>;
+  records: Array<{ id: string; amountAtomic: AtomicZsat }>;
 }
 
 export function replaceDemoLedger(ledger: ClaimLedger): void {
@@ -19,7 +20,7 @@ export function replaceDemoLedger(ledger: ClaimLedger): void {
 let pendingZsat = 0n;
 let availableZsat = 0n;
 let nextRecordId = 1;
-const pendingRecords: Array<{ id: string; amountZsat: bigint }> = [];
+const pendingRecords: Array<{ id: string; amountAtomic: AtomicZsat }> = [];
 
 export function getClaimLedger(): ClaimLedger {
   return {
@@ -39,7 +40,7 @@ export function recordDemoMint(requestedUnits: bigint): bigint {
   const amountZsat = unitCount * ZSAT_PER_SHARE;
   pendingZsat += amountZsat;
   if (amountZsat > 0n) {
-    pendingRecords.push({ id: `demo-claim-${nextRecordId}`, amountZsat });
+    pendingRecords.push({ id: `demo-claim-${nextRecordId}`, amountAtomic: wholeZsatToAtomic(amountZsat) });
     nextRecordId += 1;
   }
   return amountZsat;
@@ -71,7 +72,7 @@ export function completeDemoClaim(stage: NetworkStage, recordIds?: string[]): {
   const claimedRecords = pendingRecords.filter((record) => (
     selectedIds === null || selectedIds.has(record.id)
   ));
-  const claimed = claimedRecords.reduce((total, record) => total + record.amountZsat, 0n);
+  const claimed = sumAtomicZsat(claimedRecords) / ATOMIC_PER_ZSAT;
   availableZsat += claimed;
   pendingZsat -= claimed;
   for (let index = pendingRecords.length - 1; index >= 0; index -= 1) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ATOMIC_PER_ZSAT, GENESIS_RULE_VERSION, minLotPriceSatsForRuleVersion } from 'zerosats-validator/consensus/params';
 import { assertListLotsMeetMinimum } from '../src/market/list-lot-limits';
-import { failedState } from '../src/wallet/node-transactions';
+import { failedState } from '../src/wallet/failed-state';
 import { getMessage, loadLocale, type Locale } from '../src/i18n';
 
 const unitPriceSats = 10;

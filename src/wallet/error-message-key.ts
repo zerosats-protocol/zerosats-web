@@ -1,3 +1,4 @@
+import { refusedFeeRateValues } from '../fees/fee-rate-agreement';
 import { MAX_CLAIM_OWNERS, STATUS_DIGEST_INTERVAL_BLOCKS } from 'zerosats-validator/consensus/params';
 
 const walletErrorKeys: Record<string, string> = {
@@ -67,6 +68,8 @@ const walletErrorKeys: Record<string, string> = {
   // Before a spend no agreeing node proved its notes unspent, or the proof showed one spent (unspent-nullifiers.ts).
   NOTE_SPENT_UNCHECKED: 'errors.noteSpentUnchecked',
   NOTE_ALREADY_SPENT: 'errors.noteAlreadySpent',
+  // The relay node refuses, before it signs, a note that is spent on chain or by a transaction in its mempool.
+  NULLIFIER_ALREADY_SPENT: 'errors.noteSpentElsewhere',
   // A MINT with two or more nodes configured waits for another node to confirm the scan (node-transactions.ts).
   MINT_SCAN_UNCONFIRMED: 'errors.mintScanUnconfirmed',
   // Two or more nodes configured, and only one agrees or confirmed the scan (second-node-rule.ts).
@@ -125,6 +128,8 @@ const walletErrorKeys: Record<string, string> = {
   MINT_REFERRAL_MISMATCH: 'errors.mintReferralUnconfirmed',
   MINT_REFERRAL_MODE_MISMATCH: 'errors.mintReferralModeMismatch',
   MINT_REFERRAL_CHANGED: 'errors.mintReferralChanged',
+  FEE_RATES_DISAGREE: 'errors.feeRatesDisagree',
+  NETWORK_FEE_CHANGED: 'errors.networkFeeChanged',
   CLAIM_TOO_MANY_OWNERS: 'errors.claimTooManyOwners',
   MINT_NOT_STARTED: 'errors.mintNotStarted',
   MINT_ENDED: 'claim.ready',
@@ -179,10 +184,12 @@ export function getWalletErrorMessageKey(code: string): string | undefined {
   return walletErrorKeys[code];
 }
 
-// The values a message needs besides the code: protocol numbers, always read from the validator's constants.
+// The values a message needs besides the code: protocol numbers, always read from the validator's constants, and the
+// fee rates of the latest refusal.
 export function getWalletErrorMessageValues(code: string): Record<string, string> | undefined {
   if (code === 'CLAIM_TOO_MANY_OWNERS') return { max: String(MAX_CLAIM_OWNERS) };
   if (code === 'RELAY_NODE_DIGEST_STALE') return { blocks: String(STATUS_DIGEST_INTERVAL_BLOCKS) };
+  if (code === 'FEE_RATES_DISAGREE' || code === 'NETWORK_FEE_CHANGED') return refusedFeeRateValues();
   return undefined;
 }
 

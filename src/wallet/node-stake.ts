@@ -23,9 +23,10 @@ import { followNoteSpend, spentCommitments } from './pending-note-spends';
 import { readSpendableWalletNotes } from './spendable-wallet-notes';
 
 export async function *nodeStake(
-  payoutAddress?: string,
-  nodePublicKey?: string,
-  chosenAtomic?: bigint,
+  payoutAddress: string | undefined,
+  nodePublicKey: string | undefined,
+  chosenAtomic: bigint | undefined,
+  confirmedFeeRate: number | undefined,
 ): AsyncGenerator<TransactionState> {
   const normalizedNodePublicKey = normalizeNodePublicKey(nodePublicKey);
   // Checked before any merge, and again for the STAKE itself in case the rule version changed in between.
@@ -50,6 +51,7 @@ export async function *nodeStake(
         inputs: selectedInputs,
         cursor,
         derived,
+        confirmedFeeRate,
       });
       const recordMergeIndex = async () => {
         await recordUsedViewKeyIndex(ACTIVE_NETWORK, { ownerPk: derived.ownerPk }, merge.changeViewKeyIndex);
@@ -61,7 +63,7 @@ export async function *nodeStake(
     }
     const { backend, signedPsbts, viewKeyIndexes } = await buildStakeStep({
       cursor, derived, selectedInputs, stakeAtomic: amountAtomic, walletBrowser, payoutAddress,
-      nodePublicKey: normalizedNodePublicKey,
+      nodePublicKey: normalizedNodePublicKey, confirmedFeeRate,
     });
     const operationStep: TransactionOperationStep = { kind: 'spend', number: stepNumber, total: totalSteps };
     const recordStakeIndexes = async () => {
@@ -95,6 +97,7 @@ async function buildStakeStep(input: {
   walletBrowser: Awaited<ReturnType<typeof loadWalletBrowser>>;
   payoutAddress?: string;
   nodePublicKey: string;
+  confirmedFeeRate: number | undefined;
 }) {
   if (input.cursor.noteTree === null) {
     throw codedError('STAKE_NOTES_CHANGED', 'the local note tree is unavailable');
@@ -102,7 +105,7 @@ async function buildStakeStep(input: {
   const { backend, rules } = await nodeWriteBackend('STAKE');
   stakeAmountAtomic(input.stakeAtomic, rules.ruleVersion);
   const [statusView, fee, utxos] = await Promise.all([
-    backend.statusView(), backend.feeRate(), backend.fundingUtxos(),
+    backend.statusView(), backend.feeRate(input.confirmedFeeRate), backend.fundingUtxos(),
   ]);
   const payoutScriptHex = stakePayoutScriptHex(input.payoutAddress ?? '', ACTIVE_NETWORK);
   const { carrier, funding } = splitCarrierFunding(utxos, statusView, fee.feeRateSatPerVb, input.cursor.listings);

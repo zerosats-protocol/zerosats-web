@@ -9,14 +9,14 @@ import { verifyUnstakeSignature } from './unstake-signature';
 import { stakeRevealFunding } from './commit-change-reveal';
 
 // confirmedAtomic: the stake the confirmation said is returned. It must be what the agreed stake record states.
-export async function *nodeUnstake(stakeTxid: string, signatureHex: string, confirmedAtomic: bigint | undefined)
-  : AsyncGenerator<TransactionState> {
+export async function *nodeUnstake(stakeTxid: string, signatureHex: string, confirmedAtomic: bigint | undefined,
+  confirmedFeeRate: number | undefined): AsyncGenerator<TransactionState> {
   const derived = getActiveDerivedWallet();
   if (!derived) throw codedError('WALLET_NOT_CONNECTED', 'connect a wallet first');
   if (!/^[0-9a-f]{64}$/.test(stakeTxid)) throw codedError('STAKE_TXID_INVALID', 'invalid stake transaction id');
   const { backend } = await nodeWriteBackend('UNSTAKE');
   const [statusView, fee, utxos, cursor] = await Promise.all([
-    backend.statusView(), backend.feeRate(), backend.fundingUtxos(),
+    backend.statusView(), backend.feeRate(confirmedFeeRate), backend.fundingUtxos(),
     readNodeWalletCursor(),
   ]);
   const nodes = statusView.nodes as { stakes?: Array<Record<string, unknown>> } | undefined;

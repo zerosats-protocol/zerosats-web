@@ -85,6 +85,7 @@ export async function buildAndSignTransferStep(input: {
   recipientAddress: string | null;
   transferAmountAtomic: bigint | null;
   recipientCredits?: number;
+  confirmedFeeRate: number | undefined;
 }) {
   const walletBrowser = await loadWalletBrowser();
   const noteTree = input.cursor.noteTree === null
@@ -94,7 +95,7 @@ export async function buildAndSignTransferStep(input: {
   const { backend } = await nodeWriteBackend('TRANSFER');
   const [rawStatusView, fee, utxos, cursor] = await Promise.all([
     backend.statusView(),
-    backend.feeRate(),
+    backend.feeRate(input.confirmedFeeRate),
     backend.fundingUtxos(),
     readNodeWalletCursor(),
   ]);
@@ -157,6 +158,7 @@ export async function buildNodeMergeStep(input: {
   inputs: TransferInput[];
   cursor: ScanCursor;
   derived: DerivedWallet;
+  confirmedFeeRate: number | undefined;
 }) {
   const transferAmountAtomic = input.inputs.reduce((total, note) => total + noteAmountAtomic(note.note), 0n);
   const { backend, signedPsbts, changeViewKeyIndex } = await buildAndSignTransferStep({
@@ -165,6 +167,7 @@ export async function buildNodeMergeStep(input: {
     derived: input.derived,
     recipientAddress: input.derived.address,
     transferAmountAtomic,
+    confirmedFeeRate: input.confirmedFeeRate,
   });
   return { backend, signedPsbts, changeViewKeyIndex };
 }
@@ -179,6 +182,7 @@ export async function *nodeTransfer(
   recipientAddress: string,
   amountAtomic: bigint,
   privacyMode: 'full' | 'semi',
+  confirmedFeeRate: number | undefined,
   relay?: TransferRelayQuote,
 ): AsyncGenerator<TransactionState> {
   const derived = getActiveDerivedWallet();
@@ -210,6 +214,7 @@ export async function *nodeTransfer(
       derived,
       recipientAddress: recipient,
       transferAmountAtomic: transferValueAtomic,
+      confirmedFeeRate,
     });
     const operationStep: TransactionOperationStep = {
       kind: isMerge ? 'merge' : 'spend',

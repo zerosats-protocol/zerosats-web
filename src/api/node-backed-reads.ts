@@ -1,8 +1,10 @@
 import { mintReferralModeOf } from '../mint/referral-mode';
 import { mintParameters, mintStartHeight } from '../node/network-params';
-import { BUILDER_FEE_TARGET, NodeApiError } from './node-client';
-import type { MintStageView, NodeFees, StatusView } from './node-client';
-import { readNodeView } from './node-data-source';
+import { NodeApiError } from './node-client';
+import type { MintStageView, StatusView } from './node-client';
+import { getFeeRateNodes, readNodeView } from './node-data-source';
+import { displayFeeRate } from './node-fee-rates';
+import type { FeeRate } from '../fees/fee-rate-agreement';
 import type { NodeSnapshot } from '../node/snapshot-types';
 import { ACTIVE_NETWORK } from '../node/network';
 
@@ -18,18 +20,18 @@ const emptyReferral: NodeSnapshot['referral'] = {
 };
 
 export async function getNodeSnapshot(): Promise<NodeSnapshot> {
-  const [status, mint, fees] = await Promise.all([
+  const [status, mint, feeRate] = await Promise.all([
     readNodeView((client) => client.status()),
     readNodeView((client) => client.mintStage()),
-    readNodeView((client) => client.fees()),
+    getFeeRateNodes().then(displayFeeRate),
   ]);
-  return projectNodeSnapshot(status, mint, fees);
+  return projectNodeSnapshot(status, mint, feeRate);
 }
 
 export function projectNodeSnapshot(
   status: StatusView,
   mint: MintStageView,
-  fees: NodeFees,
+  feeRate: FeeRate,
   network = ACTIVE_NETWORK,
 ): NodeSnapshot {
   const market = status.market;
@@ -41,8 +43,8 @@ export function projectNodeSnapshot(
     totalShares: mintParameters(network).totalShares,
     mintReferralMode: mintReferralModeOf(mint, network),
     mintStages: mint.stages,
-    // The rate the builders pay (BUILDER_FEE_TARGET), so the page's fee estimate matches the transaction.
-    feeRateSatPerVb: fees.targets[BUILDER_FEE_TARGET].feeRateSatPerVb,
+    // The rate the builders pay (node-fee-rates.ts), so the page's fee estimate matches the transaction.
+    feeRateSatPerVb: feeRate.feeRateSatPerVb,
     feeRateSource: 'node',
     // Node and opening counts come from the node's /status.stats (validator 08h step 1).
     nodeCount: status.stats.validNodeCount,

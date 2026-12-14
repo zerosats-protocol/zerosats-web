@@ -4,13 +4,18 @@
 import type { ZsatNetwork } from 'zerosats-validator/consensus/params';
 import { BUILDER_FEE_TARGET, NodeApiError, type NodeApiClient } from '../api/node-client';
 import { findAgreedRoot } from '../api/node-pool';
+import { readFeeRates } from '../api/node-fee-rates';
 import { readScanPage } from '../api/node-scan-pages';
+import { agreedFeeRate, requireConfirmedFeeRate } from '../fees/fee-rate-agreement';
 import type { WalletAdapter } from './adapters';
 import { signBatch, type SigningAccount, type SigningPlanEntry } from './signing-plan';
 import type { FundingUtxo } from './wallet-utxos';
 import { walletStatusView, type StatusViewRaw } from './wallet-status-view';
 import type { NodeAgreement } from './payload-rule-version';
+import { markSent } from './sent-transaction-error';
 
+// A day of blocks: more than any confirmation wait lasts.
+const LATE_START_BLOCKS = 144;
 // At most this many nodes are compared for the status view's state root.
 const STATUS_VIEW_NODES = 3;
 const CONFIRMATION_POLL_MS = 2_000;
@@ -24,8 +29,10 @@ function fundingError(code: string, message: string) {
 export interface TxBackend {
   readonly network: ZsatNetwork;
   statusView(): Promise<Record<string, unknown>>;
-  // Whole sat/vB for the builders; estimated false means the node had no estimate (show it to the user).
-  feeRate(): Promise<{ feeRateSatPerVb: number; estimated: boolean }>;
+  // Whole sat/vB for the builders, from every node (fee-rate-agreement.ts): refuses when they differ too much, or when
+  // the rate rose too much since the user confirmed (TransactionSummary.confirmedFeeRateSatPerVb; undefined when the
+  // user pays no network fee). estimated false means no node had an estimate.
+  feeRate(confirmedSatPerVb: number | undefined): Promise<{ feeRateSatPerVb: number; estimated: boolean }>;
   fundingUtxos(): Promise<FundingUtxo[]>;
   carrierSigningPubKeyHex(): Promise<string>;
   sign(psbts: readonly string[], plan: readonly SigningPlanEntry[]): Promise<string[]>;
@@ -94,8 +101,10 @@ export class NodeTxBackend implements TxBackend {
     return this.options.agreement ? { ...view, agreement: this.options.agreement } : view;
   }
 
-  feeRate() {
-    return nodeFeeRate(this.options.nodes[0]);
+  async feeRate(confirmedSatPerVb: number | undefined) {
+    const rate = agreedFeeRate(await readFeeRates(this.options.nodes));
+    requireConfirmedFeeRate(confirmedSatPerVb, rate.feeRateSatPerVb);
+    return rate;
   }
 
   async fundingUtxos() {
@@ -136,39 +145,58 @@ export class NodeTxBackend implements TxBackend {
   // Commit before reveal: the transactions are sent in the builder's order, each through the first node.
   async broadcast(rawTransactions: readonly string[]) {
     const txids: string[] = [];
-    for (const raw of rawTransactions) txids.push((await this.options.nodes[0].relayTransaction(raw)).txid);
+    for (const raw of rawTransactions) {
+      try {
+        txids.push((await this.options.nodes[0].relayTransaction(raw)).txid);
+      } catch (error) {
+        throw txids.length === 0 ? error : markSent(error, 'partly', txids[0]);
+      }
+    }
     if (this.options.mineBlock) await this.options.mineBlock();
     return txids;
   }
 
+  // Ends early only for an answer that waiting cannot change; while the node cannot be reached it asks again, less and
+  // less often, until the time is up.
   async awaitConfirmation(txid: string, { timeoutMs = 120_000, pollMs = CONFIRMATION_POLL_MS } = {}) {
     const deadline = Date.now() + timeoutMs;
     const node = this.options.nodes[0];
-    let fromHeight = 0;
-    try {
-      fromHeight = Math.max(0, (await node.status()).height - 1);
-    } catch (error) {
-      if (!(error instanceof NodeApiError) || error.code !== 'NODE_SYNCING') throw error;
-    }
-    while (Date.now() < deadline) {
+    let fromHeight: number | undefined;
+    let failures = 0;
+    for (;;) {
       try {
+        // The transaction may have confirmed while the node could not be reached: a late first answer looks back.
+        fromHeight ??= Math.max(0, (await node.status()).height - (failures === 0 ? 1 : LATE_START_BLOCKS));
         const { view } = await readScanPage(node, fromHeight);
+        failures = 0;
         const block = view.blocks.find((entry) => entry.payloads.some((payload) => payload.txid === txid));
         if (block) return block.height;
         // A page the node ended early (its byte budget) goes on at nextHeight, so no block is skipped.
-        if (view.nextHeight !== null) {
+        if (view.nextHeight !== null && Date.now() < deadline) {
           fromHeight = view.nextHeight;
           continue;
         }
-        fromHeight = Math.max(fromHeight, view.height - 1);
+        fromHeight = view.nextHeight ?? Math.max(fromHeight, view.height - 1);
       } catch (error) {
-        // Both pass: a node still syncing, or scan checks that could not be loaded this time (node-client-validation).
-        if (!(error instanceof NodeApiError) || !['NODE_SYNCING', 'SCAN_CHECK_UNAVAILABLE'].includes(error.code)) {
-          throw error;
-        }
+        if (!mayPass(error)) throw error;
+        failures += 1;
       }
-      await new Promise((resolveWait) => setTimeout(resolveWait, pollMs));
+      const left = deadline - Date.now();
+      if (left <= 0) break;
+      await new Promise((resolveWait) => setTimeout(resolveWait, Math.min(left, pollMs * retryFactor(failures))));
     }
     throw Object.assign(new Error(`transaction ${txid} is not confirmed yet`), { code: 'NOT_CONFIRMED' });
   }
+}
+
+// No answer, a server error (5xx), too many requests, a node still syncing, or scan checks that could not be loaded
+// this time (node-client-validation). Anything else is an answer, and asking again gives the same one.
+function mayPass(error: unknown): boolean {
+  return error instanceof NodeApiError && ((error.status ?? 0) >= 500 || error.status === 429
+    || ['OFFLINE', 'TIMEOUT', 'NODE_SYNCING', 'SCAN_CHECK_UNAVAILABLE'].includes(error.code));
+}
+
+// After failures in a row: 1, 2, then 4 polls (a minute) between two reads.
+function retryFactor(failures: number): number {
+  return failures === 0 ? 1 : Math.min(4, 2 ** (failures - 1));
 }

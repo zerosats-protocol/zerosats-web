@@ -18,7 +18,7 @@ import { CopyableSensitiveIdentifier } from './CopyableSensitiveIdentifier';
 import { ACTIVE_DEMO_ADDRESS, ACTIVE_NETWORK } from '../node/network';
 import { isNodeDataSource } from '../api/node-data-source';
 import { getWalletSession, subscribeToCurrentWalletValue } from '../wallet/wallet-connection-state';
-import { getWalletErrorMessageKey } from '../wallet/error-message-key';
+import { getWalletErrorMessageKey, getWalletErrorMessageValues } from '../wallet/error-message-key';
 import {
   getValidatedRecipientAddress,
   validateRecipientAddress,
@@ -212,7 +212,7 @@ export function VoucherTransferPanel(props: VoucherTransferPanelProps) {
         {t('transaction.transferFeeUnavailable')}
       </p>}
       {quoteError && <p class="inline-result" role="alert">
-        {t(getWalletErrorMessageKey(quoteError) ?? 'errors.relayUnknown')}
+        {t(getWalletErrorMessageKey(quoteError) ?? 'errors.relayUnknown', getWalletErrorMessageValues(quoteError))}
       </p>}
       <button class="button button-primary button-wide" type="submit"
         disabled={!summary || !(simulationEnabled || isNodeDataSource) || privacyChoiceRequired || quoting}>

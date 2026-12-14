@@ -75,8 +75,8 @@ function isSigningRole(value: unknown): value is SigningPlanEntry['role'] {
 
 // confirmedPaymentSats: the payment the confirmation showed. The builder prices the vouchers from the same consensus
 // constant; it is compared anyway, as every amount a confirmation shows is (Fable review 2026-11-25, audit after C1).
-export async function *nodeVoucherBuy(count: number, confirmedPaymentSats: bigint | undefined)
-  : AsyncGenerator<TransactionState> {
+export async function *nodeVoucherBuy(count: number, confirmedPaymentSats: bigint | undefined,
+  confirmedFeeRate: number | undefined): AsyncGenerator<TransactionState> {
   if (!Number.isSafeInteger(count) || count < 1 || count > MAX_VOUCHERS_PER_BUY) {
     throw codedError('VOUCHER_BUY_INVALID_COUNT', 'voucher count is outside the validator limit');
   }
@@ -85,7 +85,7 @@ export async function *nodeVoucherBuy(count: number, confirmedPaymentSats: bigin
   const { backend, agreeingNodes } = await nodeWriteBackend('VOUCHER_BUY');
   const [statusView, fee, utxos, cursor] = await Promise.all([
     backend.statusView(),
-    backend.feeRate(),
+    backend.feeRate(confirmedFeeRate),
     backend.fundingUtxos(),
     readNodeWalletSpendState().then((state) => state.cursor),
   ]);

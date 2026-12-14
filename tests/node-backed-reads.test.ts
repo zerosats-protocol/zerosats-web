@@ -39,13 +39,7 @@ function statusView(height: number, market: MarketOpenView | null): StatusView {
   };
 }
 
-const nodeFees = {
-  targets: {
-    '1': { feeRateSatPerVb: 9, estimated: true },
-    '3': { feeRateSatPerVb: 4, estimated: true },
-    '6': { feeRateSatPerVb: 2, estimated: false },
-  },
-} as const;
+const feeRate = { feeRateSatPerVb: 4, estimated: true };
 
 describe('node snapshot projection', () => {
   it('uses the chain height, mint close height, and market opening fields', () => {
@@ -58,7 +52,7 @@ describe('node snapshot projection', () => {
       fallbackHeight: 140,
       candidateSinceHeight: 118,
       opensAtHeight: 130,
-    }), mintView, nodeFees);
+    }), mintView, feeRate);
     expect(snapshot.height).toBe(121);
     expect(snapshot.mintCloseHeight).toBe(120);
     expect(snapshot.marketCandidateSinceHeight).toBe(118);
@@ -84,7 +78,7 @@ describe('node snapshot projection', () => {
       fallbackHeight: 140,
       candidateSinceHeight: 118,
       opensAtHeight: 130,
-    }), mintView, nodeFees);
+    }), mintView, feeRate);
     expect(snapshot.nodeStage).toBe('market');
     expect(snapshot.marketOpenHeight).toBe(130);
   });
@@ -92,6 +86,6 @@ describe('node snapshot projection', () => {
   it('preserves an unannounced start height as null', () => {
     const status = statusView(121, null);
     status.stats.mintStartHeight = null;
-    expect(projectNodeSnapshot(status, mintView, nodeFees, 'mainnet').mintStartHeight).toBe(null);
+    expect(projectNodeSnapshot(status, mintView, feeRate, 'mainnet').mintStartHeight).toBe(null);
   });
 });

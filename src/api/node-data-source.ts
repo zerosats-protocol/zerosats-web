@@ -96,7 +96,7 @@ let displayAgreement: { agreement: Agreement; checkedAtMs: number } | null = nul
 
 // How many nodes the latest full check found agreeing (0 when it failed) and when it ended. A spend that a two-node
 // build holds back with fewer than two is refused from it at once, before any proof (second-node-rule.ts).
-let lastFullCheck: { agreeing: number; endedAtMs: number } | null = null;
+let lastFullCheck: { agreeing: number; endedAtMs: number; nodes: readonly CheckedNode[] } | null = null;
 
 export function recentFullCheckAgreeing(maxAgeMs: number): number | undefined {
   return lastFullCheck !== null && Date.now() - lastFullCheck.endedAtMs < maxAgeMs ? lastFullCheck.agreeing : undefined;
@@ -110,10 +110,10 @@ function getAgreeingNodes(kind: CheckKind = 'full'): Promise<Agreement> {
   agreementChecks[kind] ??= checkAgreement(kind)
     .then((agreement) => {
       if (kind === 'display') displayAgreement = { agreement, checkedAtMs: Date.now() };
-      else lastFullCheck = { agreeing: agreement.nodes.length, endedAtMs: Date.now() };
+      else lastFullCheck = { agreeing: agreement.nodes.length, endedAtMs: Date.now(), nodes: agreement.nodes };
       return agreement;
     }, (error: unknown) => {
-      if (kind === 'full') lastFullCheck = { agreeing: 0, endedAtMs: Date.now() };
+      if (kind === 'full') lastFullCheck = { agreeing: 0, endedAtMs: Date.now(), nodes: [] };
       throw error;
     })
     .finally(() => {
@@ -187,6 +187,14 @@ export async function readNodeView<T>(reader: (client: NodeApiClient) => Promise
 export async function getAgreeingNodesForDisplay(): Promise<{ nodes: CheckedNode[]; configuredCount: number }> {
   const { nodes, configuredCount } = await getAgreeingNodes('display');
   return { nodes, configuredCount };
+}
+
+// The nodes whose fee rates a page shows: those agreeing now, and those of the last full check, which a transaction
+// will ask too (a slow one is left out of a display check).
+export async function getFeeRateNodes(): Promise<NodeApiClient[]> {
+  const { nodes } = await getAgreeingNodes('display');
+  const slower = (lastFullCheck?.nodes ?? []).filter((node) => !nodes.some((shown) => shown.url === node.url));
+  return [...nodes, ...slower].map((node) => node.client);
 }
 
 // The agreeing nodes of a full check and whether the pool currently sees disagreement.

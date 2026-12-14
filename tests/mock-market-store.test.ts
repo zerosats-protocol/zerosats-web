@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { atomicZsat } from '../src/market/atomic-zsat';
 import { ATOMIC_PER_ZSAT, ANCHOR_REFUND_SATS_PER_SHARE } from 'zerosats-validator/consensus';
 import { areSelectedLotsBuyable, MockMarketStore } from '../src/api/mock-market';
 import { MIN_BUY_TOTAL_SATS, MIN_LOT_PRICE_SATS } from 'zerosats-validator/consensus';
@@ -184,7 +185,7 @@ function createListingSummary(): TransactionSummary {
       {
         destination: 'mock listing',
         destinationKind: 'label',
-        amount: amountAtomic,
+        amount: atomicZsat(amountAtomic),
         unit: 'ZSAT',
         purpose: 'mock listing',
       },

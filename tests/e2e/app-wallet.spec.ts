@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { GENESIS_RULE_VERSION, minLotPriceSatsForRuleVersion } from 'zerosats-validator/consensus/params';
+import { minimumStandardLotZsat } from '../../src/market/list-lot-limits';
 import {
   ACTIVE_DEMO_ADDRESS,
   ZSAT_PER_SHARE,
@@ -34,7 +36,9 @@ test('demo node divergence warns while market buy and listing remain available',
     has: page.locator('.market-ladder-price', { hasText: exactPrice(currentPrice) }),
   }).first();
   await row.locator('.market-ladder-actions button').first().click();
-  await page.getByLabel('ZSAT to list').fill(ZSAT_PER_SHARE.toString());
+  // One share (9,000 ZSAT) is not a standard lot: part of it would stay in the wallet. List one standard lot instead.
+  const listedZsat = minimumStandardLotZsat(currentPrice, minLotPriceSatsForRuleVersion(GENESIS_RULE_VERSION));
+  await page.getByLabel('ZSAT to list').fill(listedZsat.toString());
   const availableBeforeListing = await getMockAvailableZsat(page);
   // The example market already has lots at this price, so the listing adds to the row's amount.
   const ladderZsat = async () => Number(((await row.locator('.market-ladder-amount').textContent()) ?? '')
@@ -45,8 +49,8 @@ test('demo node divergence warns while market buy and listing remain available',
   await expect(page.getByText('Listing confirmed in the example market.'))
     .toBeVisible({ timeout: 15_000 });
   await expectConfirmedMarketTransaction(page);
-  await expectMockAvailableZsat(page, availableBeforeListing - ZSAT_PER_SHARE);
-  await expect.poll(ladderZsat, { timeout: 15_000 }).toBeCloseTo(ladderBeforeListing + Number(ZSAT_PER_SHARE), 2);
+  await expectMockAvailableZsat(page, availableBeforeListing - listedZsat);
+  await expect.poll(ladderZsat, { timeout: 15_000 }).toBeCloseTo(ladderBeforeListing + Number(listedZsat), 2);
   await page.getByRole('banner').getByRole('link', { name: 'Settings' }).click();
   await page.getByLabel('Simulate node divergence').check();
   await page.getByRole('navigation', { name: 'Mobile navigation' })
@@ -281,6 +285,7 @@ test('semi-private mock transfer shows wallet-paid fee before signature in two c
   await expect(reviewTransfer).toBeFocused();
   await page.keyboard.press('Enter');
   const summary = page.getByRole('dialog');
+  await expect(summary.locator('.transaction-output-row strong').first()).toHaveText('250 ZSAT');
   await expect(summary.locator('.transaction-fee-row').first()).toContainText('1,116 sats');
   await expect(summary).toContainText('Your BTC wallet pays the BTC network fee.');
   await expect(summary.locator('.transaction-fee-row').filter({

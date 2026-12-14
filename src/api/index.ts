@@ -1,3 +1,4 @@
+import { atomicZsat } from '../market/atomic-zsat';
 import type { NetworkStage } from '../node/snapshot-types';
 import type { TransactionState, TransactionSummary, ZsatApi } from './types';
 import { getRegtestStatus } from '../wallet/regtest-client';
@@ -100,9 +101,8 @@ export const activeApi: ZsatApi = {
     if (!isNodeDataSource) return (await getMockApi()).getPendingClaimRecords();
     const { claimOwnerId } = await import('../wallet/claim-batches');
     return (await readNodeWalletBalance()).pendingEntitlements.map((entry) => {
-      const amountAtomic = BigInt(String(entry.allocatedAtomic ?? entry.valueAtomic ?? '0'));
-      return { id: String(entry.entitlementIds[0]), amountZsat: amountAtomic / ATOMIC_PER_ZSAT, amountAtomic,
-        ownerId: claimOwnerId(entry) };
+      const amountAtomic = atomicZsat(BigInt(String(entry.allocatedAtomic ?? entry.valueAtomic ?? '0')));
+      return { id: String(entry.entitlementIds[0]), amountAtomic, ownerId: claimOwnerId(entry) };
     });
   },
   async getRecentTransactions() {

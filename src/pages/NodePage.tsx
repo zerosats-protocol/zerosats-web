@@ -10,6 +10,7 @@ import { NodePayoutAddressField, useStakePayoutRole } from '../components/NodePa
 import { NodeStakeStatus } from '../components/NodeStakeStatus';
 import { FindStakeByTxid } from '../components/FindStakeByTxid';
 import { useUnstakeDelay } from '../node/unstake-delay';
+import { atomicZsat } from '../market/atomic-zsat';
 import { formatAtomicZsat } from '../market/format-atomic-zsat';
 import { formatSats } from '../market/format-sats';
 import type { PageProps } from './page-types';
@@ -146,7 +147,7 @@ PageProps & { api: ZsatApi; dataVersion: number }) {
       onTransaction?.({
         kind: 'stake',
         outputs: [{ destination: payoutAddress, destinationKind: 'address',
-          amount: stakeAmountAtomic,
+          amount: atomicZsat(stakeAmountAtomic),
           unit: 'ZSAT', purpose: t('node.stake') }], stakePayoutAddress: payoutAddress,
         stakeNodePublicKey: normalizedNodePublicKey,
         networkFeeSats: null,

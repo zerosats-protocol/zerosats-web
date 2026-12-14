@@ -7,8 +7,8 @@ import { MAX_CLAIM_RECORDS } from 'zerosats-validator/consensus/params';
 describe('claim record batching', () => {
   it('excludes an unchecked reward even when it has the same owner as the selected mint', () => {
     const records = [
-      { id: 'mint', ownerId: 'buyer', amountZsat: 10_000n },
-      { id: 'reward', ownerId: 'buyer', amountZsat: 1_111n },
+      { id: 'mint', ownerId: 'buyer', amountAtomic: 10_000n },
+      { id: 'reward', ownerId: 'buyer', amountAtomic: 1_111n },
     ];
 
     expect(selectClaimBatches(records, ['mint']).map((batch) => batch.map((record) => record.id)))

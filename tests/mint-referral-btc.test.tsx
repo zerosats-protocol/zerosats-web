@@ -9,7 +9,7 @@ import { requireConfirmedMintTerms } from '../src/wallet/mint-confirmed-terms';
 import {
   MINT_REFERRAL_RETRY_DELAYS_MS, mintReferralOutcome, readConfirmedMintReferral, requireSeenMintReferral,
 } from '../src/wallet/mint-referral-btc';
-import { failedState } from '../src/wallet/node-transactions';
+import { failedState } from '../src/wallet/failed-state';
 
 const endpoint = (url: string) => ({ stakeId: url, apiUrl: url, lastDigestHeight: 10 });
 const agreed = (agreedNodes: number, tradeable = true) => ({

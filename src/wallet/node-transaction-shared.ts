@@ -9,6 +9,7 @@ import { nodeTxBackend } from './node-tx-backend';
 import { mintStartHeight } from '../node/network-params';
 import { createSpendKeyLookup, spendSecretFor } from './note-spend-keys';
 import { requireUnspentNotes } from './unspent-nullifiers';
+import { afterSent, markSent, sentMarkOf } from './sent-transaction-error';
 
 export const CONFIRMATION_TIMEOUT_MS = 3 * 60 * 60_000;
 export const CONFIRMATION_POLL_MS = 15_000;
@@ -157,8 +158,10 @@ export async function *sendAndFollow(
   try {
     txids = await backend.broadcast(rawTransactions);
   } catch (error) {
-    if (!nodeAnsweredWithRefusal(error)) onPossiblyBroadcast?.();
-    throw error;
+    if (nodeAnsweredWithRefusal(error)) throw error;
+    onPossiblyBroadcast?.();
+    // A commit the node already took keeps the mark the backend gave it.
+    throw sentMarkOf(error) ? error : markSent(error, 'maybe');
   }
   onPossiblyBroadcast?.();
   const txid = txids[txids.length - 1];
@@ -166,14 +169,14 @@ export async function *sendAndFollow(
     // Not TRANSACTION_NOT_SENT: the node took the transactions, so they may be on the network.
     throw codedError('BROADCAST_TXID_INVALID', 'node returned an invalid transaction id');
   }
-  await afterBroadcast?.(txid);
+  await afterSent(txid, async () => afterBroadcast?.(txid));
   const stepState = operationStep ? { operationStep } : {};
   yield { status: 'signed', txid, ...stepState };
   yield { status: 'mempool', txid, ...stepState };
-  const height = await backend.awaitConfirmation(txid, {
+  const height = await afterSent(txid, () => backend.awaitConfirmation(txid, {
     timeoutMs: CONFIRMATION_TIMEOUT_MS,
     pollMs: CONFIRMATION_POLL_MS,
-  });
+  }));
   forgetNodeWalletScan();
   await afterConfirmed?.(txid);
   yield { status: 'confirmed', txid, height, ...stepState };

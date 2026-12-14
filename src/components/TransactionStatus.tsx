@@ -27,20 +27,17 @@ export function transactionProgress(status: Exclude<TransactionState['status'], 
   }));
 }
 
-export function transactionFailedProgress(
+// What was done before a flow stopped. The steps after it are left out: a grey "Confirmed" reads as if it had happened.
+export function completedSteps(
   failedStep: Exclude<TransactionState['status'], 'failed' | 'confirmed'>,
   includesProof = true,
 ) {
-  const visibleFailedStep = !includesProof && failedStep === 'proving' ? 'signed' : failedStep;
-  return transactionProgress(visibleFailedStep, includesProof).map(({ step, current, complete }) => ({
-    step,
-    failed: current,
-    complete,
-  }));
+  const reached = !includesProof && failedStep === 'proving' ? 'signed' : failedStep;
+  return transactionProgress(reached, includesProof).filter(({ complete }) => complete).map(({ step }) => step);
 }
 
 // Codes that stop a flow before anything was proved or signed: the step it stopped at did not fail, it waits. Its
-// label says so instead of "<step> failed" (retest 2026-11-22: "Generate proof failed" was shown for notes held by an
+// label says so instead of "not completed" (retest 2026-11-22: "Generate proof failed" was shown for notes held by an
 // unconfirmed transaction, before any proof had started).
 const WAITING_STEP_KEYS: Readonly<Record<string, string>> = {
   NOTES_PENDING_CONFIRMATION: 'transaction.notesHeldStep',
@@ -53,15 +50,24 @@ const OPERATION_STEP_KEYS: Readonly<Record<TransactionOperationStep['kind'], str
   cancel: 'transaction.cancelStep',
 };
 
+// "Signed" is reported only once the node took the transactions, so a flow that stopped before may have stopped at the
+// proof, at the wallet's signature or at the node's refusal. The label claims no more; the reason is below it.
 export function failedStepLabel(
-  step: typeof TRANSACTION_PROGRESS_STEPS[number],
+  step: Exclude<TransactionState['status'], 'failed' | 'confirmed'>,
   reasonCode: string,
   t: Translator,
 ): { label: string; waiting: boolean } {
   const waitingKey = WAITING_STEP_KEYS[reasonCode];
   if (waitingKey !== undefined) return { label: t(waitingKey), waiting: true };
-  const stepName = t(step === 'proving' ? 'transaction.proofStep' : `transaction.${step}`);
-  return { label: t('transaction.stepFailed', { step: stepName }), waiting: false };
+  const stepName = t(step === 'mempool' ? 'transaction.sendStep' : 'transaction.signAndSendStep');
+  return { label: t('transaction.stepNotCompleted', { step: stepName }), waiting: false };
+}
+
+function transactionId(txid: string, t: Translator) {
+  return <span class="transaction-txid" data-txid={txid} key={txid}>
+    <CopyableSensitiveIdentifier value={txid} t={t} href={explorerTxUrl(txid, ACTIVE_NETWORK)}
+      copyFailedKey="transaction.txidCopyFailed" />
+  </span>;
 }
 
 export function TransactionStatus({
@@ -75,22 +81,28 @@ export function TransactionStatus({
   onRetryReveal?: () => void;
 }) {
   if (state.status === 'failed') {
+    const heading = t(state.sent === 'yes' ? 'transaction.sentNotConfirmed'
+      : state.sent ? 'transaction.maybeSent' : 'transaction.failed');
+    // Once sent, the heading says so and the step still open is the confirmation.
+    const stopped = state.sent ? { label: t('transaction.awaitingConfirmation'), waiting: true }
+      : failedStepLabel(failedStep, state.reason.code, t);
     return <div class="transaction-status failed" role="status" aria-live="polite">
-      <ol>{transactionFailedProgress(failedStep, includesProof).map(({ step, failed, complete }) => {
-        const stopped = failed ? failedStepLabel(step, state.reason.code, t) : null;
-        return <li
-          class={stopped ? (stopped.waiting ? 'waiting' : 'failed') : complete ? 'complete' : ''}
-          aria-label={stopped?.label}
-          key={step}
-        >
-          {complete && <span aria-hidden="true">✓ </span>}
-          {stopped ? stopped.label : t(transactionStepMessageKey(step, false))}
-        </li>;
-      })}</ol>
-      <strong>{t('transaction.failed')}</strong>
+      <ol>
+        {completedSteps(failedStep, includesProof).map((step) => <li class="complete" key={step}>
+          <span aria-hidden="true">✓ </span>{t(transactionStepMessageKey(step, false))}
+        </li>)}
+        <li class={stopped.waiting ? 'waiting' : 'failed'}>{stopped.label}</li>
+      </ol>
+      <strong>{heading}</strong>
+      {state.afterMerge && <span>{t('transaction.failedAfterMerge')}</span>}
+      {state.cancelled && <span>{t('transaction.failedAfterCancels', { total: state.cancelled.total,
+        done: state.cancelled.txids.length, next: state.cancelled.txids.length + 1 })}</span>}
+      {state.cancelled?.txids.map((txid) => transactionId(txid, t))}
       <span>{t(state.reason.messageKey, state.reason.values)}</span>
-      <code class="transaction-reason-code">{state.reason.code}</code>
-      {state.reason.detail && <small>{state.reason.detail}</small>}
+      {state.txid && transactionId(state.txid, t)}
+      {/* Once sent, the node's own answer ("not found") reads as if the transaction were missing. */}
+      {!state.sent && <code class="transaction-reason-code">{state.reason.code}</code>}
+      {!state.sent && state.reason.detail && <small>{state.reason.detail}</small>}
       {state.relayRetry && onRetryReveal && <button class="button button-quiet" type="button"
         onClick={onRetryReveal}>{t('transaction.retryReveal')}</button>}
     </div>;
@@ -115,10 +127,7 @@ export function TransactionStatus({
     {state.status === 'mempool' && <p class="term-help">
       <TermExplanation term="mempool" locale={locale} t={t} />
     </p>}
-    {state.status !== 'proving' && <span class="transaction-txid" data-txid={state.txid}>
-      <CopyableSensitiveIdentifier value={state.txid} t={t} href={explorerTxUrl(state.txid, ACTIVE_NETWORK)}
-        copyFailedKey="transaction.txidCopyFailed" />
-    </span>}
+    {state.status !== 'proving' && transactionId(state.txid, t)}
     {state.status === 'confirmed' && <span>{t('transaction.block', {
       height: state.height.toLocaleString(locale),
     })}</span>}

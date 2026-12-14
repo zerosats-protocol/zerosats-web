@@ -61,7 +61,7 @@ export function App() {
     switchPendingTransferToSemi,
     retryReveal,
     localBuyTxid,
-  } = useTransactionFlow(refreshSnapshot);
+  } = useTransactionFlow(refreshSnapshot, snapshot.feeRateSatPerVb);
   const stage: NetworkStage = deriveStage(snapshot);
   useEffect(() => {
     if (!IS_DEMO_BUILD) return;

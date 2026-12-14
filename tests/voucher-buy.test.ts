@@ -26,7 +26,7 @@ describe('voucher purchase summary', () => {
     expect(isValidVoucherBuySummary(summary, 'mint')).toBe(false);
     expect(isValidVoucherBuySummary({ ...summary, outputs: [
       summary.outputs[0],
-      { ...summary.outputs[1], amount: 6n },
+      { ...summary.outputs[1], amount: 6n, unit: 'vouchers' },
     ] }, 'market')).toBe(false);
   });
 

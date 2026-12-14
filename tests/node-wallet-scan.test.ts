@@ -292,6 +292,26 @@ describe('incremental scan cursor', () => {
     expect(actual.buyerPk).not.toBe(wallet.ownerPk);
   });
 
+  // Two MINTs in flight at once (mint-key-reservation.ts) may confirm in the other order.
+  it('finds a MINT that confirms after one with a higher key index, in a later scan and in one scan', async () => {
+    const settlement = await import('zerosats-validator/market-settlement-browser');
+    const mintAt = async (height: number, keyIndex: number) => {
+      const { buyerPk } = await settlement.deriveMintOneTimeKeyFromSeed({ seedHex, keyIndex });
+      return committedBlock({ height, hash: hx(`a${height}`), extra: { mints: [{ txid: `${keyIndex}d`.padStart(64, '0'),
+        buyerPk, shares: 1, allocatedAtomic: '900000000000', entitlementIds: [`${keyIndex + 70}`] }] } });
+    };
+    const blocks = [...await chain(['a0']), await mintAt(1, 1), await mintAt(2, 0)];
+    const indexesOf = (cursor: ReturnType<typeof emptyScanCursor>) => cursor.entitlements
+      .map((entry) => [entry.mintKeyIndex, entry.height]);
+    const first = await advance(emptyScanCursor(), blocks.slice(0, 2), []);
+    expect(first.nextMintKeyIndex).toBe(2);
+    const later = await advance(first, blocks, []);
+    expect(indexesOf(later)).toEqual([[1, 1], [0, 2]]);
+    expect(later.nextMintKeyIndex).toBe(2);
+    expect(indexesOf(await advance(emptyScanCursor(), blocks, []))).toEqual([[1, 1], [0, 2]]);
+    expect(await advance(later, blocks, [])).toBe(later);
+  });
+
   it('keeps earlier unrecognized records counted when later blocks have none', async () => {
     const requested: number[] = [];
     const first = await advance(emptyScanCursor(), await chain(['a0', 'a1']), requested);

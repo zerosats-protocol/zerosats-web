@@ -1,3 +1,4 @@
+import type { AtomicZsat } from '../market/atomic-zsat';
 import type { TransactionOutput } from './types';
 
 export function createMintTransactionOutputs(input: {
@@ -27,13 +28,13 @@ export function createMintTransactionOutputs(input: {
 
 export function createClaimTransactionOutput(
   destinationLabel: string,
-  amountZsat: bigint,
+  amountAtomic: AtomicZsat,
   purpose: string,
 ): TransactionOutput {
   return {
     destination: destinationLabel,
     destinationKind: 'label',
-    amount: amountZsat,
+    amount: amountAtomic,
     unit: 'ZSAT',
     purpose,
   };
@@ -41,21 +42,14 @@ export function createClaimTransactionOutput(
 
 export function createTransferTransactionOutput(
   destinationAddress: string,
-  amountZsat: bigint,
+  amountAtomic: AtomicZsat,
   purpose: string,
 ): TransactionOutput {
   return {
     destination: destinationAddress,
     destinationKind: 'address',
-    amount: amountZsat,
+    amount: amountAtomic,
     unit: 'ZSAT',
     purpose,
   };
-}
-
-// The exact total of a CLAIM batch, which the CLAIM must claim (claim-confirmed-terms.ts); none when a record does
-// not carry its exact amount (the example data).
-export function exactClaimAmount(records: ReadonlyArray<{ amountAtomic?: bigint }>): { claimAmountAtomic?: bigint } {
-  if (records.some((record) => record.amountAtomic === undefined)) return {};
-  return { claimAmountAtomic: records.reduce((total, record) => total + (record.amountAtomic ?? 0n), 0n) };
 }

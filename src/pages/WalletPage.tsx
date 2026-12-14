@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { lazy, Suspense } from 'preact/compat';
 import { getClaimLedger, setDemoAvailableBalance } from '../wallet/claim-ledger';
-import { ZSAT_PER_SHARE } from 'zerosats-validator/consensus/params';
+import { ATOMIC_PER_ZSAT, ZSAT_PER_SHARE } from 'zerosats-validator/consensus/params';
 import { getClaimBlocksRemaining, isClaimAvailable, selectClaimData } from '../wallet/claim-availability';
 import { formatWalletBalance } from './wallet-balance-display';
 import { WalletBalanceDisplay } from './WalletBalanceDisplay';
@@ -48,7 +48,7 @@ export function WalletPage({ api, dataVersion, locale, t, stage, snapshot, onNav
   const balanceZsat = nodeBalance?.availableZsat
     ?? (regtest?.connected ? BigInt(regtest.available) : ledger.available);
   const pendingZsat = nodeBalance?.pendingZsat
-    ?? selectClaimData(regtest, ledger.records, ledger.pending).pendingAmount;
+    ?? selectClaimData(regtest, ledger.records).pendingAtomic / ATOMIC_PER_ZSAT;
   const displayBalance = formatWalletBalance(balanceZsat, nodeBalance?.availableAtomic, locale);
   const remainingBlocks = getClaimBlocksRemaining(snapshot, regtest);
   useEffect(() => {

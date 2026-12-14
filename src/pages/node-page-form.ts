@@ -4,6 +4,7 @@ import { getNodeWallet } from '../wallet/node-wallet';
 import { defaultStakePayoutAddress } from '../wallet/stake-address';
 import { getWalletSession, subscribeToCurrentWalletValue } from '../wallet/wallet-connection-state';
 import type { TransactionOutput } from '../api/types';
+import { atomicZsat } from '../market/atomic-zsat';
 
 function connectedPayoutAddress(): string {
   return defaultStakePayoutAddress(getWalletSession()?.bitcoinAddress ?? getNodeWallet()?.account.address);
@@ -40,6 +41,6 @@ export function showUnstakeCard(ownStake: OwnStake | null): ownStake is OwnStake
 export function unstakeReturnOutputs(stake: OwnStake, t: PageProps['t']): TransactionOutput[] {
   if (stake.stakeAtomic === null) return [];
   const label = t('node.unstakeReturned');
-  return [{ destination: label, destinationKind: 'label', amount: BigInt(stake.stakeAtomic), unit: 'ZSAT',
-    purpose: label }];
+  return [{ destination: label, destinationKind: 'label', amount: atomicZsat(BigInt(stake.stakeAtomic)),
+    unit: 'ZSAT', purpose: label }];
 }

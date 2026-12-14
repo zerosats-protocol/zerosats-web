@@ -63,7 +63,7 @@ vi.mock('../src/wallet/wallet-browser-loader', () => ({
     buildMint: mocks.buildMint, prepareClaim: mocks.prepareClaim, buildClaim: mocks.buildClaim,
     buildVoucherBuy: mocks.buildVoucherBuy,
     releaseUnsignedMintKeyIndex: mocks.release, markMintKeyIndexSigning: mocks.mark,
-    createRandomBuyerKeyIndex: () => '7',
+    createRandomBuyerKeyIndex: () => '7', MINT_KEY_SCAN_GAP_LIMIT: 20,
   }),
 }));
 vi.mock('../src/wallet/settlement-browser-loader', () => ({
@@ -76,7 +76,8 @@ vi.mock('../src/wallet/claim-owner-selection', () => ({
 }));
 vi.mock('../src/wallet/claim-owner-proofs', () => ({ proveClaimOwners: async () => [] }));
 vi.mock('../src/wallet/voucher-spend-keys', () => ({ usedVoucherKeyIndexesFromScan: async () => [] }));
-vi.mock('../src/wallet/view-key-indexes', () => ({
+vi.mock('../src/wallet/view-key-indexes', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../src/wallet/view-key-indexes')>(),
   getUsedViewKeyIndexes: async () => [], recordUsedVoucherKeyIndex: async () => undefined,
   recordUsedViewKeyIndex: async () => undefined,
 }));
@@ -170,6 +171,15 @@ describe('a MINT is signed only for the payment the buyer confirmed', () => {
     expect(mocks.release).not.toHaveBeenCalled();
   });
 
+  // E4: the validator refuses the index of a signing request for as long as the page lives, so the next MINT moves on.
+  it('builds the next MINT on another key index after a signing request', async () => {
+    mocks.buildMint.mockResolvedValue(mintDraft(50_000));
+    await firstState(mintSummary);
+    await firstState(mintSummary);
+    const [first, second] = mocks.buildMint.mock.calls.map(([input]) => input.mintKeyIndex);
+    expect(second).toBe(first + 1);
+  });
+
   // Scan v2, item 6 (M19): the MINT key index must not rest on one node's scan.
   it('waits for another node to confirm the scan when two or more nodes are configured', async () => {
     mocks.buildMint.mockResolvedValue(mintDraft(50_000));
@@ -222,11 +232,11 @@ describe('a CLAIM is signed only for the amount the confirmation showed', () => 
 });
 
 describe('the exact amount a CLAIM confirmation carries', () => {
-  it('is the records\' atomic total, and none for records without one', async () => {
-    const { exactClaimAmount } = await import('../src/api/transaction-output-builders');
-    expect(exactClaimAmount([{ amountAtomic: 150_000_000n }, { amountAtomic: 1n }]))
-      .toEqual({ claimAmountAtomic: 150_000_001n });
-    expect(exactClaimAmount([{ amountAtomic: 1n }, {}])).toEqual({});
+  it('is the records\' atomic total', async () => {
+    const { atomicZsat, sumAtomicZsat } = await import('../src/market/atomic-zsat');
+    expect(sumAtomicZsat([{ amountAtomic: atomicZsat(150_000_000n) }, { amountAtomic: atomicZsat(1n) }]))
+      .toBe(150_000_001n);
+    expect(sumAtomicZsat([])).toBe(0n);
   });
 });
 

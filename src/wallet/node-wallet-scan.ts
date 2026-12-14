@@ -27,6 +27,7 @@ import { validateUnrecognizedCommitmentCount } from './unrecognized-commitment-w
 import { pendingVoucherCountOf } from './pending-voucher-count';
 import { recoverBuyerSpendKeys } from './recover-buyer-spend-keys';
 import { attachBuySpendKeyIndexes } from './buy-note-spend-index';
+import { withLateMints } from './late-mint-entitlements';
 import { deduplicateSpendKeys, deriveMintSpendKeys } from './mint-spend-keys';
 import { deriveVoucherSpendKeys } from './voucher-spend-keys';
 import { refundSpendKeys } from './refund-identities';
@@ -165,10 +166,9 @@ export async function advanceScanCursor(options: {
     ...(note.spent === true ? { spentHeight: heights.nullifiers.get(String(note.nullifier)) } : {}),
   })));
   const notes = carrySpendKeyIndexes([...earlierNotes, ...foundNotes]);
-  const foundEntitlements = result.pendingEntitlements.map((entry) => ({
-    ...entry,
-    height: heights.mints.get(String(entry.txid)) ?? lastHeight,
-  }));
+  const foundEntitlements = (await withLateMints(result.pendingEntitlements, newBlocks, mintSpendKeys,
+    cursor.nextMintKeyIndex, (keyIndex) => scanNotesForViewKeys({ ...scanInput, nextMintKeyIndex: keyIndex,
+      viewKeys: [] }))).map((entry) => ({ ...entry, height: heights.mints.get(String(entry.txid)) ?? lastHeight }));
   const knownClaims = new Set(cursor.claims.map((claim) => claim.id));
   const newClaims = (result.claimedEntitlementIds ?? [])
     .filter((id) => !knownClaims.has(String(id)))

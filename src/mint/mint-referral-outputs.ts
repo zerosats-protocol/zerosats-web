@@ -16,7 +16,7 @@ export function payoutAddress(scriptHex: string | null): string {
 export function shownTransactionOutputs(summary: TransactionSummary, referrerPurpose: string): TransactionOutput[] {
   const referral = summary.kind === 'mint' ? summary.mintReferral : undefined;
   const [treasury, ...rest] = summary.outputs;
-  if (!referral?.paid || treasury === undefined) return summary.outputs;
+  if (!referral?.paid || treasury === undefined || treasury.unit === 'ZSAT') return summary.outputs;
   const referralSats = BigInt(referral.referralSats);
   const address = payoutAddress(referral.payoutScriptHex);
   return [

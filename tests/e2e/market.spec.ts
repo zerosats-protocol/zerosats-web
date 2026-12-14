@@ -8,7 +8,9 @@ import {
   expectAvailableZsat,
   getAvailableZsat,
   getClickCount,
+  loadedExampleLots,
   openMarket,
+  readExampleLots,
   setupMarketPage,
 } from './helpers/market-spec-helpers';
 
@@ -84,34 +86,28 @@ test('390px ladder actions scroll to and focus their selected market panel in zh
 
 test('demo example listing can be bought and credits its exact amount', async ({ page }) => {
   const currentPrice = await openMarket(page, true);
-  const exampleLots = await page.evaluate(() => (window as unknown as {
-    __zsatMockControls: {
-      getExampleLots: () => Array<{ id: string; priceSatsPerZsat: number; amountAtomic: string }>;
-    };
-  }).__zsatMockControls.getExampleLots());
+  const exampleLots = await loadedExampleLots(page);
   const exampleLot = exampleLots.find((lot) => lot.priceSatsPerZsat >= currentPrice);
   expect(exampleLot).toBeDefined();
   if (!exampleLot) throw new Error('No visible example lot is at or above the current price.');
-  const exampleLotCountBeforeBuy = exampleLots.length;
   const balanceBeforeBuy = BigInt(await getAvailableZsat(page));
   const priceRow = page.locator('.market-ladder tbody tr').filter({
     has: page.locator('.market-ladder-price', { hasText: exactPrice(exampleLot.priceSatsPerZsat) }),
   }).first();
 
   await priceRow.locator('.market-ladder-actions button').nth(1).click();
-  await expect(page.getByRole('checkbox').first()).toBeChecked();
-  const selectedLotCount = await page.locator('.market-lot-list input[type="checkbox"]:checked').count();
-  expect(selectedLotCount).toBeGreaterThan(0);
-  const expectedCreditZsat = BigInt(exampleLot.amountAtomic)
-    * BigInt(selectedLotCount) / ATOMIC_PER_ZSAT;
+  // Lots at one price are picked at random (order-selection.ts), so the first one in the list need not be picked.
+  const selectedLots = page.locator('.market-lot-list input[type="checkbox"]:checked');
+  await expect(selectedLots).not.toHaveCount(0);
+  const selectedLotCount = await selectedLots.count();
   await page.getByRole('button', { name: 'Buy selected lots' }).click();
   await page.getByRole('button', { name: 'Confirm signature' }).click();
   await expect(page.getByText('Purchase confirmed in the example market.'))
     .toBeVisible({ timeout: 15_000 });
-  await expectAvailableZsat(page, balanceBeforeBuy + expectedCreditZsat);
-  const remainingExampleLots = await page.evaluate(() => (window as unknown as {
-    __zsatMockControls: { getExampleLots: () => Array<{ id: string }> };
-  }).__zsatMockControls.getExampleLots());
-  expect(remainingExampleLots).toHaveLength(exampleLotCountBeforeBuy - selectedLotCount);
-  expect(remainingExampleLots.some((lot) => lot.id === exampleLot.id)).toBe(false);
+  const remainingIds = new Set((await readExampleLots(page)).map((lot) => lot.id));
+  const boughtLots = exampleLots.filter((lot) => !remainingIds.has(lot.id));
+  expect(boughtLots).toHaveLength(selectedLotCount);
+  for (const lot of boughtLots) expect(lot.priceSatsPerZsat).toBe(exampleLot.priceSatsPerZsat);
+  const boughtAtomic = boughtLots.reduce((sum, lot) => sum + BigInt(lot.amountAtomic), 0n);
+  await expectAvailableZsat(page, balanceBeforeBuy + boughtAtomic / ATOMIC_PER_ZSAT);
 });

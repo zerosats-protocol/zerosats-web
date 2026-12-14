@@ -5,7 +5,7 @@ import {
 } from 'zerosats-validator/wallet-browser';
 import { mintStartHeight } from '../src/node/network-params';
 import { checkUnsignedMint } from '../src/wallet/mint-key-index';
-import { failedState } from '../src/wallet/node-transactions';
+import { failedState } from '../src/wallet/failed-state';
 
 // E2E regtest-nodes-btc (12-08) and the live 9ceebb6: a MINT that stopped before signing (the btc referral notice,
 // MINT_TERMS_CHANGED) could not be built again on the same key index until a page reload ("mintKeyIndex 0 was already

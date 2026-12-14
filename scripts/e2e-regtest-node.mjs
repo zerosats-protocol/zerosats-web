@@ -195,6 +195,15 @@ async function helperResult(request, url) {
     await waitForNodeTip(tipHeight, LONG_MINE_SYNC_TIMEOUT_MS);
     return { hashes, tipHeight };
   }
+  // POST /mine-transactions {txids} mines one block holding exactly these mempool transactions, in this order.
+  if (request.method === 'POST' && url.pathname === '/mine-transactions') {
+    return mineExactly(body.txids);
+  }
+  // POST /reorg {depth} replaces the last `depth` blocks with depth + 1 empty ones; their transactions go back to the
+  // mempool and stay there until a later block takes them.
+  if (request.method === 'POST' && url.pathname === '/reorg') {
+    return reorg(Number(body.depth));
+  }
   // POST /restart-node {upgrade?: {lane, version}}: with `upgrade`, the node signals that rule upgrade from now on.
   if (request.method === 'POST' && url.pathname === '/restart-node') {
     const restarted = await runtime.restartNode(upgradeSignalRequest(body.upgrade));
@@ -236,6 +245,38 @@ async function mineBlocks(blockCount) {
     remainingBlocks -= batchBlocks;
   }
   return hashes;
+}
+
+async function mineExactly(txids) {
+  if (!Array.isArray(txids) || txids.some((txid) => typeof txid !== 'string' || !/^[0-9a-f]{64}$/.test(txid))) {
+    throw new RangeError('txids must list transaction ids');
+  }
+  const { hash } = await runtime.rpc('generateblock', await minerAddress(), txids);
+  const tipHeight = await runtime.rpc('getblockcount');
+  await waitForNodeBlock(tipHeight, hash);
+  return { hash, tipHeight };
+}
+
+async function reorg(depth) {
+  const height = await runtime.rpc('getblockcount');
+  if (!Number.isSafeInteger(depth) || depth < 1 || depth >= height) throw new RangeError('depth is out of range');
+  await runtime.rpc('invalidateblock', await runtime.rpc('getblockhash', height - depth + 1));
+  for (let block = 0; block < depth; block += 1) await runtime.rpc('generateblock', await minerAddress(), []);
+  return mineExactly([]);
+}
+
+// The node is on the new branch once it serves the block with this hash.
+async function waitForNodeBlock(height, hash) {
+  await waitForNodeTip(height);
+  const deadline = Date.now() + NODE_SYNC_TIMEOUT_MS;
+  while (Date.now() <= deadline) {
+    const scan = await (await fetch(`http://127.0.0.1:${port}/notes/scan?fromHeight=${height}`, {
+      signal: AbortSignal.timeout(5_000),
+    })).json();
+    if (scan.blocks?.some((block) => block.height === height && block.hash === hash)) return;
+    await new Promise((resolveWait) => setTimeout(resolveWait, 500));
+  }
+  throw new Error(`node-api port ${port} did not reach block ${hash}`);
 }
 
 async function handleHelperRequest(request, response) {

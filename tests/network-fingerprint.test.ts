@@ -16,6 +16,7 @@ const identityHash = 'ab'.repeat(32);
 const cacheKeys = (network: string) => [
   `zsat:view-key-indexes:${network}:${identityHash}`,
   `zsat:voucher-key-indexes:${network}:${identityHash}`,
+  `zsat:mint-key-indexes:${network}:${identityHash}`,
   `zsat:pending-listings:${network}:${identityHash}`,
   `zsat:anchor-presigns:${network}:${identityHash}`,
   `zerosats.pendingReferralCode.${network}`,

@@ -8,6 +8,7 @@ import type { ZsatNetwork } from 'zerosats-validator/consensus/params';
 const NETWORK_CACHE_PREFIXES = [
   'zsat:view-key-indexes',
   'zsat:voucher-key-indexes',
+  'zsat:mint-key-indexes',
   'zsat:pending-listings',
   'zsat:anchor-presigns',
   'zsat:scan-cursor',

@@ -54,7 +54,7 @@ describe('nodes-mode transaction intents', () => {
     expect(summary.networkFeePayer).toBe('node');
     expect(summary.transferPrivacyMode).toBe('full');
     expect(summary.transferVoucherDebit).toBe(2n);
-    expect(summary.outputs[0].amount).toBe(23n);
+    expect(summary.outputs[0].amount).toBe(23n * ATOMIC_PER_ZSAT);
     expect(summary.outputs[0].unit).toBe('ZSAT');
   });
 

@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   submit: vi.fn(),
   recordViewKeyIndex: vi.fn(),
   unspentProof: [] as unknown[],
+  awaitConfirmation: vi.fn(),
 }));
 
 vi.mock('../src/api/relay-cancel-quote', () => ({
@@ -61,7 +62,7 @@ vi.mock('../src/wallet/view-key-indexes', () => ({
 vi.mock('../src/wallet/node-tx-backend', async () => (await import('./helpers/node-write-backend')).withWriteBackend({
   nodeTxBackend: async () => ({
     statusView: async () => ({ proofKeys: { transfer: {} } }),
-    awaitConfirmation: async () => 101,
+    awaitConfirmation: () => mocks.awaitConfirmation(),
   }),
 }));
 vi.mock('../src/wallet/wallet-browser-loader', () => ({
@@ -106,7 +107,8 @@ vi.mock('../src/wallet/node-transfer', () => ({
 
 const { nodeRelayedTransfer } = await import('../src/wallet/node-transfer-relay');
 const { nodeVoucherTransfer } = await import('../src/wallet/node-voucher-transfer');
-const { isNotePendingSpend, releasePendingNoteSpends } = await import('../src/wallet/pending-note-spends');
+const { failedState } = await import('../src/wallet/failed-state');
+const { isNotePendingSpend, markNotesPendingSpend } = await import('../src/wallet/pending-note-spends');
 
 function relayQuote(expiresAt = Date.now() + 60_000): TransferRelayQuote {
   return {
@@ -166,12 +168,13 @@ beforeEach(() => {
   mocks.buildDraft.mockResolvedValue({ quoteId: QUOTE_ID });
   mocks.submit.mockResolvedValue({ commitTxid: 'aa'.repeat(32), revealTxid: 'bb'.repeat(32) });
   mocks.recordViewKeyIndex.mockResolvedValue(undefined);
+  mocks.awaitConfirmation.mockResolvedValue(101);
 });
 
 afterEach(() => {
   vi.clearAllMocks();
   mocks.unspentProof.length = 0;
-  releasePendingNoteSpends([SPENT_COMMITMENT]);
+  markNotesPendingSpend([SPENT_COMMITMENT], -60_000); // already lapsed
 });
 
 // Whether the transfer's input note is held back from the next transaction (the mocked wait is 1 ms: ask at time 0).
@@ -288,13 +291,31 @@ describe.each([
     expect(mocks.unspentProof).toEqual([{ onNode: NODE_URL }]);
   });
 
+  it('says sent, not "not sent", when no confirmation is seen after the node took the transfer', async () => {
+    mocks.awaitConfirmation.mockRejectedValue(Object.assign(new Error('node is offline'), { code: 'OFFLINE' }));
+    const { states, error } = await run(relayQuote());
+    expect(states).toEqual(['proving', 'signed', 'mempool']);
+    expect(failedState(error)).toMatchObject({ sent: 'yes', txid: 'bb'.repeat(32),
+      reason: { messageKey: 'errors.sentNotConfirmed' } });
+    expect(inputHeldAsPending()).toBe(true);
+  });
+
+  it('says maybe sent when the node gave no clear answer to the submission', async () => {
+    mocks.submit.mockRejectedValue(new TypeError('Failed to fetch'));
+    const { error } = await run(relayQuote());
+    expect(failedState(error)).toMatchObject({ relayRetry: { quoteId: QUOTE_ID } });
+    mocks.submit.mockRejectedValue(Object.assign(new Error('no JSON'), { code: 'RELAY_BAD_RESPONSE' }));
+    expect(failedState((await run(relayQuote())).error)).toMatchObject({ sent: 'maybe',
+      reason: { messageKey: 'errors.maybeSent' }, relayRetry: { quoteId: QUOTE_ID } });
+  });
+
   it('submits once and cancels nothing on success', async () => {
     const { states, error } = await run(relayQuote());
     expect(error).toBeUndefined();
     expect(states).toEqual(['proving', 'signed', 'mempool', 'confirmed']);
     expect(mocks.submit).toHaveBeenCalledTimes(1);
     expect(mocks.cancel).not.toHaveBeenCalled();
-    // Confirmed: the scan now decides whether the note is spent.
-    expect(inputHeldAsPending()).toBe(false);
+    // Still held once confirmed: a reorg can drop the block and show the note as unspent again.
+    expect(inputHeldAsPending()).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { atomicZsat } from '../src/market/atomic-zsat';
 import {
   createClaimTransactionOutput,
   createMintTransactionOutputs,
@@ -28,12 +29,12 @@ describe('transaction summary destination kinds', () => {
   });
 
   it('marks the claim destination as a label', () => {
-    expect(createClaimTransactionOutput('Your wallet', 1_000n, 'Claimed ZSAT'))
+    expect(createClaimTransactionOutput('Your wallet', atomicZsat(1_000n), 'Claimed ZSAT'))
       .toMatchObject({ destination: 'Your wallet', destinationKind: 'label', amount: 1_000n });
   });
 
   it('marks a transfer recipient as an address', () => {
-    expect(createTransferTransactionOutput('rzsat1qqqrecipientxmvw39', 250n, 'Transfer'))
+    expect(createTransferTransactionOutput('rzsat1qqqrecipientxmvw39', atomicZsat(250n), 'Transfer'))
       .toMatchObject({
         destination: 'rzsat1qqqrecipientxmvw39',
         destinationKind: 'address',

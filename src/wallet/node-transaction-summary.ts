@@ -1,7 +1,7 @@
-import { ATOMIC_PER_ZSAT } from 'zerosats-validator/consensus/params';
 import type { TransactionSummary } from '../api/types';
 import type { TransferRelayQuote } from './node-transfer-relay';
 import { createTransferTransactionOutput } from '../api/transaction-output-builders';
+import { wholeZsatToAtomic } from '../market/atomic-zsat';
 
 export function createNodeTransferSummary(input: {
   recipient: string;
@@ -13,16 +13,17 @@ export function createNodeTransferSummary(input: {
   relay?: TransferRelayQuote;
   availableVouchers?: bigint;
 }): TransactionSummary {
+  const amountAtomic = wholeZsatToAtomic(input.amountZsat);
   return {
     kind: 'transfer',
-    outputs: [createTransferTransactionOutput(input.recipient, input.amountZsat, input.purpose)],
+    outputs: [createTransferTransactionOutput(input.recipient, amountAtomic, input.purpose)],
     networkFeeSats: input.networkFeeSats,
     burnSats: 0n,
     networkFeePayer: input.privacyMode === 'full' ? 'node' : 'wallet',
     voucherDebitCount: input.privacyMode === 'full'
       ? input.relay ? BigInt(input.relay.quote.requiredVouchers) : input.voucherDebit : 0n,
     transferRecipient: input.recipient,
-    transferAmountAtomic: input.amountZsat * ATOMIC_PER_ZSAT,
+    transferAmountAtomic: amountAtomic,
     transferPrivacyMode: input.privacyMode,
     transferVoucherDebit: input.privacyMode === 'full'
       ? input.relay ? BigInt(input.relay.quote.requiredVouchers) : input.voucherDebit : 0n,

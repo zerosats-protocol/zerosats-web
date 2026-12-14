@@ -86,8 +86,8 @@ async function *nodeList(summary: TransactionSummary): AsyncGenerator<Transactio
   }
   const { backend, rules } = await nodeWriteBackend('LIST');
   const [statusView, fee, utxos, { cursor, notes: spendable }, walletBrowser, agreeing] = await Promise.all([
-    backend.statusView(), backend.feeRate(), backend.fundingUtxos(), readSpendableWalletNotes(derived),
-    loadWalletBrowser(), getAgreeingNodesForWallet(),
+    backend.statusView(), backend.feeRate(summary.confirmedFeeRateSatPerVb), backend.fundingUtxos(),
+    readSpendableWalletNotes(derived), loadWalletBrowser(), getAgreeingNodesForWallet(),
   ]);
   requireMarketStatusOpen(statusView);
   const { carrier, funding } = splitCarrierFunding(utxos, statusView, fee.feeRateSatPerVb, cursor.listings);
@@ -177,8 +177,8 @@ async function *nodeBuy(summary: TransactionSummary): AsyncGenerator<Transaction
   if (!derived) throw codedError('WALLET_NOT_CONNECTED', 'connect a wallet first');
   const { backend, agreeingNodes } = await nodeWriteBackend('BUY');
   const [statusView, fee, utxos, cursor, agreeing] = await Promise.all([
-    backend.statusView(), backend.feeRate(), backend.fundingUtxos(), readNodeWalletCursor(),
-    getAgreeingNodesForWallet(),
+    backend.statusView(), backend.feeRate(summary.confirmedFeeRateSatPerVb), backend.fundingUtxos(),
+    readNodeWalletCursor(), getAgreeingNodesForWallet(),
   ]);
   requireMarketStatusOpen(statusView);
   requireSecondAgreeingNode(agreeingNodes);
@@ -266,7 +266,7 @@ async function *nodeCancel(summary: TransactionSummary): AsyncGenerator<Transact
   if (!derived) throw codedError('WALLET_NOT_CONNECTED', 'connect a wallet first');
   const { backend } = await nodeWriteBackend('CANCEL');
   const [statusView, fee, walletBrowser, marketLots] = await Promise.all([
-    backend.statusView(), backend.feeRate(), loadWalletBrowser(), getNodeMarketLots(),
+    backend.statusView(), backend.feeRate(summary.confirmedFeeRateSatPerVb), loadWalletBrowser(), getNodeMarketLots(),
   ]);
   requireMarketStatusOpen(statusView);
   const marketListings = (statusView.market as RecordValue).listings;

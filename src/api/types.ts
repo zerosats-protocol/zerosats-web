@@ -1,3 +1,4 @@
+import type { AtomicZsat } from '../market/atomic-zsat';
 import type { NetworkStage, NodeSnapshot } from '../node/snapshot-types';
 import type { NodeDigestStatusView } from './node-client';
 import type { NodeDirectory } from './node-directory';
@@ -8,19 +9,32 @@ export type TransactionKind = 'mint' | 'claim' | 'transfer' | 'voucher-transfer'
   | 'list' | 'buy' | 'cancel' | 'stake' | 'unstake' | 'referrer-registration';
 export type ReferrerPayoutStatus = 'registered' | 'unregistered' | 'unknown';
 
-export interface TransactionOutput {
+interface TransactionOutputBase {
   destination: string;
   destinationKind: 'address' | 'script' | 'label';
   displayDestination?: string;
-  amount: bigint;
-  unit?: 'sats' | 'ZSAT' | 'vouchers';
   purpose: string;
 }
+
+export interface PlainTransactionOutput extends TransactionOutputBase {
+  amount: bigint;
+  unit?: 'sats' | 'vouchers';
+}
+
+// Every ZSAT output holds the atomic amount, the unit the confirmation formats.
+export interface ZsatTransactionOutput extends TransactionOutputBase {
+  amount: AtomicZsat;
+  unit: 'ZSAT';
+}
+
+export type TransactionOutput = PlainTransactionOutput | ZsatTransactionOutput;
 
 export interface TransactionSummary {
   kind: TransactionKind;
   outputs: TransactionOutput[];
   networkFeeSats: bigint | null;
+  // The rate networkFeeSats was worked out from; signing at a much higher one is refused (fee-rate-agreement.ts).
+  confirmedFeeRateSatPerVb?: number;
   burnSats: bigint;
   burnAtomic?: bigint;
   // MINT: the shares requested (nodes mode builds the transaction from it).
@@ -87,7 +101,13 @@ export type TransactionState =
   | { status: 'confirmed'; txid: string; height: number; operationStep?: TransactionOperationStep }
   | { status: 'failed';
       reason: { code: string; messageKey: string; detail?: string; values?: Record<string, string | number> };
-      relayRetry?: { nodeUrl: string; quoteId: string }; mintReferral?: MintReferralOutcome };
+      relayRetry?: { nodeUrl: string; quoteId: string }; mintReferral?: MintReferralOutcome;
+      // An earlier step of this operation merged notes and is confirmed: the reason is about the step after it.
+      afterMerge?: boolean;
+      // A CANCEL of several listings: the ones already confirmed, of total. The reason is about the next one.
+      cancelled?: { txids: string[]; total: number };
+      // The failed step's own transaction (sent-transaction-error.ts): sent, partly or maybe. Absent: not sent.
+      sent?: 'yes' | 'partly' | 'maybe'; txid?: string };
 
 // A "btc-10pct" MINT's referral: whether it pays one (referralSats to the referrer's payout script), or why not.
 // entered: the referrer paid is the one the referral code entered names (not one the payer address is bound to).
@@ -124,9 +144,7 @@ export interface ApiBalance {
 
 export interface ApiClaimRecord {
   id: string;
-  amountZsat: bigint;
-  // Nodes mode: the exact amount, of which amountZsat is the whole ZSAT.
-  amountAtomic?: bigint;
+  amountAtomic: AtomicZsat;
   // Nodes mode: the key that must prove ownership in the CLAIM (a MINT's buyer key, or the wallet for a reward).
   ownerId?: string;
 }

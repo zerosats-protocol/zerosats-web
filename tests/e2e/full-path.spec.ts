@@ -190,8 +190,9 @@ test('mock wallet completes mint, claim, transfer, partial buy, and cancellation
   });
   await page.getByRole('tab', { name: 'My trades', exact: true }).click();
   await expect(page.getByRole('checkbox')).toHaveCount(2);
-  await expect(page.getByRole('checkbox', { name: `${sellerListingBeforeBuy.id}:0` })).toBeDisabled();
-  await page.getByRole('checkbox', { name: `${sellerListingBeforeBuy.id}:1` }).check();
+  // Both lots have the same price and age, so the buyer got either one at random: one is sold, the other is open.
+  await expect(page.getByRole('checkbox', { disabled: true })).toHaveCount(1);
+  await page.getByRole('checkbox', { disabled: false }).check();
   const heightBeforeCancel = await getSnapshotHeight(page);
   await page.getByRole('button', { name: 'Cancel 1 lot', exact: true }).click();
   await confirmTransactionSummary(page, 'Cancel');

@@ -15,6 +15,8 @@ import { LineTailText } from '../components/LineTailText';
 import type { PageProps, Translator } from './page-types';
 import { NetworkFee } from '../components/NetworkFee';
 import { estimateNetworkFee } from '../fees/network-fee';
+import { sumAtomicZsat } from '../market/atomic-zsat';
+import { formatAtomicZsat } from '../market/format-atomic-zsat';
 import { formatSats } from '../market/format-sats';
 import { isClaimAvailable, selectClaimData } from '../wallet/claim-availability';
 import { formatSensitiveIdentifier } from '../format/sensitive-identifier';
@@ -22,7 +24,7 @@ import { copyText } from '../format/copy-text';
 import { IS_DEMO_BUILD } from '../build-mode';
 import { isNodeDataSource } from '../api/node-data-source';
 import { recordsReadFailureKey } from '../wallet/nodes-disagreement';
-import { createClaimTransactionOutput, exactClaimAmount } from '../api/transaction-output-builders';
+import { createClaimTransactionOutput } from '../api/transaction-output-builders';
 import { LogoMark } from '../components/LogoMark';
 import { Skeleton } from '../components/Skeleton';
 import { TermExplanation } from '../components/TermExplanation';
@@ -58,17 +60,16 @@ export function ClaimPage({ api, dataVersion, locale, t, stage, onNavigate, snap
     ? null
     : Math.max(0, snapshot.mintCloseHeight - snapshot.height);
   const claimOpen = isClaimAvailable(stage, regtest);
-  const claimData = selectClaimData(regtest, records,
-    records.reduce((total, record) => total + record.amountZsat, 0n));
+  const claimData = selectClaimData(regtest, records);
   const visibleRecords = claimData.records;
-  const pendingAmount = claimData.pendingAmount;
+  const pendingAtomic = claimData.pendingAtomic;
   const claimBatches = selectClaimBatches(
     visibleRecords,
     regtestActive ? visibleRecords.map((record) => record.id) : selectedIds,
   );
   const batchRecords = claimBatches[0] ?? [];
   const batchRecordIds = batchRecords.map((record) => record.id);
-  const batchAmount = batchRecords.reduce((total, record) => total + record.amountZsat, 0n);
+  const batchAtomic = sumAtomicZsat(batchRecords);
   const recordCount = batchRecords.length;
   const networkFeeSats = recordCount > 0
     ? estimateNetworkFee('CLAIM', { recordCount }, snapshot.feeRateSatPerVb)
@@ -137,13 +138,13 @@ export function ClaimPage({ api, dataVersion, locale, t, stage, onNavigate, snap
         kind: 'claim',
         outputs: [createClaimTransactionOutput(
           t('transaction.destinationWallet'),
-          batchAmount,
+          batchAtomic,
           t('transaction.purposeClaim'),
         )],
         networkFeeSats,
         burnSats: 0n,
         claimRecordIds: batchRecordIds,
-        ...exactClaimAmount(batchRecords),
+        claimAmountAtomic: batchAtomic,
       }, () => {
         // Nodes mode: the next scan of the chain shows the claimed note.
         if (isNodeDataSource) return;
@@ -204,12 +205,12 @@ export function ClaimPage({ api, dataVersion, locale, t, stage, onNavigate, snap
                 aria-label={t('claim.recordLabel', { id: record.id })}
               >{formatSensitiveIdentifier(record.id)}</span>
             </label>
-            <strong>{formatSats(record.amountZsat, locale)} ZSAT</strong>
+            <strong>{formatAtomicZsat(record.amountAtomic.toString(), undefined, locale)} ZSAT</strong>
           </li>)}
         </ul>
         : <p>{t('claim.noRecords')}</p>}
       <strong class="claim-amount">
-        {formatSats(pendingAmount, locale)}{' '}<small>ZSAT</small>
+        {formatAtomicZsat(pendingAtomic.toString(), undefined, locale)}{' '}<small>ZSAT</small>
       </strong>
       {!claimOpen && <p class="claim-locked-note">
         {remainingBlocks !== null && t('claim.blocksRemaining', { blocks: remainingBlocks.toLocaleString(locale) })}
@@ -225,11 +226,11 @@ export function ClaimPage({ api, dataVersion, locale, t, stage, onNavigate, snap
         <span>{t('fees.networkFee')}</span>
         <NetworkFee snapshot={snapshot} t={t} locale={locale} type="CLAIM" params={{ recordCount }} />
       </div>}
-      {import.meta.env.DEV && pendingAmount > 0n && claimOpen && regtestActive && <RegtestClaimFlow
+      {import.meta.env.DEV && pendingAtomic > 0n && claimOpen && regtestActive && <RegtestClaimFlow
         locale={locale} t={t} onStatus={setRegtest} onConfirmed={setRegtestClaimNotice}
       />}
       {import.meta.env.DEV && regtestClaimNotice && <p class="inline-result" role="status">{regtestClaimNotice}</p>}
-      {pendingAmount > 0n && claimOpen && !regtestActive && <button
+      {pendingAtomic > 0n && claimOpen && !regtestActive && <button
         class="button button-primary button-wide"
         onClick={startClaim}
         disabled={recordCount === 0 || networkFeeSats === null

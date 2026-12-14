@@ -245,7 +245,7 @@ describe('nodes referrer registration', () => {
   });
 
   it('builds a zero-record CLAIM for the selected owner with the confirmed payout sequence', async () => {
-    const states = await collect(nodeReferrerRegistration(payoutAddress, ownerPk));
+    const states = await collect(nodeReferrerRegistration(payoutAddress, ownerPk, undefined));
     expect(states).toEqual([{ status: 'confirmed', txid: 'bb'.repeat(32), height: 201 }]);
     expect(mocks.buildReferrerRegistration).toHaveBeenCalledWith(expect.objectContaining({
       registrationOwnerId: ownerPk,
@@ -265,7 +265,7 @@ describe('nodes referrer registration', () => {
     const own = { ...selection(null, 200), keyIndex: '6325168098907922289', keySource: 'buy' as const };
     own.identities = [{ code: own.code, ownerPk, keyIndex: own.keyIndex, keySource: 'buy', payoutScriptHex: null }];
     mocks.loadOwnReferralCode.mockResolvedValue(own);
-    expect(await collect(nodeReferrerRegistration(payoutAddress, ownerPk)))
+    expect(await collect(nodeReferrerRegistration(payoutAddress, ownerPk, undefined)))
       .toEqual([{ status: 'confirmed', txid: 'bb'.repeat(32), height: 201 }]);
     expect(mocks.proveClaimOwners).toHaveBeenCalledWith(
       [{ ownerId: ownerPk, spendSecret: 'fixture-buy-spend-secret' }], 'fixture-hash', undefined);
@@ -279,7 +279,7 @@ describe('nodes referrer registration', () => {
         { eligible: true, payoutScriptHex }]]) };
       yield { status: 'confirmed', txid: 'bb'.repeat(32), height: 201 };
     });
-    const transaction = nodeReferrerRegistration(payoutAddress, ownerPk);
+    const transaction = nodeReferrerRegistration(payoutAddress, ownerPk, undefined);
     expect((await transaction.next()).value).toEqual({ status: 'mempool', txid: 'bb'.repeat(32) });
     expect(getPendingReferrerRegistration(ownerPk)).toEqual({
       ownerPk, scriptHex: payoutScriptHex, txid: 'bb'.repeat(32),
@@ -291,7 +291,7 @@ describe('nodes referrer registration', () => {
   it('skips an unchanged script before preparing a proof or signing', async () => {
     statusView = { height: 200, referrers: new Map([[ownerPk,
       { eligible: true, payoutScriptHex }]]) };
-    await expect(collect(nodeReferrerRegistration(payoutAddress, ownerPk)))
+    await expect(collect(nodeReferrerRegistration(payoutAddress, ownerPk, undefined)))
       .rejects.toMatchObject({ code: 'REFERRER_PAYOUT_UNCHANGED' });
     expect(mocks.prepareClaim).not.toHaveBeenCalled();
     expect(mocks.backend.sign).not.toHaveBeenCalled();
@@ -299,7 +299,7 @@ describe('nodes referrer registration', () => {
 
   it('rejects an owner that is no longer eligible in the latest status view', async () => {
     statusView = { height: 200, referrers: new Map([[ownerPk, { eligible: false }]]) };
-    await expect(collect(nodeReferrerRegistration(payoutAddress, ownerPk)))
+    await expect(collect(nodeReferrerRegistration(payoutAddress, ownerPk, undefined)))
       .rejects.toMatchObject({ code: 'BUY_REFERRAL_NOT_ELIGIBLE' });
     expect(mocks.prepareClaim).not.toHaveBeenCalled();
     expect(mocks.backend.sign).not.toHaveBeenCalled();
@@ -309,7 +309,7 @@ describe('nodes referrer registration', () => {
     mocks.prepareClaim.mockRejectedValue(Object.assign(new Error('stake conflict'), {
       code: 'PAYOUT_SCRIPT_IN_USE_BY_STAKE',
     }));
-    await expect(collect(nodeReferrerRegistration(payoutAddress, ownerPk)))
+    await expect(collect(nodeReferrerRegistration(payoutAddress, ownerPk, undefined)))
       .rejects.toMatchObject({ code: 'PAYOUT_SCRIPT_IN_USE_BY_STAKE' });
     expect(mocks.backend.sign).not.toHaveBeenCalled();
   });
@@ -318,7 +318,7 @@ describe('nodes referrer registration', () => {
     mocks.prepareClaim.mockRejectedValue(Object.assign(new Error('too soon'), {
       code: 'REFERRER_PAYOUT_CHANGE_TOO_SOON',
     }));
-    await expect(collect(nodeReferrerRegistration(payoutAddress, ownerPk)))
+    await expect(collect(nodeReferrerRegistration(payoutAddress, ownerPk, undefined)))
       .rejects.toMatchObject({ code: 'REFERRER_PAYOUT_CHANGE_TOO_SOON' });
     expect(mocks.backend.sign).not.toHaveBeenCalled();
   });
@@ -400,7 +400,7 @@ describe('nodes batch referrer registration', () => {
   });
 
   it('registers every selected identity in one signing step, each with its own payout sequence and proof', async () => {
-    const transaction = nodeReferrerRegistrations(payoutAddress, [ownerPk, secondOwnerPk]);
+    const transaction = nodeReferrerRegistrations(payoutAddress, [ownerPk, secondOwnerPk], undefined);
     expect((await transaction.next()).value).toEqual({ status: 'mempool', txid: 'cc'.repeat(32) });
     expect(getPendingReferrerRegistration(ownerPk)).toEqual({ ownerPk, scriptHex: payoutScriptHex, txid: 'cc'.repeat(32) });
     expect(getPendingReferrerRegistration(secondOwnerPk))
@@ -433,7 +433,7 @@ describe('nodes batch referrer registration', () => {
     main.identities.push({ code: 'rzref1second', ownerPk: secondOwnerPk,
       keyIndex: '6325168098907922289', keySource: 'buy', payoutScriptHex: null });
     mocks.loadOwnReferralCode.mockResolvedValue(main);
-    expect((await collect(nodeReferrerRegistrations(payoutAddress, [ownerPk, secondOwnerPk]))).map((state) => state.status))
+    expect((await collect(nodeReferrerRegistrations(payoutAddress, [ownerPk, secondOwnerPk], undefined))).map((state) => state.status))
       .toEqual(['mempool', 'confirmed']);
     expect(mocks.proveClaimOwners).toHaveBeenCalledWith(
       [{ ownerId: secondOwnerPk, spendSecret: 'fixture-buy-spend-secret' }],
@@ -441,10 +441,10 @@ describe('nodes batch referrer registration', () => {
   });
 
   it('refuses an identity that is not the wallet\'s, and more than eight at once, before any proof', async () => {
-    await expect(collect(nodeReferrerRegistrations(payoutAddress, [ownerPk, '999'])))
+    await expect(collect(nodeReferrerRegistrations(payoutAddress, [ownerPk, '999'], undefined)))
       .rejects.toMatchObject({ code: 'REFERRER_OWNER_CHANGED' });
     const nine = Array.from({ length: 9 }, (_, index) => String(index));
-    await expect(collect(nodeReferrerRegistrations(payoutAddress, nine)))
+    await expect(collect(nodeReferrerRegistrations(payoutAddress, nine, undefined)))
       .rejects.toMatchObject({ code: 'REFERRER_OWNER_CHANGED' });
     expect(mocks.proveClaimOwners).not.toHaveBeenCalled();
     expect(mocks.backend.sign).not.toHaveBeenCalled();
@@ -454,7 +454,7 @@ describe('nodes batch referrer registration', () => {
     statusView = { height: 200, referrers: new Map([
       [ownerPk, { eligible: true }], [secondOwnerPk, { eligible: true, payoutScriptHex }],
     ]) };
-    await expect(collect(nodeReferrerRegistrations(payoutAddress, [ownerPk, secondOwnerPk])))
+    await expect(collect(nodeReferrerRegistrations(payoutAddress, [ownerPk, secondOwnerPk], undefined)))
       .rejects.toMatchObject({ code: 'REFERRER_PAYOUT_UNCHANGED' });
     expect(mocks.prepareReferrerRegistrations).not.toHaveBeenCalled();
   });

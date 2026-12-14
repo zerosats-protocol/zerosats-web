@@ -13,6 +13,7 @@ vi.mock('../src/wallet/node-tx-backend', async () => (await import('./helpers/no
     feeRate: async () => ({ feeRateSatPerVb: 2 }),
     fundingUtxos: async () => [],
     carrierSigningPubKeyHex: async () => 'cc'.repeat(32),
+    sign: async () => ['signed'],
   }),
 }));
 vi.mock('../src/api/node-data-source', () => ({
@@ -29,17 +30,27 @@ vi.mock('../src/wallet/node-transaction-shared', async (importOriginal) => ({
   ...await importOriginal<typeof import('../src/wallet/node-transaction-shared')>(),
   splitCarrierFunding: () => ({ carrier: { txid: 'c'.repeat(64), index: 0, scriptHex: '5120aa', amountSats: '400000',
     address: 'addr', witnessUtxo: { scriptHex: '5120aa', amountSats: '400000' } }, funding: [] }),
-  resolveSelectedInputs: async () => [],
+  resolveSelectedInputs: async () => [{ note: { commitment: 'list-input' }, spendSecret: 'secret' }],
+  sendAndFollow: async function* (...args: unknown[]) {
+    (args[5] as () => void)();
+    yield { status: 'confirmed', txid: 'ab'.repeat(32), height: 7 };
+  },
 }));
+vi.mock('../src/wallet/proof-sources', () => ({ proofBytes: async () => new Uint8Array() }));
 vi.mock('../src/wallet/wallet-browser-loader', () => ({
   loadWalletBrowser: async () => ({
     selectNotes: async () => ({ step: 'SPEND', stepsAfterThis: 0, inputs: [] }),
     listRefHeight: () => 330_000,
     prepareList: (...args: unknown[]) => mocks.prepareList(...args),
+    createWalletNoteTree: () => ({}),
+    createListingChangeInBrowser: async () => ({}),
+    createListingProofInBrowser: async () => ({}),
+    buildList: async () => ({ psbts: ['psbt'], signingBatch: ['psbt'], signingPlan: [], anchorPresignPsbts: [] }),
   }),
 }));
 
 import { runNodeMarketTransaction } from '../src/wallet/node-market-transactions';
+import { isNotePendingSpend } from '../src/wallet/pending-note-spends';
 import type { TransactionSummary } from '../src/api/types';
 
 // Two lots of 10,000 ZSAT at 15 sats/ZSAT: 150,000 sats each, above the 100,000-sat minimum of rule versions 1 and 2.
@@ -72,4 +83,16 @@ describe('LIST against the agreed rule version (Fable review round 5, W3)', () =
     expect([args.statusView.ruleVersion, args.statusView.upgrade]).toEqual([2, { status: 'CURRENT',
       quietPeriod: false }]);
   });
+});
+
+// E6 case 5: the block of a confirmed LIST can be dropped by a reorg, and its notes then show as unspent.
+it('holds the notes of a LIST after its confirmation', async () => {
+  mocks.prepareList.mockReset().mockResolvedValue({ burnsAtomic: [], vPubOutAtomic: 0n, hbody: '1' });
+  const states = [];
+  for await (const state of runNodeMarketTransaction(summary)) {
+    states.push(state.status);
+    expect(isNotePendingSpend('list-input')).toBe(true);
+  }
+  expect(states).toEqual(['confirmed']);
+  expect(isNotePendingSpend('list-input')).toBe(true);
 });

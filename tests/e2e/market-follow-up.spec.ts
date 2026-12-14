@@ -1,7 +1,5 @@
 import { expect, test } from '@playwright/test';
 import {
-  MIN_BUY_TOTAL_SATS,
-  MIN_LOT_PRICE_SATS,
   ZSAT_PER_SHARE,
   activateByKeyboard,
   addListing,
@@ -10,14 +8,17 @@ import {
   expectConfirmedTransaction,
   getAvailableZsat,
   getConfirmedTransactionCount,
+  loadedExampleLots,
   mintParameters,
   nextTick,
   openMarket,
+  readExampleLots,
   seedMockAvailableZsat,
   seedMockVoucherCount,
   setDemoRaceMode,
   simulateSelectedLotRace,
   setupMarketPage,
+  smallestListingZsat,
 } from './helpers/market-spec-helpers';
 
 test.describe.configure({ timeout: 90_000 });
@@ -26,13 +27,10 @@ test.beforeEach(async ({ page }) => setupMarketPage(page));
 
 test('mock market reports a pre-confirmation race without payment', async ({ page }) => {
   const currentPrice = await openMarket(page, true);
-  const exampleLots = await page.evaluate(() => (window as unknown as {
-    __zsatMockControls: { getExampleLots: () => Array<{ id: string; priceSatsPerZsat: number }> };
-  }).__zsatMockControls.getExampleLots());
+  const exampleLots = await loadedExampleLots(page);
   const exampleLot = exampleLots.find((lot) => lot.priceSatsPerZsat >= currentPrice);
   expect(exampleLot).toBeDefined();
   if (!exampleLot) throw new Error('No visible example lot is at or above the current price.');
-  const exampleLotCountBeforeRace = exampleLots.length;
   const availableBeforeBuy = await getAvailableZsat(page);
   const confirmedCountBeforeBuy = await getConfirmedTransactionCount(page);
   const examplePrice = exampleLot.priceSatsPerZsat;
@@ -40,10 +38,11 @@ test('mock market reports a pre-confirmation race without payment', async ({ pag
     has: page.locator('.market-ladder-price', { hasText: exactPrice(examplePrice) }),
   }).first();
   await examplePriceRow.locator('.market-ladder-actions button').nth(1).click();
-  const selectedLotCount = await page.locator('.market-lot-list input[type="checkbox"]:checked').count();
-  expect(selectedLotCount).toBe(1);
+  await expect(page.locator('.market-lot-list input[type="checkbox"]:checked')).toHaveCount(1);
   await page.getByRole('button', { name: 'Buy selected lots' }).click();
-  await simulateSelectedLotRace(page, examplePrice);
+  // The selected lot is one at random of those at this price, so every one of them is taken.
+  const lotsAtPrice = exampleLots.filter((lot) => lot.priceSatsPerZsat === examplePrice).length;
+  for (let taken = 0; taken < lotsAtPrice; taken += 1) await simulateSelectedLotRace(page, examplePrice);
   await page.getByRole('button', { name: 'Confirm signature' }).click();
   const failedTransaction = page.locator('.transaction-status.failed');
   await expect(failedTransaction.locator('code'))
@@ -53,10 +52,7 @@ test('mock market reports a pre-confirmation race without payment', async ({ pag
     { timeout: 15_000 },
   );
   await expectAvailableZsat(page, BigInt(availableBeforeBuy));
-  const remainingExampleLots = await page.evaluate(() => (window as unknown as {
-    __zsatMockControls: { getExampleLots: () => Array<{ id: string }> };
-  }).__zsatMockControls.getExampleLots());
-  expect(remainingExampleLots).toHaveLength(exampleLotCountBeforeRace - selectedLotCount);
+  expect(await readExampleLots(page)).toHaveLength(exampleLots.length - lotsAtPrice);
   const confirmedCountAfterBuy = await getConfirmedTransactionCount(page);
   expect(confirmedCountAfterBuy).toBe(confirmedCountBeforeBuy);
 });
@@ -84,11 +80,7 @@ test('mock market supports selecting and cancelling multiple listings', async ({
 
 test('keyboard can complete listing, buying, and cancellation', async ({ page }) => {
   const currentPrice = await openMarket(page);
-  const lotGrossSats = MIN_LOT_PRICE_SATS > MIN_BUY_TOTAL_SATS
-    ? MIN_LOT_PRICE_SATS
-    : MIN_BUY_TOTAL_SATS;
-  const amountZsat = Number((lotGrossSats + BigInt(currentPrice) - 1n)
-    / BigInt(currentPrice));
+  const amountZsat = smallestListingZsat(currentPrice);
   const currentPriceRow = page.locator('.market-ladder tbody tr').filter({
     has: page.locator('.market-ladder-price', { hasText: exactPrice(currentPrice) }),
   }).first();
@@ -108,7 +100,7 @@ test('keyboard can complete listing, buying, and cancellation', async ({ page })
   const nextPriceRow = page.locator('.market-ladder tbody tr').filter({
     has: page.locator('.market-ladder-price', { hasText: exactPrice(nextPrice) }),
   }).first();
-  const nextAmountZsat = Number((lotGrossSats + BigInt(nextPrice) - 1n) / BigInt(nextPrice));
+  const nextAmountZsat = smallestListingZsat(nextPrice);
   const availableBeforeSecondListing = await getAvailableZsat(page);
   await activateByKeyboard(nextPriceRow.locator('.market-ladder-actions button').first());
   await page.getByLabel('ZSAT to list').fill(String(nextAmountZsat));

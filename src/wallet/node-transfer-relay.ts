@@ -30,10 +30,11 @@ import { isTxid } from '../api/relay-identifiers';
 import { cancelUnusedRelayQuote } from '../api/relay-cancel-quote';
 import { afterQuoteOrCancel, beforeSubmitOrCancel } from './relay-quote-lifecycle';
 import {
-  confirmHoldingNotes, markNotesPendingSpend, relaySubmitMayHaveBroadcast, releasePendingNoteSpends,
+  confirmHoldingNotes, markNotesPendingSpend, relaySubmitMayHaveBroadcast,
   spentCommitments,
 } from './pending-note-spends';
 import { readSpendableWalletNotes } from './spendable-wallet-notes';
+import { afterSent, markSent } from './sent-transaction-error';
 
 type DerivedWallet = NonNullable<ReturnType<typeof getActiveDerivedWallet>>;
 type PrivateRelayQuote = Awaited<ReturnType<WalletBrowser['requestRelayQuote']>>;
@@ -132,7 +133,7 @@ async function requestQuoteFor(plan: RelayedTransferPlan, derived: DerivedWallet
   });
   const receivedAt = Date.now();
   await afterQuoteOrCancel(quote.quoteId, nodeUrl, async () => {
-    validateTransferRelayQuote(quote, (await plan.backend.feeRate()).feeRateSatPerVb);
+    validateTransferRelayQuote(quote, (await plan.backend.feeRate(undefined)).feeRateSatPerVb);
   });
   return { quote, nodeUrl, receivedAt };
 }
@@ -251,8 +252,10 @@ export async function *nodeRelayedTransfer(
   } catch (error) {
     if ((error as { code?: string }).code === 'QUOTE_EXPIRED') throw error;
     // The node may already have broadcast the commit, and retry-reveal can still finish this transfer.
-    if (relaySubmitMayHaveBroadcast(error)) markNotesPendingSpend(spentNotes);
-    throw Object.assign(error instanceof Error ? error : new Error('relay submission failed'), {
+    const maybeSent = relaySubmitMayHaveBroadcast(error);
+    if (maybeSent) markNotesPendingSpend(spentNotes);
+    throw Object.assign(maybeSent ? markSent(error, 'maybe')
+      : error instanceof Error ? error : new Error('relay submission failed'), {
       code: (error as { code?: string }).code ?? 'RELAY_SUBMIT_FAILED',
       relayRetry: { nodeUrl, quoteId: quote.quoteId },
     });
@@ -265,12 +268,12 @@ export async function *nodeRelayedTransfer(
   }
   yield { status: 'signed', txid: commitTxid };
   yield { status: 'mempool', txid: revealTxid };
-  const height = await confirmHoldingNotes(spentNotes, () => backend.awaitConfirmation(revealTxid, {
-    timeoutMs: CONFIRMATION_TIMEOUT_MS,
-    pollMs: CONFIRMATION_POLL_MS,
-  }));
+  const height = await confirmHoldingNotes(spentNotes, () => afterSent(revealTxid,
+    () => backend.awaitConfirmation(revealTxid, {
+      timeoutMs: CONFIRMATION_TIMEOUT_MS,
+      pollMs: CONFIRMATION_POLL_MS,
+    })));
   forgetNodeWalletScan();
-  releasePendingNoteSpends(spentNotes);
   yield { status: 'confirmed', txid: revealTxid, height };
 }
 

@@ -53,6 +53,8 @@ export default defineConfig({
         '**/regtest-nodes-wallet-session.spec.ts', '**/regtest-nodes-single-utxo.spec.ts', '**/regtest-nodes-backup-prompt.spec.ts',
         '**/regtest-nodes-referral-batch.spec.ts', '**/regtest-nodes-wallet-panel-shots.spec.ts',
         '**/regtest-nodes-refund-spend.spec.ts', '**/regtest-nodes-btc-*.spec.ts',
+        '**/regtest-nodes-mint-in-flight.spec.ts', '**/regtest-nodes-reorg.spec.ts',
+        '**/regtest-nodes-sent-notice.spec.ts',
         // Hours long (two rule upgrades): run on its own, not with the thirteen files above.
         '**/regtest-nodes-upgrade.spec.ts'],
     },
@@ -85,6 +87,8 @@ export default defineConfig({
         '**/regtest-nodes-navigation.spec.ts', '**/regtest-nodes-single-utxo.spec.ts',
         '**/regtest-nodes-referral-batch.spec.ts', '**/regtest-nodes-wallet-panel-shots.spec.ts',
         '**/regtest-nodes-refund-spend.spec.ts',
+        '**/regtest-nodes-mint-in-flight.spec.ts', '**/regtest-nodes-reorg.spec.ts',
+        '**/regtest-nodes-sent-notice.spec.ts',
         // Hours long (two rule upgrades): run on its own, not with the thirteen files above.
         '**/regtest-nodes-upgrade.spec.ts'],
       // A wrong selector fails within a minute; only the chain-wait helpers in the spec wait longer.

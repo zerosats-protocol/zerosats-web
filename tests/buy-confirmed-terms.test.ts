@@ -71,7 +71,7 @@ describe('a BUY takes only the lots on the terms the buyer confirmed', () => {
       { marketLotValuesAtomic: ['100000000001'] },
       { marketPriceSatsPerZsat: 16n },
       { outputs: confirmed.outputs.map((output, index) => (index === 0 ? { ...output, amount: output.amount + 1n }
-        : output)) },
+        : output)) as TransactionSummary['outputs'] },
       { outputs: confirmed.outputs.slice(1) },
       { marketGrossSats: undefined },
     ];

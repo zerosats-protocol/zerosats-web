@@ -1,18 +1,18 @@
 import { expect, type Page } from '@playwright/test';
 import {
-  MIN_BUY_TOTAL_SATS,
   MIN_LOT_PRICE_SATS,
   NETWORK_MARKET_PARAMETERS,
   ATOMIC_PER_ZSAT,
   ZSAT_PER_SHARE,
 } from 'zerosats-validator/consensus';
+import { GENESIS_RULE_VERSION, minLotPriceSatsForRuleVersion } from 'zerosats-validator/consensus/params';
 import { nextTick } from 'zerosats-validator/price-ticks';
+import { minimumStandardLotZsat } from '../../../src/market/list-lot-limits';
 import { mintParameters } from '../../../src/node/network-params';
 import { keepMockE2eDisconnectedFromRegtest } from '../mock-regtest-fixture';
 
 export {
   ATOMIC_PER_ZSAT,
-  MIN_BUY_TOTAL_SATS,
   MIN_LOT_PRICE_SATS,
   mintParameters,
   NETWORK_MARKET_PARAMETERS,
@@ -53,19 +53,34 @@ export async function setDemoRaceMode(page: Page, mode: 'random' | 'disabled' | 
   }).__zsatMockControls.setDemoRaceMode(raceMode), mode);
 }
 
+type ExampleLot = { id: string; priceSatsPerZsat: number; amountAtomic: string };
+
+export function readExampleLots(page: Page): Promise<ExampleLot[]> {
+  return page.evaluate(() => (window as unknown as {
+    __zsatMockControls: { getExampleLots: () => ExampleLot[] };
+  }).__zsatMockControls.getExampleLots());
+}
+
+// The example lots are loaded after the page opens.
+export async function loadedExampleLots(page: Page): Promise<ExampleLot[]> {
+  await expect.poll(async () => (await readExampleLots(page)).length).toBeGreaterThan(0);
+  return readExampleLots(page);
+}
+
 export async function clearExampleListings(page: Page): Promise<void> {
   await page.evaluate(() => (window as unknown as {
     __zsatMockControls: { clearExampleListings: () => Promise<void> };
   }).__zsatMockControls.clearExampleListings());
 }
 
+// A listing takes only standard lot sizes (list-lot-limits.ts): the smallest one is listed in full as one lot.
+export function smallestListingZsat(priceSatsPerZsat: number): number {
+  return Number(minimumStandardLotZsat(priceSatsPerZsat, minLotPriceSatsForRuleVersion(GENESIS_RULE_VERSION)));
+}
+
 export async function addListing(page: Page, priceSatsPerZsat: number): Promise<number> {
   const availableBeforeListing = BigInt(await getAvailableZsat(page));
-  const lotGrossSats = MIN_LOT_PRICE_SATS > MIN_BUY_TOTAL_SATS
-    ? MIN_LOT_PRICE_SATS
-    : MIN_BUY_TOTAL_SATS;
-  const amountZsat = Number((lotGrossSats + BigInt(priceSatsPerZsat) - 1n)
-    / BigInt(priceSatsPerZsat));
+  const amountZsat = smallestListingZsat(priceSatsPerZsat);
   const row = page.locator('.market-ladder tbody tr').filter({
     has: page.locator('.market-ladder-price', { hasText: exactPrice(priceSatsPerZsat) }),
   }).first();

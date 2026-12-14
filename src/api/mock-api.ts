@@ -93,7 +93,7 @@ async function *runTransaction(
 ): AsyncGenerator<TransactionState> {
   const voucherDebitCount = summary.voucherDebitCount ?? 0n;
   const voucherTransferCount = summary.voucherTransferCount ?? 0n;
-  const transferAmountZsat = sumOutputAmount(summary, 'ZSAT');
+  const transferAmountAtomic = sumOutputAmount(summary, 'ZSAT');
   const availableZsat = getClaimLedger().available;
   const marketErrorCode = mockMarketStore.validate(kind, summary, availableZsat);
   const checkFailure = checkMockTransactionSummary({
@@ -139,7 +139,7 @@ async function *runTransaction(
     }
   }
   if (kind === 'transfer') {
-    if (!spendDemoBalance(transferAmountZsat)) {
+    if (!spendDemoBalance(transferAmountAtomic / ATOMIC_PER_ZSAT)) {
       yield {
         status: 'failed',
         reason: { code: 'MOCK_INSUFFICIENT_ZSAT', messageKey: 'transaction.insufficientZsat' },

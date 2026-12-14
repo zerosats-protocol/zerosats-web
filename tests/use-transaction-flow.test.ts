@@ -65,6 +65,7 @@ vi.mock('preact/hooks', () => ({
 
 const doubles = vi.hoisted(() => ({
   transfer: vi.fn(),
+  buy: vi.fn(),
   getVoucherCount: vi.fn(),
   cancel: vi.fn(),
   prepareQuote: vi.fn(),
@@ -76,6 +77,7 @@ const doubles = vi.hoisted(() => ({
 vi.mock('../src/api', () => ({
   activeApi: {
     transfer: (summary: TransactionSummary) => doubles.transfer(summary),
+    buy: (summary: TransactionSummary) => doubles.buy(summary),
     getVoucherCount: () => doubles.getVoucherCount(),
   },
 }));
@@ -100,9 +102,9 @@ vi.mock('../src/wallet/node-transaction-shared', () => ({
 import { beforeSubmitOrCancel } from '../src/wallet/relay-quote-lifecycle';
 import { useTransactionFlow } from '../src/wallet/use-transaction-flow';
 
-function render() {
+function render(feeRateSatPerVb?: number) {
   hooks.beginRender();
-  return useTransactionFlow(doubles.refreshSnapshot);
+  return useTransactionFlow(doubles.refreshSnapshot, feeRateSatPerVb);
 }
 
 type Flow = ReturnType<typeof render>;
@@ -194,6 +196,16 @@ describe('useTransactionFlow: quote, confirm, submit', () => {
     expect(doubles.cancel).not.toHaveBeenCalled();
     expect(await after.cancelPendingTransaction()).toBe(true);
     expect(doubles.cancel).not.toHaveBeenCalled();
+  });
+
+  it('sends the fee rate of the confirmation, and reads the snapshot again when the rate rose since', async () => {
+    const failure: TransactionState = { status: 'failed', reason: { code: 'NETWORK_FEE_CHANGED', messageKey: 'm' } };
+    doubles.transfer.mockImplementation(async function* () { yield failure; });
+    render(7).requestTransaction(quotedTransfer());
+    await render(30).startTransaction();
+    expect(doubles.transfer).toHaveBeenCalledWith(expect.objectContaining({ confirmedFeeRateSatPerVb: 7 }));
+    expect(render().transactionState).toEqual(failure);
+    expect(doubles.refreshSnapshot).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -330,6 +342,15 @@ describe('useTransactionFlow: failure after submission', () => {
     expect(doubles.cancel).not.toHaveBeenCalled();
   });
 
+  it('says sent, and offers no second retry, when the retried reveal is out but no confirmation is seen', async () => {
+    doubles.retryReveal.mockResolvedValue({ commitTxid: COMMIT_TXID, revealTxid: REVEAL_TXID });
+    doubles.awaitConfirmation.mockRejectedValue(coded('OFFLINE'));
+    const failed = await submitThenFail();
+    await failed.retryReveal();
+    expect(render().transactionState).toEqual({ status: 'failed', sent: 'yes', txid: REVEAL_TXID,
+      reason: { code: 'OFFLINE', messageKey: 'errors.sentNotConfirmed' } });
+  });
+
   it('a failed retry keeps relayRetry so the holder can try again', async () => {
     doubles.retryReveal.mockRejectedValue(new Error('network down'));
     const failed = await submitThenFail();
@@ -341,6 +362,19 @@ describe('useTransactionFlow: failure after submission', () => {
       relayRetry: { nodeUrl: NODE_URL, quoteId: FIRST_QUOTE_ID } });
     expect(doubles.cancel).not.toHaveBeenCalled();
   });
+});
+
+describe('useTransactionFlow: a BUY that fails after the mempool', () => {
+  it.each([[{ sent: 'yes' as const, txid: REVEAL_TXID }, REVEAL_TXID], [{}, null]])(
+    'keeps its lots marked as trading only when it was sent (%j)', async (mark, lotsHeldBy) => {
+      doubles.buy.mockImplementation(async function* () {
+        yield MEMPOOL;
+        yield { status: 'failed', reason: { code: 'OFFLINE', messageKey: 'errors.sentNotConfirmed' }, ...mark };
+      });
+      render().requestTransaction({ kind: 'buy', outputs: [], networkFeeSats: null, burnSats: 0n });
+      await render().startTransaction();
+      expect(render().localBuyTxid).toBe(lotsHeldBy);
+    });
 });
 
 describe('useTransactionFlow: the user closes the dialog', () => {
@@ -364,7 +398,7 @@ describe('useTransactionFlow: the user closes the dialog', () => {
 
     expect(await dialog.cancelPendingTransaction()).toBe(false);
     const stillOpen = render();
-    expect(stillOpen.pendingTransaction?.summary).toBe(summary);
+    expect(stillOpen.pendingTransaction?.summary).toEqual(summary);
     expect(stillOpen.transactionState).toEqual({ status: 'failed',
       reason: { code: 'QUOTE_IN_PROGRESS', messageKey: 'errors.relayQuoteInProgress' } });
 

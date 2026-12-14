@@ -78,12 +78,20 @@ export async function createTaprootTestWallet(privateKey: Uint8Array) {
 
 export type TaprootTestWallet = Awaited<ReturnType<typeof createTaprootTestWallet>>;
 
+async function mempoolSpentOutputs(helperUrl: string): Promise<Set<string>> {
+  const { txids } = await (await fetch(`${helperUrl}/mempool`)).json() as { txids: string[] };
+  const transactions = await Promise.all(txids.map(async (txid) =>
+    (await fetch(`${helperUrl}/raw-tx?txid=${txid}`)).json() as Promise<{ vin: Array<{ txid: string; vout: number }> }>));
+  return new Set(transactions.flatMap(({ vin }) => vin.map((input) => `${input.txid}:${input.vout}`)));
+}
+
 // Exposes the wallet to the page as UniSat or OKX. helperUrl lists the account's outputs, as the extensions' own
 // backends do (scripts/e2e-regtest-node.mjs).
 export async function injectTaprootTestWallet(
   page: Page,
   wallet: TaprootTestWallet,
-  options: { provider: 'unisat' | 'okx'; helperUrl: string },
+  // hideMempoolSpent: leave out outputs an unconfirmed transaction spends, as a real wallet does.
+  options: { provider: 'unisat' | 'okx'; helperUrl: string; hideMempoolSpent?: boolean },
 ) {
   await page.exposeFunction('zsatTestWalletSignPsbt', (psbtHex: string, signOptions: SignPsbtOptions) =>
     wallet.signPsbtHex(psbtHex, signOptions));
@@ -93,7 +101,10 @@ export async function injectTaprootTestWallet(
   });
   await page.exposeFunction('zsatTestWalletUtxos', async () => {
     const response = await fetch(`${options.helperUrl}/utxos?address=${wallet.address}`);
-    return response.json();
+    const utxos = await response.json() as Array<{ txid: string; vout: number }>;
+    if (!options.hideMempoolSpent) return utxos;
+    const spent = await mempoolSpentOutputs(options.helperUrl);
+    return utxos.filter((utxo) => !spent.has(`${utxo.txid}:${utxo.vout}`));
   });
   await page.addInitScript(({ provider, address, publicKey }) => {
     type Bridge = {

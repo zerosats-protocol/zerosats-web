@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { TransactionSummary, ZsatApi } from '../api';
 import { getTransferFeeEstimate } from '../fees/network-fee';
 import type { NodeSnapshot } from '../node/snapshot-types';
+import { wholeZsatToAtomic } from '../market/atomic-zsat';
 import { parseZsatAmount } from '../market/format-atomic-zsat';
 import { formatSats } from '../market/format-sats';
 import { getBalanceShortfall } from '../wallet/balance-shortfall';
@@ -168,7 +169,7 @@ export function TransferPanel(props: TransferPanelProps) {
         kind: 'transfer',
         outputs: [createTransferTransactionOutput(
           validatedRecipient,
-          selectedAmount!,
+          wholeZsatToAtomic(selectedAmount!),
           t('transaction.purposeTransfer'),
         )],
         networkFeeSats: estimatedTransferFeeSats,

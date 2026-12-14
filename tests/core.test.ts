@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { wholeZsatToAtomic } from '../src/market/atomic-zsat';
 import { deriveStage, getMarketOpeningProgress, getMarketOpeningStatus } from '../src/node/phase';
 import { getMessage, loadLocale, resolveInitialLocale } from '../src/i18n';
 import { buildDerivationMessage } from 'zerosats-validator/consensus/browser';
@@ -226,7 +227,7 @@ describe('pending mint claim ledger', () => {
     expect(getClaimLedger()).toEqual({
       pending: ZSAT_PER_SHARE,
       available: 0n,
-      records: [{ id: 'demo-claim-1', amountZsat: ZSAT_PER_SHARE }],
+      records: [{ id: 'demo-claim-1', amountAtomic: wholeZsatToAtomic(ZSAT_PER_SHARE) }],
     });
   });
 
@@ -235,7 +236,7 @@ describe('pending mint claim ledger', () => {
     expect(getClaimLedger()).toEqual({
       pending: 20n * ZSAT_PER_SHARE,
       available: 0n,
-      records: [{ id: 'demo-claim-1', amountZsat: 20n * ZSAT_PER_SHARE }],
+      records: [{ id: 'demo-claim-1', amountAtomic: wholeZsatToAtomic(20n * ZSAT_PER_SHARE) }],
     });
     expect(completeDemoClaim('mint')).toEqual({ claimed: 0n, pending: 20n * ZSAT_PER_SHARE, available: 0n });
     expect(completeDemoClaim('premarket')).toEqual({
@@ -287,7 +288,8 @@ describe('pending mint claim ledger', () => {
       const transfer = mockApi.transfer({
         kind: 'transfer',
         outputs: [{
-          destination: 'demo', destinationKind: 'address' as const, amount: 250n, unit: 'ZSAT', purpose: 'demo',
+          destination: 'demo', destinationKind: 'address' as const, amount: wholeZsatToAtomic(250n),
+          unit: 'ZSAT', purpose: 'demo',
         }],
         networkFeeSats: null,
         burnSats: 0n,
@@ -381,7 +383,7 @@ describe('pending mint claim ledger', () => {
 
 function createMockListingSummary() {
   const amountZsat = 1_000n;
-  const amountAtomic = amountZsat * ATOMIC_PER_ZSAT;
+  const amountAtomic = wholeZsatToAtomic(amountZsat);
   return {
     kind: 'list' as const,
     outputs: [

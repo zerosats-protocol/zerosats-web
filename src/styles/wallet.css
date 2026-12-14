@@ -22,8 +22,11 @@
 .wallet-recent-list li span:last-child { color: var(--muted); font-size: 10px; }
 .wallet-recent-list li span:nth-child(2), .claim-record-list li strong { font-family: var(--mono-font); }
 .claim-record-list { margin-top: 14px; }
+/* Amounts carry up to eight decimals: on a narrow phone the amount moves below the ID, and neither one breaks. */
+.claim-record-list li { display: flex; flex-wrap: wrap; justify-content: space-between; white-space: nowrap; }
+.claim-record-list li strong { margin-left: auto; }
 .claim-record-list label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
-.claim-record-list input { width: 18px; height: 18px; accent-color: #F7931A; }
+.claim-record-list input { flex: none; width: 18px; height: 18px; accent-color: #F7931A; }
 .demo-input-note {
   min-width: 0;
   max-width: 100%;
@@ -223,7 +226,7 @@ body:has(#wallet-account-panel) .transaction-toast { right: auto; left: 24px; }
 .claim-steps p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
 .claim-state-card { margin-top: 13px; }
 .claim-state-card > p { margin: 8px 0 0; color: var(--muted); font-size: 10px; }
-.claim-amount { display: block; margin-top: 18px; font: 34px var(--display-font); letter-spacing: -.03em; }
+.claim-amount { display: block; margin-top: 18px; font: min(34px, 7vw) var(--display-font); letter-spacing: -.03em; }
 .claim-amount small { color: var(--muted); font: 11px var(--mono-font); letter-spacing: 0; }
 .claim-locked-note { padding-top: 10px; border-top: 1px solid var(--line); }
 .share-card { position: relative; margin-top: 13px; padding: 23px 24px 18px; overflow: hidden; border: 1px solid #454A46; background: radial-gradient(ellipse at 88% 8%, #191D1A, #0B0D0C 54%); }

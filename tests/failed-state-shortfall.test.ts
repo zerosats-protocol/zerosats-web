@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { failedState } from '../src/wallet/node-transactions';
+import { failedState } from '../src/wallet/failed-state';
 
 const insufficient = (extra: Record<string, unknown>) => Object.assign(new RangeError('not enough'), {
   code: 'INSUFFICIENT_FUNDS', ...extra,

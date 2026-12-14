@@ -6,7 +6,7 @@ import { homeMarketWaitBlocks } from '../src/pages/HomePage';
 import { nodeSubtitleKey } from '../src/pages/NodePage';
 import { MainNavigation, MobileNavigation } from '../src/components/SiteNavigation';
 import {
-  TransactionStatus, transactionFailedProgress, transactionProgress, transactionStepMessageKey,
+  TransactionStatus, completedSteps, transactionProgress, transactionStepMessageKey,
 } from '../src/components/TransactionStatus';
 import { Skeleton } from '../src/components/Skeleton';
 import { scheduleTransactionStatusDismiss } from '../src/components/TransactionOverlays';
@@ -55,28 +55,18 @@ describe('nodes preview copy and gates', () => {
     expect(translate('zh-CN')('transaction.proofGenerated')).toBe('证明已生成');
   });
 
-  it('marks the failed proof step without leaving a current or animated step', () => {
+  it('shows what a stopped flow did not complete, and none of the steps after it', () => {
     const state = { status: 'failed' as const, reason: {
       code: 'STAKE_PAYOUT_IS_REFERRER_SCRIPT', messageKey: 'errors.stakePayoutIsReferrerScript',
     } };
     const view = TransactionStatus({ state, locale: 'en', t: translate('en') });
-    const steps = view.props.children[0].props.children as VNode<{
-      class?: string; 'aria-label'?: string; children?: unknown;
-    }>[];
-    expect(steps.filter((step) => step.props.class === 'current')).toHaveLength(0);
-    expect(steps[0].props.class).toBe('failed');
-    expect(steps[0].props['aria-label']).toBe('Generate proof failed');
-    expect(steps[0].props.children).toEqual([false, 'Generate proof failed']);
-    expect(translate('zh-CN')('transaction.stepFailed', { step: '生成证明' })).toBe('生成证明失败');
-    expect(transactionFailedProgress('mempool').map(({ step, failed, complete }) => ({ step, failed, complete })))
-      .toEqual([
-        { step: 'proving', failed: false, complete: true },
-        { step: 'signed', failed: false, complete: true },
-        { step: 'mempool', failed: true, complete: false },
-        { step: 'confirmed', failed: false, complete: false },
-      ]);
-    expect(transactionFailedProgress('proving', false).filter((step) => step.failed).map((step) => step.step))
-      .toEqual(['signed']);
+    const steps = (view.props.children[0].props.children as Array<VNode | VNode[]>).flat();
+    // One line, and no step that never happened: a grey "Confirmed" below it read as if the transaction had confirmed.
+    expect(steps.map((step) => step.props)).toEqual([{ class: 'failed', children: 'Sign and send: not completed' }]);
+    expect(completedSteps('proving')).toEqual([]);
+    expect(completedSteps('proving', false)).toEqual([]);
+    expect(completedSteps('signed')).toEqual(['proving']);
+    expect(completedSteps('mempool')).toEqual(['proving', 'signed']);
   });
 
   it('uses a neutral step label for a non-transfer spend', () => {

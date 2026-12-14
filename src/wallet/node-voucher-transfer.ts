@@ -22,10 +22,11 @@ import {
   CONFIRMATION_POLL_MS, CONFIRMATION_TIMEOUT_MS, codedError, resolveSelectedInputs, sendAndFollow,
 } from './node-transaction-shared';
 import {
-  confirmHoldingNotes, followNoteSpend, markNotesPendingSpend, relaySubmitMayHaveBroadcast, releasePendingNoteSpends,
+  confirmHoldingNotes, followNoteSpend, markNotesPendingSpend, relaySubmitMayHaveBroadcast,
   spentCommitments,
 } from './pending-note-spends';
 import { readSpendableWalletNotes } from './spendable-wallet-notes';
+import { afterSent, markSent } from './sent-transaction-error';
 
 type DerivedWallet = NonNullable<ReturnType<typeof getActiveDerivedWallet>>;
 type RelayQuote = Awaited<ReturnType<WalletBrowser['requestRelayQuote']>>;
@@ -92,7 +93,7 @@ async function quoteFor(plan: VoucherPlan, derived: DerivedWallet, recipient: st
   });
   const receivedAt = Date.now();
   await afterQuoteOrCancel(quote.quoteId, nodeUrl, async () => {
-    validateTransferRelayQuote(quote, (await plan.backend.feeRate()).feeRateSatPerVb);
+    validateTransferRelayQuote(quote, (await plan.backend.feeRate(undefined)).feeRateSatPerVb);
   });
   return { quote, nodeUrl, receivedAt };
 }
@@ -102,7 +103,7 @@ async function quoteFor(plan: VoucherPlan, derived: DerivedWallet, recipient: st
 // nullifier to the node with the quote request, and then send a second note's nullifier with the retry, which lets
 // the node link two of the wallet's notes. With the fee included the first quote normally stands.
 async function firstQuoteCredits(count: bigint): Promise<bigint> {
-  const feeRate = (await (await nodeTxBackend()).feeRate()).feeRateSatPerVb;
+  const feeRate = (await (await nodeTxBackend()).feeRate(undefined)).feeRateSatPerVb;
   return count + (getRequiredVouchers('TRANSFER', feeRate) ?? 0n);
 }
 
@@ -153,7 +154,7 @@ export async function prepareNodeVoucherTransferQuote(
 }
 
 async function *semiVoucherTransfer(
-  derived: DerivedWallet, recipientAddress: string, count: bigint,
+  derived: DerivedWallet, recipientAddress: string, count: bigint, confirmedFeeRate: number | undefined,
 ): AsyncGenerator<TransactionState> {
   let stepNumber = 0;
   let totalSteps = 1;
@@ -165,7 +166,7 @@ async function *semiVoucherTransfer(
     const inputs = await resolveSelectedInputs(plan.inputs, available, derived, cursor.notes);
     const isMerge = plan.step === 'MERGE';
     const built = await buildAndSignTransferStep({
-      inputs, cursor, derived,
+      inputs, cursor, derived, confirmedFeeRate,
       recipientAddress: isMerge ? null : recipientAddress,
       transferAmountAtomic: isMerge ? null : 0n,
       ...(isMerge ? {} : { recipientCredits: transferCount(count) }),
@@ -247,8 +248,10 @@ async function *fullVoucherTransfer(
   } catch (error) {
     if ((error as { code?: string }).code === 'QUOTE_EXPIRED') throw error;
     // The node may already have broadcast the commit, and retry-reveal can still finish this transfer.
-    if (relaySubmitMayHaveBroadcast(error)) markNotesPendingSpend(spentNotes);
-    throw Object.assign(error instanceof Error ? error : new Error('relay submission failed'), {
+    const maybeSent = relaySubmitMayHaveBroadcast(error);
+    if (maybeSent) markNotesPendingSpend(spentNotes);
+    throw Object.assign(maybeSent ? markSent(error, 'maybe')
+      : error instanceof Error ? error : new Error('relay submission failed'), {
       code: (error as { code?: string }).code ?? 'RELAY_SUBMIT_FAILED',
       relayRetry: { nodeUrl: relay.nodeUrl, quoteId: relay.quote.quoteId },
     });
@@ -260,11 +263,11 @@ async function *fullVoucherTransfer(
   yield { status: 'signed', txid: submitted.commitTxid };
   yield { status: 'mempool', txid: submitted.revealTxid };
   const revealTxid = submitted.revealTxid;
-  const height = await confirmHoldingNotes(spentNotes, () => plan.backend.awaitConfirmation(revealTxid, {
-    timeoutMs: CONFIRMATION_TIMEOUT_MS, pollMs: CONFIRMATION_POLL_MS,
-  }));
+  const height = await confirmHoldingNotes(spentNotes, () => afterSent(revealTxid,
+    () => plan.backend.awaitConfirmation(revealTxid, {
+      timeoutMs: CONFIRMATION_TIMEOUT_MS, pollMs: CONFIRMATION_POLL_MS,
+    })));
   forgetNodeWalletScan();
-  releasePendingNoteSpends(spentNotes);
   yield { status: 'confirmed', txid: submitted.revealTxid, height };
 }
 
@@ -280,7 +283,7 @@ export async function *nodeVoucherTransfer(summary: TransactionSummary): AsyncGe
   if (!derived) throw codedError('WALLET_NOT_CONNECTED', 'connect a wallet first');
   if (mode === 'semi') {
     yield { status: 'proving' };
-    yield* semiVoucherTransfer(derived, recipient, count);
+    yield* semiVoucherTransfer(derived, recipient, count, summary.confirmedFeeRateSatPerVb);
     return;
   }
   if (mode !== 'full' || !summary.transferRelayQuote || !summary.transferRelayNodeUrl) {

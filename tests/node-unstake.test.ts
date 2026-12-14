@@ -58,7 +58,7 @@ describe('nodeUnstake', () => {
 
   it('builds nothing when the confirmed amount is not the agreed stake record\'s, or none was shown', async () => {
     for (const confirmed of [STAKE - 1n, undefined]) {
-      await expect(nodeUnstake('ab'.repeat(32), 'cd'.repeat(64), confirmed).next())
+      await expect(nodeUnstake('ab'.repeat(32), 'cd'.repeat(64), confirmed, undefined).next())
         .rejects.toMatchObject({ code: 'UNSTAKE_TERMS_CHANGED' });
     }
     expect(mocks.buildUnstake).not.toHaveBeenCalled();
@@ -68,7 +68,7 @@ describe('nodeUnstake', () => {
     mocks.verify.mockRejectedValueOnce(Object.assign(new Error('invalid'), {
       code: 'UNSTAKE_SIGNATURE_INVALID',
     }));
-    await expect(nodeUnstake('ab'.repeat(32), 'cd'.repeat(64), STAKE).next())
+    await expect(nodeUnstake('ab'.repeat(32), 'cd'.repeat(64), STAKE, undefined).next())
       .rejects.toMatchObject({ code: 'UNSTAKE_SIGNATURE_INVALID' });
     expect(mocks.buildUnstake).not.toHaveBeenCalled();
   });
@@ -79,7 +79,7 @@ describe('nodeUnstake', () => {
     mocks.verify.mockResolvedValueOnce(signature);
     mocks.buildUnstake.mockResolvedValueOnce({ psbts: [], signingPlan: [] });
     writeOperations.length = 0;
-    await nodeUnstake(stakeTxid, signature, STAKE).next();
+    await nodeUnstake(stakeTxid, signature, STAKE, undefined).next();
     expect(mocks.buildUnstake).toHaveBeenCalledWith(expect.objectContaining({
       stakeTxid,
       sig: signature,
@@ -94,7 +94,7 @@ describe('nodeUnstake', () => {
       const signature = 'cd'.repeat(64);
       mocks.verify.mockResolvedValueOnce(signature);
       mocks.buildUnstake.mockResolvedValueOnce({ psbts: [], signingPlan: [] });
-      await nodeUnstake('ab'.repeat(32), signature, STAKE).next();
+      await nodeUnstake('ab'.repeat(32), signature, STAKE, undefined).next();
       const { statusView } = mocks.buildUnstake.mock.calls[0][0] as { statusView: Record<string, unknown> };
       expect([statusView.ruleVersion, statusView.upgrade]).toEqual([2, { status: 'CURRENT', quietPeriod: false }]);
       // The node's stakes still come from the same agreed view.

@@ -1,11 +1,11 @@
 // Nodes-mode transactions: built in the browser with the validator's builders, funded and signed by the connected
 // extension, sent through the agreeing nodes (TxBackend), and followed until a node's chain confirms them.
-import type { MintReferralOutcome, TransactionState, TransactionSummary } from '../api/types';
+import type { TransactionState, TransactionSummary } from '../api/types';
 import { readNodeWalletCursor, readNodeWalletSpendState } from '../api/node-wallet-balance';
 import { refuseSpendWithoutRecentSecondNode, requireSecondNode, secondNodeRequired } from './second-node-rule';
 import { MAX_CLAIM_OWNERS } from 'zerosats-validator/consensus/params';
 import { proveClaimOwners } from './claim-owner-proofs';
-import { getWalletErrorMessageKey, getWalletErrorMessageValues } from './error-message-key';
+import { failedState } from './failed-state';
 import { getActiveDerivedWallet } from './key-derivation';
 import { nodeWriteBackend } from './node-tx-backend';
 import { pendingEntitlementsOf } from './scan-cursor';
@@ -15,7 +15,7 @@ import { builderUtxo, type FundingUtxo } from './wallet-utxos';
 import { mintEnded, mintStartState } from '../mint/mint-start';
 import { mintParameters, mintStartHeight } from '../node/network-params';
 import { requireConfirmedMintTerms } from './mint-confirmed-terms';
-import { checkUnsignedMint } from './mint-key-index';
+import { signMintOnFreeKeyIndex } from './mint-key-index';
 import { requireConfirmedClaimAmount } from './claim-confirmed-terms';
 import { nodeTransfer } from './node-transfer';
 import { nodeVoucherTransfer } from './node-voucher-transfer';
@@ -31,67 +31,7 @@ import { claimOwnerSpendKey } from './claim-owner-selection';
 import { deriveMintSpendKeys } from './mint-spend-keys';
 import { getNodeWallet } from './node-wallet';
 import { runWithWalletLiveness } from './wallet-liveness';
-import { spendFailureCode } from './pending-note-spends';
 import { nodeReferrerRegistration, nodeReferrerRegistrations } from './node-referrer-registration';
-
-// A wallet that the user declined to sign with reports a numeric 4001 (EIP-1193 style: UniSat, OKX), or a message
-// naming the rejection. Errors that carry one of our own string codes keep it.
-export function walletRejectionCode(error: unknown): 'WALLET_REQUEST_REJECTED' | undefined {
-  if (typeof error !== 'object' || error === null) return undefined;
-  const { code, message } = error as { code?: unknown; message?: unknown };
-  if (code === 4001 || code === '4001' || code === 'ACTION_REJECTED') return 'WALLET_REQUEST_REJECTED';
-  if (typeof code === 'string' && code !== '') return undefined;
-  return typeof message === 'string' && /\buser (?:rejected|denied|cancell?ed|declined)\b/i.test(message)
-    ? 'WALLET_REQUEST_REJECTED' : undefined;
-}
-
-// Next-version item 4: what the failure page shows under its message: an error's own detail; and for a failure that
-// falls back on the generic TRANSACTION_NOT_SENT copy, the error's message, so the page still says what went wrong.
-// At most MAX_DETAIL_CHARS.
-const MAX_DETAIL_CHARS = 300;
-function failureDetail(error: unknown, generic: boolean): string | undefined {
-  const { detail, message } = (typeof error === 'object' && error !== null ? error : {}) as
-    { detail?: unknown; message?: unknown };
-  const text = typeof detail === 'string' && detail !== '' ? detail
-    : !generic ? '' : typeof message === 'string' ? message : typeof error === 'string' ? error : '';
-  return text === '' ? undefined : text.length > MAX_DETAIL_CHARS ? `${text.slice(0, MAX_DETAIL_CHARS - 1)}…` : text;
-}
-
-export function failedState(error: unknown): TransactionState {
-  const rawCode = walletRejectionCode(error) ?? (error as { code?: string }).code;
-  const code = rawCode === undefined ? undefined : spendFailureCode(rawCode);
-  // An error without a code has no copy of its own: the page shows the generic message, the console keeps the cause.
-  if (code === undefined) console.error('Transaction not sent:', error);
-  const generic = code === undefined || code === 'TRANSACTION_NOT_SENT' || getWalletErrorMessageKey(code) === undefined;
-  const detail = failureDetail(error, generic);
-  // The validator's builders report INSUFFICIENT_FUNDS with shortfallSats (a number); our own commit-change planning
-  // reports it as a decimal string. Either way the message names what is missing.
-  const shortfall = (error as { shortfallSats?: unknown }).shortfallSats;
-  const shortfallSats = typeof shortfall === 'number' && Number.isSafeInteger(shortfall) && shortfall > 0
-    ? String(shortfall) : typeof shortfall === 'string' && /^[1-9][0-9]{0,15}$/.test(shortfall) ? shortfall : undefined;
-  const minimumSats = (error as { minimumSats?: unknown }).minimumSats;
-  const state = failedReason(code ?? 'TRANSACTION_NOT_SENT', detail,
-    shortfallSats, typeof minimumSats === 'string' && /^[1-9][0-9]{0,15}$/.test(minimumSats) ? minimumSats : undefined);
-  const { relayRetry: retry, mintReferral } = error as { relayRetry?: { nodeUrl: string; quoteId: string };
-    mintReferral?: MintReferralOutcome };
-  if (state.status !== 'failed') return state;
-  return { ...state, ...(retry ? { relayRetry: retry } : {}), ...(mintReferral ? { mintReferral } : {}) };
-}
-
-function failedReason(code: string, detail?: string, shortfallSats?: string, minimumSats?: string): TransactionState {
-  // An insufficient balance names how much is missing when the builder inputs allow working it out.
-  const messageKey = code === 'INSUFFICIENT_FUNDS' && shortfallSats !== undefined
-    ? 'errors.insufficientFundsShort'
-    : getWalletErrorMessageKey(code) ?? 'errors.transactionNotSent';
-  return { status: 'failed', reason: {
-    code,
-    messageKey,
-    ...(detail ? { detail } : {}),
-    ...(shortfallSats !== undefined ? { values: { shortfallSats } } : {}),
-    ...(minimumSats !== undefined ? { values: { minimumSats: Number(minimumSats).toLocaleString('en') } } : {}),
-    ...(getWalletErrorMessageValues(code) ? { values: getWalletErrorMessageValues(code) } : {}),
-  } };
-}
 
 // The builders take outputs without the wallet's address.
 function connectedWallet() {
@@ -106,7 +46,7 @@ async function *nodeMint(summary: TransactionSummary, shares: number): AsyncGene
   const { backend, agreeingNodes } = await nodeWriteBackend('MINT');
   const [statusView, fee, utxos, cursor] = await Promise.all([
     backend.statusView(),
-    backend.feeRate(),
+    backend.feeRate(summary.confirmedFeeRateSatPerVb),
     backend.fundingUtxos(),
     readNodeWalletSpendState().then((state) => state.cursor),
   ]);
@@ -137,25 +77,27 @@ async function *nodeMint(summary: TransactionSummary, shares: number): AsyncGene
   const referral = await mintReferralInput(summary, statusView, () => builderUtxo(carrier).witnessUtxo.scriptHex,
     ACTIVE_NETWORK);
   const walletBrowser = await loadWalletBrowser();
-  const draft = await walletBrowser.buildMint({
-    requestedShares: shares,
-    fundingUtxos: funding.map(builderUtxo),
-    carrierFundingUtxo: builderUtxo(carrier),
-    carrierSigningPubKeyHex: await backend.carrierSigningPubKeyHex(),
-    feeRateSatVb: fee.feeRateSatPerVb,
-    statusView,
-    walletSeedHex: derived.seed,
-    mintKeyIndex: cursor.nextMintKeyIndex,
-    ...mintReferrerOption(summary.mintReferralCode ?? ''),
-    ...referral.options,
-  });
-  // A stop before any signing request gives the draft's key index back (validator 97a1c6855); after one, it stays used.
-  checkUnsignedMint(walletBrowser, draft, () => {
-    if (referral.btc) requireSeenMintReferral(summary, draft.mintReferral, referral.requestedReferrerPk);
-    requireConfirmedMintTerms(summary, draft);
-  });
-  walletBrowser.markMintKeyIndexSigning(draft);
-  yield* sendAndFollow(backend, await backend.sign(draft.psbts, draft.signingPlan));
+  const carrierSigningPubKeyHex = await backend.carrierSigningPubKeyHex();
+  const keys = { ownerPk: derived.ownerPk, scanIndex: cursor.nextMintKeyIndex };
+  yield* sendAndFollow(backend, await signMintOnFreeKeyIndex(walletBrowser, keys, {
+    build: (mintKeyIndex) => walletBrowser.buildMint({
+      requestedShares: shares,
+      fundingUtxos: funding.map(builderUtxo),
+      carrierFundingUtxo: builderUtxo(carrier),
+      carrierSigningPubKeyHex,
+      feeRateSatVb: fee.feeRateSatPerVb,
+      statusView,
+      walletSeedHex: derived.seed,
+      mintKeyIndex,
+      ...mintReferrerOption(summary.mintReferralCode ?? ''),
+      ...referral.options,
+    }),
+    check: (draft) => {
+      if (referral.btc) requireSeenMintReferral(summary, draft.mintReferral, referral.requestedReferrerPk);
+      requireConfirmedMintTerms(summary, draft);
+    },
+    sign: (draft) => backend.sign(draft.psbts, draft.signingPlan),
+  }));
 }
 
 // CLAIM of one batch of this wallet's pending entitlements (claim-batches.ts): each owner proves its key — a MINT's
@@ -165,7 +107,7 @@ async function *nodeClaim(summary: TransactionSummary, recordIds: readonly strin
   const { backend } = await nodeWriteBackend('CLAIM');
   const [statusView, fee, utxos, cursor] = await Promise.all([
     backend.statusView(),
-    backend.feeRate(),
+    backend.feeRate(summary.confirmedFeeRateSatPerVb),
     backend.fundingUtxos(),
     readNodeWalletCursor(),
   ]);
@@ -239,17 +181,16 @@ async function *dispatchNodeTransaction(summary: TransactionSummary): AsyncGener
   if (summary.kind === 'referrer-registration' && summary.referrerPayoutAddress
     && summary.referrerRegistrationOwnerPk) {
     yield { status: 'proving' };
-    const batch = summary.referrerRegistrationOwnerPks;
-    yield* batch
-      ? nodeReferrerRegistrations(summary.referrerPayoutAddress, batch)
-      : nodeReferrerRegistration(summary.referrerPayoutAddress, summary.referrerRegistrationOwnerPk);
+    const { referrerRegistrationOwnerPks: batch, referrerPayoutAddress: payout, confirmedFeeRateSatPerVb } = summary;
+    yield* batch ? nodeReferrerRegistrations(payout, batch, confirmedFeeRateSatPerVb)
+      : nodeReferrerRegistration(payout, summary.referrerRegistrationOwnerPk, confirmedFeeRateSatPerVb);
     return;
   }
   if (summary.kind === 'transfer' && summary.transferRecipient !== undefined
     && summary.transferAmountAtomic !== undefined && summary.transferPrivacyMode !== undefined) {
     if (summary.transferPrivacyMode === 'semi') yield { status: 'proving' };
     yield* nodeTransfer(summary.transferRecipient, summary.transferAmountAtomic, summary.transferPrivacyMode,
-      summary.transferRelayQuote && summary.transferRelayNodeUrl
+      summary.confirmedFeeRateSatPerVb, summary.transferRelayQuote && summary.transferRelayNodeUrl
         ? { quote: summary.transferRelayQuote, nodeUrl: summary.transferRelayNodeUrl,
           relayNodeChecked: summary.transferRelayNodeChecked ?? false,
           expiresAt: summary.transferRelayExpiresAt ?? 0,
@@ -258,11 +199,11 @@ async function *dispatchNodeTransaction(summary: TransactionSummary): AsyncGener
     return;
   }
   if (summary.kind === 'voucher-buy' && summary.voucherBuyCount !== undefined) {
-    yield* nodeVoucherBuy(summary.voucherBuyCount, summary.outputs[0]?.amount);
+    yield* nodeVoucherBuy(summary.voucherBuyCount, summary.outputs[0]?.amount, summary.confirmedFeeRateSatPerVb);
     return;
   }
-  if (summary.kind === 'voucher-transfer' && summary.voucherTransferRecipient !== undefined
-    && summary.voucherTransferCount !== undefined && summary.voucherTransferPrivacyMode !== undefined) {
+  const { voucherTransferRecipient: to, voucherTransferCount: count, voucherTransferPrivacyMode: mode } = summary;
+  if (summary.kind === 'voucher-transfer' && to !== undefined && count !== undefined && mode !== undefined) {
     yield* nodeVoucherTransfer(summary);
     return;
   }
@@ -271,28 +212,39 @@ async function *dispatchNodeTransaction(summary: TransactionSummary): AsyncGener
     yield* runNodeMarketTransaction(summary);
     return;
   }
+  const { unstakeStakeTxid, unstakeSignature, outputs, confirmedFeeRateSatPerVb } = summary;
   if (summary.kind === 'stake') {
     yield { status: 'proving' };
-    yield* nodeStake(summary.stakePayoutAddress, summary.stakeNodePublicKey, summary.outputs[0]?.amount);
+    const { stakePayoutAddress: payout, stakeNodePublicKey: nodeKey } = summary;
+    yield* nodeStake(payout, nodeKey, outputs[0]?.amount, confirmedFeeRateSatPerVb);
     return;
   }
-  if (summary.kind === 'unstake' && summary.unstakeStakeTxid !== undefined
-    && summary.unstakeSignature !== undefined) {
-    yield* nodeUnstake(summary.unstakeStakeTxid, summary.unstakeSignature, summary.outputs[0]?.amount);
+  if (summary.kind === 'unstake' && unstakeStakeTxid !== undefined && unstakeSignature !== undefined) {
+    yield* nodeUnstake(unstakeStakeTxid, unstakeSignature, outputs[0]?.amount, confirmedFeeRateSatPerVb);
     return;
   }
   yield { status: 'failed', reason: { code: 'READ_ONLY', messageKey: 'errors.nodeReadOnly' } };
 }
 
 export async function *runNodeTransaction(summary: TransactionSummary): AsyncGenerator<TransactionState> {
+  let afterMerge = false;
+  let cancelled: { txids: string[]; total: number } | undefined;
+  // The one place that marks a failure after earlier transactions of the same operation confirmed, whatever its code
+  // (shown by TransactionStatus).
+  const marked = (state: TransactionState): TransactionState => (state.status !== 'failed' ? state
+    : { ...state, ...(afterMerge ? { afterMerge } : {}), ...(cancelled ? { cancelled } : {}) });
   try {
     const wallet = getNodeWallet();
-    if (wallet) {
-      yield* runWithWalletLiveness(wallet.adapter, wallet.account.address, () => dispatchNodeTransaction(summary));
-    } else {
-      yield* dispatchNodeTransaction(summary);
+    const run = () => dispatchNodeTransaction(summary);
+    for await (const state of wallet ? runWithWalletLiveness(wallet.adapter, wallet.account.address, run) : run()) {
+      const step = state.status === 'confirmed' ? state.operationStep : undefined;
+      if (step?.kind === 'merge') afterMerge = true;
+      if (state.status === 'confirmed' && step?.kind === 'cancel') {
+        cancelled = { txids: [...(cancelled?.txids ?? []), state.txid], total: step.total };
+      }
+      yield marked(state);
     }
   } catch (error) {
-    yield failedState(error);
+    yield marked(failedState(error));
   }
 }

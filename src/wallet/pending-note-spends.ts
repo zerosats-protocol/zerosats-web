@@ -1,9 +1,11 @@
-// Notes this page has already spent in a transaction that is broadcast but not confirmed yet. The scan marks a note
+// Notes this page has already spent in a transaction that may not be final yet. The scan marks a note
 // spent only when a block carries its nullifier, so until then the same note would be offered to the next LIST,
 // TRANSFER or STAKE, and the second transaction would be invalid (same nullifier twice: AGENTS.md §8).
 // The marks live in memory by commitment. They are also stored as opaque tags (pending-spend-store.ts), because a
 // page reload or a second tab otherwise forgets them while the transaction is still unconfirmed (signet 2026-11-20:
 // two transactions spent the notes of an earlier unconfirmed transfer, and both were invalid on chain).
+// A mark outlives the confirmation: a reorg can drop the block, and the note then shows as unspent while its
+// transaction is back in the mempool (E6 case 5). While the block stands the mark changes nothing: the note is spent.
 import type { TransactionState } from '../api/types';
 import { ACTIVE_NETWORK } from '../node/network';
 import type { ScannedNote } from './scan-cursor';
@@ -15,35 +17,28 @@ import {
 // commitment -> when (ms) this page stops treating the note as pending.
 const pendingUntilByCommitment = new Map<string, number>();
 
-// A pending mark lasts one confirmation wait (CONFIRMATION_TIMEOUT_MS) from when it is set; followNoteSpend sets it
-// again when its own wait ends without a confirmation. After that the transaction is taken as dropped or replaced,
-// so the note does not stay unusable for the rest of the session.
+// A pending mark lasts one confirmation wait (CONFIRMATION_TIMEOUT_MS) from when it is set; it is set again when the
+// wait for the transaction ends, confirmed or not. After that the transaction is taken as final, dropped or replaced,
+// so the note does not stay unusable for the rest of the session. The price: when an own transaction confirms but the
+// protocol rules find it invalid, its notes can be spent again only after that time.
 export function markNotesPendingSpend(commitments: readonly string[], nowMs: number = Date.now()): void {
   const until = nowMs + CONFIRMATION_TIMEOUT_MS;
   for (const commitment of commitments) pendingUntilByCommitment.set(commitment, until);
-  updateStoredTags(commitments, until, nowMs);
-}
-
-// Once the transaction is in a block the next scan decides: the note is spent, or the transaction was invalid and the
-// note is spendable again.
-export function releasePendingNoteSpends(commitments: readonly string[]): void {
-  for (const commitment of commitments) pendingUntilByCommitment.delete(commitment);
-  updateStoredTags(commitments, null, Date.now());
+  storeTags(commitments, until, nowMs);
 }
 
 // The tags of the wallet whose notes were loaded last (loadPendingNoteSpends): marks set afterwards are stored
-// under them. A commitment without a tag (another wallet's, or loaded before this module knew the wallet) is held in
-// memory only.
+// under them. Tags of earlier loads of the same wallet are kept: a note is spent, so no longer loaded, when its mark
+// is set again at the confirmation. A commitment without a tag (another wallet's) is held in memory only.
 let storedTags: PendingSpendTags | null = null;
 
-// Stores (until is a time) or removes (until is null) the tags of these commitments, keeping the other stored marks.
-function updateStoredTags(commitments: readonly string[], until: number | null, nowMs: number): void {
+// Stores the tags of these commitments, keeping the other stored marks.
+function storeTags(commitments: readonly string[], until: number, nowMs: number): void {
   if (storedTags === null) return;
   const tags = commitments.flatMap((commitment) => storedTags?.tagByCommitment.get(commitment) ?? []);
   if (tags.length === 0) return;
   const kept = readStoredPendingTags(storedTags.storageKey, nowMs).filter((entry) => !tags.includes(entry.tag));
-  const added = until === null ? [] : tags.map((tag) => ({ tag, until }));
-  writeStoredPendingTags(storedTags.storageKey, [...kept, ...added]);
+  writeStoredPendingTags(storedTags.storageKey, [...kept, ...tags.map((tag) => ({ tag, until }))]);
 }
 
 type SpendingWallet = { ownerPk: string; seed: string };
@@ -58,7 +53,8 @@ export async function loadPendingNoteSpends(
   const unspent = notes.filter((note) => note.spent === false).map((note) => note.commitment);
   const tags = await createPendingSpendTags(
     { network: ACTIVE_NETWORK, ownerPk: wallet.ownerPk, seedHex: wallet.seed }, unspent);
-  storedTags = tags;
+  const earlier = storedTags?.storageKey === tags.storageKey ? storedTags.tagByCommitment : [];
+  storedTags = { ...tags, tagByCommitment: new Map([...earlier, ...tags.tagByCommitment]) };
   const untilByTag = new Map(readStoredPendingTags(tags.storageKey, nowMs).map((entry) => [entry.tag, entry.until]));
   for (const [commitment, tag] of tags.tagByCommitment) {
     const until = untilByTag.get(tag);
@@ -73,11 +69,15 @@ const NOTE_SHORTAGE_CODES = new Set([
   'INSUFFICIENT_ZSAT', 'INSUFFICIENT_CREDITS', 'TRANSFER_VOUCHERS_INSUFFICIENT', 'STAKE_NOTES_CHANGED',
 ]);
 
-// The code to show for a failed spend. While notes of this wallet are held back by a pending mark, a shortage is most
-// likely those notes: the user is told to wait for the confirmation instead of that the balance is too small.
+// The unspent, available notes of the last spendableNotes call, held back or not.
+let lastUnspent: readonly string[] = [];
+
+// The code to show for a failed spend. While a pending mark holds back an unspent note of this wallet, a shortage is
+// most likely that note: the user is told to wait for the confirmation instead of that the balance is too small. The
+// mark of a note that is spent on chain holds nothing back.
 export function spendFailureCode(code: string, nowMs: number = Date.now()): string {
   if (!NOTE_SHORTAGE_CODES.has(code)) return code;
-  const anyHeld = [...pendingUntilByCommitment.values()].some((until) => nowMs < until);
+  const anyHeld = lastUnspent.some((commitment) => isNotePendingSpend(commitment, nowMs));
   return anyHeld ? 'NOTES_PENDING_CONFIRMATION' : code;
 }
 
@@ -90,14 +90,15 @@ export function isNotePendingSpend(commitment: string, nowMs: number = Date.now(
 }
 
 // The notes a new transaction may spend: those the balance counts as available (available-notes.ts, by commitment from
-// the same scan) and still unspent in `notes`, less those this page's own unconfirmed transaction already spends.
+// the same scan) and still unspent in `notes`, less those a recent own transaction already spends.
 export function spendableNotes(
   notes: readonly ScannedNote[],
   availableCommitments: ReadonlySet<string>,
   nowMs: number = Date.now(),
 ): ScannedNote[] {
-  return notes.filter((note) => note.spent === false && availableCommitments.has(note.commitment)
-    && !isNotePendingSpend(note.commitment, nowMs));
+  const unspent = notes.filter((note) => note.spent === false && availableCommitments.has(note.commitment));
+  lastUnspent = unspent.map((note) => note.commitment);
+  return unspent.filter((note) => !isNotePendingSpend(note.commitment, nowMs));
 }
 
 // Answers to a relay submission that the node gives before it signs or broadcasts anything (validator
@@ -116,17 +117,16 @@ export function relaySubmitMayHaveBroadcast(error: unknown): boolean {
   return typeof code !== 'string' || !RELAY_SUBMIT_NOT_STARTED_CODES.has(code);
 }
 
-// Waits for the confirmation of a submitted transaction that spends `commitments`. When the wait ends without one
-// the transaction may still confirm, so the notes are held for a further full wait (as followNoteSpend does).
+// Waits for the confirmation of a submitted transaction that spends `commitments`. However the wait ends, the notes are
+// held for a further full wait: the transaction may still confirm, or a reorg may drop its block (as followNoteSpend).
 export async function confirmHoldingNotes(
   commitments: readonly string[],
   awaitConfirmation: () => Promise<number>,
 ): Promise<number> {
   try {
     return await awaitConfirmation();
-  } catch (error) {
+  } finally {
     markNotesPendingSpend(commitments);
-    throw error;
   }
 }
 
@@ -135,9 +135,9 @@ export function spentCommitments(inputs: readonly { note: ScannedNote }[]): stri
 }
 
 // Follows a transaction that spends `commitments`. `follow` receives the callback to call once the transaction may
-// be on the network (sendAndFollow's onPossiblyBroadcast): from then the notes are pending, until the confirmation.
-// When following fails after that point (the confirmation wait timed out, a step after the broadcast threw), the
-// transaction may still confirm, so the notes are held for a further full wait instead of being offered again.
+// be on the network (sendAndFollow's onPossiblyBroadcast): from then the notes are pending, and for a further full wait
+// from when following ends. A confirmed block may be dropped by a reorg, and after a failure past that point (the
+// confirmation wait timed out, a step after the broadcast threw) the transaction may still confirm.
 export async function *followNoteSpend(
   commitments: readonly string[],
   follow: (onPossiblyBroadcast: () => void) => AsyncGenerator<TransactionState>,
@@ -148,12 +148,8 @@ export async function *followNoteSpend(
     markNotesPendingSpend(commitments);
   });
   try {
-    for await (const state of states) {
-      if (state.status === 'confirmed') releasePendingNoteSpends(commitments);
-      yield state;
-    }
-  } catch (error) {
+    yield* states;
+  } finally {
     if (possiblyBroadcast) markNotesPendingSpend(commitments);
-    throw error;
   }
 }

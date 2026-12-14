@@ -91,19 +91,19 @@ describe('BUY and voucher purchases need a second node', () => {
   });
 
   it('stops a voucher purchase with one agreeing node, or a scan no other node confirmed', async () => {
-    await expect(firstError(nodeVoucherBuy(1, 5_000n))).resolves.toMatchObject(blocked);
+    await expect(firstError(nodeVoucherBuy(1, 5_000n, undefined))).resolves.toMatchObject(blocked);
     state.agreeing = 2;
     state.rootConfirmed = false;
-    await expect(firstError(nodeVoucherBuy(1, 5_000n))).resolves.toMatchObject(blocked);
+    await expect(firstError(nodeVoucherBuy(1, 5_000n, undefined))).resolves.toMatchObject(blocked);
     expect(state.built).toBe(0);
     state.rootConfirmed = true;
-    await expect(firstError(nodeVoucherBuy(1, 5_000n))).resolves.toMatchObject({ code: 'TEST_PAST_RULE' });
+    await expect(firstError(nodeVoucherBuy(1, 5_000n, undefined))).resolves.toMatchObject({ code: 'TEST_PAST_RULE' });
   });
 
   it('holds neither back in a build configured with one node', async () => {
     state.urls = ['https://node-1.test'];
     state.rootConfirmed = false;
     await expect(firstError(buy())).resolves.toMatchObject({ code: 'TEST_PAST_RULE' });
-    await expect(firstError(nodeVoucherBuy(1, 5_000n))).resolves.toMatchObject({ code: 'TEST_PAST_RULE' });
+    await expect(firstError(nodeVoucherBuy(1, 5_000n, undefined))).resolves.toMatchObject({ code: 'TEST_PAST_RULE' });
   });
 });

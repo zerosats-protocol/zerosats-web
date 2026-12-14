@@ -5,7 +5,7 @@ import { getActiveDerivedWallet } from './derived-wallet-state';
 import { forgetLocalBuys, pendingBuyFromSummary, rememberLocalBuy } from './local-buys';
 import { mayCloseWithoutRelease, releaseUnusedQuote } from './relay-quote-lifecycle';
 
-export function useTransactionFlow(refreshSnapshot: () => Promise<unknown>) {
+export function useTransactionFlow(refreshSnapshot: () => Promise<unknown>, feeRateSatPerVb?: number | null) {
   const [pendingTransaction, setPendingTransaction] = useState<{
     summary: TransactionSummary;
     onConfirmed?: () => void;
@@ -65,6 +65,8 @@ export function useTransactionFlow(refreshSnapshot: () => Promise<unknown>) {
   };
   // A BUY in the mempool marks its lots as trading here and shows as a pending history row until it confirms.
   const trackLocalBuy = (summary: TransactionSummary, state: TransactionState) => {
+    // A sent BUY that no confirmation was seen for still holds its lots.
+    if (state.status === 'failed' && state.sent === 'yes') return;
     const ownerPk = getActiveDerivedWallet()?.ownerPk;
     if (state.status === 'mempool') {
       setLocalBuyTxid(state.txid);
@@ -101,8 +103,10 @@ export function useTransactionFlow(refreshSnapshot: () => Promise<unknown>) {
         return;
       }
       setTransactionState(state);
-      // A lot another buyer took first: the market is read again so the list stops offering it.
-      if (state.status === 'failed' && state.reason.code === 'BUY_LOT_UNAVAILABLE') await refreshSnapshot();
+      // A lot another buyer took first, or a fee that rose: read again, so the page stops offering it.
+      if (state.status === 'failed' && ['BUY_LOT_UNAVAILABLE', 'NETWORK_FEE_CHANGED'].includes(state.reason.code)) {
+        await refreshSnapshot();
+      }
       if (summary.kind === 'buy') trackLocalBuy(summary, state);
       if (state.status === 'confirmed') {
         await refreshSnapshot();
@@ -113,7 +117,9 @@ export function useTransactionFlow(refreshSnapshot: () => Promise<unknown>) {
   const requestTransaction = (summary: TransactionSummary, onConfirmed?: () => void) => {
     automaticRefreshes.current = 0;
     pendingGeneration.current += 1;
-    setPendingTransaction({ summary, onConfirmed });
+    // The page's fee on this summary comes from this rate; signing compares (fee-rate-agreement.ts).
+    setPendingTransaction({ summary: { ...summary, confirmedFeeRateSatPerVb: feeRateSatPerVb ?? undefined },
+      onConfirmed });
   };
   const cancelPendingTransaction = async (clear = true): Promise<boolean> => {
     if (!pendingTransaction) return true;
@@ -162,11 +168,13 @@ export function useTransactionFlow(refreshSnapshot: () => Promise<unknown>) {
   };
   const retryReveal = async () => {
     if (transactionState?.status !== 'failed' || !transactionState.relayRetry) return;
+    let sentTxid: string | undefined;
     try {
       const { retryRelayReveal } = await import('../api/relay-retry-reveal');
       const { nodeTxBackend } = await import('./node-tx-backend');
       const { ACTIVE_NETWORK } = await import('../node/network');
       const result = await retryRelayReveal({ ...transactionState.relayRetry, network: ACTIVE_NETWORK });
+      sentTxid = result.revealTxid;
       setTransactionState({ status: 'signed', txid: result.commitTxid });
       setTransactionState({ status: 'mempool', txid: result.revealTxid });
       const backend = await nodeTxBackend();
@@ -183,8 +191,8 @@ export function useTransactionFlow(refreshSnapshot: () => Promise<unknown>) {
       const { getWalletErrorMessageKey } = await import('./error-message-key');
       setTransactionState({ status: 'failed', reason: {
         code,
-        messageKey: getWalletErrorMessageKey(code) ?? 'errors.relayUnknown',
-      }, relayRetry: transactionState.relayRetry });
+        messageKey: sentTxid ? 'errors.sentNotConfirmed' : getWalletErrorMessageKey(code) ?? 'errors.relayUnknown',
+      }, ...(sentTxid ? { sent: 'yes', txid: sentTxid } : { relayRetry: transactionState.relayRetry }) });
     }
   };
   return {

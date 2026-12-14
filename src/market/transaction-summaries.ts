@@ -9,6 +9,7 @@ import { ACTIVE_NETWORK } from '../node/network';
 import { getValidatorMarketBuyQuote } from './market-policy';
 import type { TransactionOutput, TransactionSummary } from '../api/types';
 import type { ApiMarketLot } from '../api/types';
+import { atomicZsat } from './atomic-zsat';
 import { formatAtomicZsat } from './format-atomic-zsat';
 
 export type MarketActionCopy = {
@@ -44,7 +45,7 @@ export function createListingSummary(input: {
     {
       destination: input.copy.listing,
       destinationKind: 'label',
-      amount: amountAtomic,
+      amount: atomicZsat(amountAtomic),
       unit: 'ZSAT',
       purpose: input.copy.listing,
     },
