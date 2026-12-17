@@ -8,7 +8,7 @@ import {
 } from 'zerosats-validator/consensus/params';
 import type { Translator } from './page-types';
 
-// Signet 12-08 (user report): a BUY at 20 sats/ZSAT left the reference price at 15, which read as an error. The reference
+// Signet 12-08 (a report): a BUY at 20 sats/ZSAT left the reference price at 15, which read as an error. The reference
 // price is the consensus current price, not the last trade: beside it, how and when it moves (docs 5.6), with the
 // numbers read from the consensus parameters. The median is weighted by the sats each sale paid (amountSats in the
 // validator's weightedSaleMedian), not by ZSAT (twenty-seventh review L1).

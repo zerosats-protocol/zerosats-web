@@ -1,8 +1,12 @@
 import type { ZsatNetwork } from 'zerosats-validator/consensus/params';
 import { parseNetwork } from './network-config';
 
-// import.meta.env is absent when Playwright loads this module in Node; parseNetwork then uses its default.
-export const ACTIVE_NETWORK = parseNetwork(import.meta.env?.VITE_ZSAT_NETWORK);
+// import.meta.env is absent when Node loads this module. The build's documentation generator (vite.config.ts) is such a
+// case and must use the network being built, so the environment variable is read there; without one, as in Playwright,
+// parseNetwork uses its default.
+export const ACTIVE_NETWORK = parseNetwork(
+  import.meta.env?.VITE_ZSAT_NETWORK ?? globalThis.process?.env?.VITE_ZSAT_NETWORK,
+);
 
 export type { ZsatNetwork };
 
