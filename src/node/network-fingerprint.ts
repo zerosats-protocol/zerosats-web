@@ -1,5 +1,5 @@
-import { NETWORK_MARKET_PARAMETERS, NETWORK_MINT_PARAMETERS } from 'zerosats-validator/consensus/params';
-import type { ZsatNetwork } from 'zerosats-validator/consensus/params';
+import { NETWORK_MARKET_PARAMETERS, type ZsatNetwork } from 'zerosats-validator/consensus/params';
+import { MINT_PARAMETERS_BY_NETWORK } from './network-kind';
 
 // Browser-side data about one chain (view and voucher key indexes, pending listings and presignatures, a pending
 // referral code) belongs to that chain's history. A signet reset keeps the network name but starts a new chain, so the
@@ -40,10 +40,10 @@ function shortHash(text: string): string {
 }
 
 export function networkFingerprint(network: ZsatNetwork): string {
-  const mint = NETWORK_MINT_PARAMETERS[network] as { mintStartHeight?: number | null };
+  const mint = MINT_PARAMETERS_BY_NETWORK[network] as { mintStartHeight?: number | null };
   const startHeight = mint.mintStartHeight ?? 'none';
   const parameters = canonicalText({
-    mint: NETWORK_MINT_PARAMETERS[network], market: NETWORK_MARKET_PARAMETERS[network],
+    mint: MINT_PARAMETERS_BY_NETWORK[network], market: NETWORK_MARKET_PARAMETERS[network],
   });
   return `${network}:${startHeight}:${shortHash(parameters)}`;
 }

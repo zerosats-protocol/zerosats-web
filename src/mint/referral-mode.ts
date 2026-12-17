@@ -5,16 +5,16 @@
 import {
   MINT_ECONOMICS_BY_REFERRAL_MODE,
   MINT_REFERRAL_MODES,
-  NETWORK_MINT_PARAMETERS,
   type MintReferralMode,
   type ZsatNetwork,
 } from 'zerosats-validator/consensus/params';
+import { MINT_PARAMETERS_BY_NETWORK } from '../node/network-kind';
 
 export type { MintReferralMode };
 export const BTC_10PCT = MINT_REFERRAL_MODES.BTC_10PCT;
 
 type ModeParameters = { mintReferralMode: MintReferralMode; mintReferralModeSelectable: boolean };
-const modeParameters = (network: ZsatNetwork) => NETWORK_MINT_PARAMETERS[network] as unknown as ModeParameters;
+const modeParameters = (network: ZsatNetwork) => MINT_PARAMETERS_BY_NETWORK[network] as unknown as ModeParameters;
 
 // The mode a network runs when its nodes do not say (nodes before validator 5dad9c4d3 report no mode).
 export function networkMintReferralMode(network: ZsatNetwork): MintReferralMode {

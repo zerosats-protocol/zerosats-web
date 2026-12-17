@@ -43,6 +43,10 @@ export interface TransactionSummary {
   // MINT under "btc-10pct": the referral the builder found when it was not the one entered, as the user saw it in the
   // confirmation before confirming again (mint-referral-btc.ts).
   mintReferral?: MintReferralOutcome;
+  // MINT under "btc-10pct": why the last attempt stopped over its referral before anything was sent (a message key).
+  mintReferralStop?: string;
+  // MINT under "btc-10pct": the user chose to pay the treasury in full and no referrer, bound or entered.
+  mintWithoutReferral?: boolean;
   // CLAIM: the entitlement records of this batch (nodes mode), and their exact total, which the CLAIM must claim.
   claimRecordIds?: string[];
   claimAmountAtomic?: bigint;
@@ -98,10 +102,14 @@ export type TransactionState =
   | { status: 'proving' }
   | { status: 'signed'; txid: string; operationStep?: TransactionOperationStep }
   | { status: 'mempool'; txid: string; operationStep?: TransactionOperationStep }
-  | { status: 'confirmed'; txid: string; height: number; operationStep?: TransactionOperationStep }
+  | { status: 'confirmed'; txid: string; height: number; operationStep?: TransactionOperationStep;
+      // A MINT whose referral did not hold in the chain: what it bought and what was confirmed (atomic ZSAT).
+      mintShortfall?: MintShortfall }
   | { status: 'failed';
       reason: { code: string; messageKey: string; detail?: string; values?: Record<string, string | number> };
       relayRetry?: { nodeUrl: string; quoteId: string }; mintReferral?: MintReferralOutcome;
+      // A MINT stopped over its referral, with nothing sent: the confirmation opens again and says why.
+      mintReferralStop?: true;
       // An earlier step of this operation merged notes and is confirmed: the reason is about the step after it.
       afterMerge?: boolean;
       // A CANCEL of several listings: the ones already confirmed, of total. The reason is about the next one.
@@ -111,6 +119,7 @@ export type TransactionState =
 
 // A "btc-10pct" MINT's referral: whether it pays one (referralSats to the referrer's payout script), or why not.
 // entered: the referrer paid is the one the referral code entered names (not one the payer address is bound to).
+export type MintShortfall = { allocatedAtomic: string; expectedAtomic: string; reason: string | null };
 export type MintReferralOutcome = { paid: boolean; entered: boolean; referrerPk: string | null; referralSats: string;
   payoutScriptHex: string | null; ignoredReason: string | null };
 
@@ -198,6 +207,8 @@ export interface ApiNetworkStatus {
   nodeDigest?: NodeDigestStatusView;
   singleNode?: boolean;
   stage: NetworkStage;
+  // False before the second phase of a launch in two phases (node/launch-phase.ts).
+  phaseTwoOpen: boolean;
   digestConsensusRecord: DigestConsensusRecord | null;
   bitcoinHeight: number;
   nodeCount: number | null;

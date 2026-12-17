@@ -5,6 +5,7 @@ import type { Translator } from '../pages/page-types';
 import { explorerTxUrl } from '../format/explorer-tx-url';
 import { ACTIVE_NETWORK } from '../node/network';
 import { CopyableSensitiveIdentifier } from './CopyableSensitiveIdentifier';
+import { MintReferralShortfall } from './MintReferralShortfall';
 import { TermExplanation } from './TermExplanation';
 import { LogoMark } from './LogoMark';
 
@@ -131,5 +132,7 @@ export function TransactionStatus({
     {state.status === 'confirmed' && <span>{t('transaction.block', {
       height: state.height.toLocaleString(locale),
     })}</span>}
+    {state.status === 'confirmed' && state.mintShortfall
+      && <MintReferralShortfall shortfall={state.mintShortfall} locale={locale} t={t} />}
   </div>;
 }

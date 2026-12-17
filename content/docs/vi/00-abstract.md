@@ -4,6 +4,13 @@ number: "0"
 title: Tóm tắt
 ---
 
+<!-- rehearsal-only -->
+> [!WARNING]
+> **Đây là trang diễn tập.** Trang này diễn tập việc ra mắt trên mạng signet của Bitcoin theo quy tắc của mainnet. Coin diễn tập không có giá trị, sẽ bị hủy khi kết thúc diễn tập và không được chuyển sang mainnet. Khóa chứng minh do một mình dự án tạo ra, nên dự án có thể giả mạo chứng minh trên mạng này.
+>
+> Việc ra mắt gồm hai giai đoạn. Giai đoạn đầu chỉ mở **đúc** và **đăng ký giới thiệu**. Nhận, chuyển, thị trường, phiếu riêng tư và đặt cọc nút mạng phải chờ giai đoạn hai, chưa ấn định thời điểm. Tài liệu này cũng mô tả các chức năng đó, nhưng hiện chưa dùng được.
+<!-- /rehearsal-only -->
+
 Zerosats (ZSAT) là một token chỉ tồn tại ở dạng được che chắn. Dữ liệu của nó được ghi lên Bitcoin, và các quy tắc được thực thi bởi phần mềm xác thực. Số dư, số tiền và người nhận không được công khai. Bất kỳ ai cũng có thể chạy một nút mạng, dựng lại cùng một trạng thái công khai từ các khối Bitcoin theo cùng quy tắc, và tự kiểm tra.
 
 ## 0.1 Vấn đề

@@ -2,17 +2,17 @@ import {
   ATOMIC_PER_ZSAT,
   GENESIS_RULE_VERSION,
   MIN_ACTIVE_STAKES_FOR_DIVERGENCE_PAUSE,
-  NETWORK_MINT_PARAMETERS,
   ZSAT_PER_SHARE,
 } from 'zerosats-validator/consensus/params';
 import { getMintPricing, getMintRaisedSats } from '../mint/pricing';
 import { getMintProgress } from '../node/mint-progress';
+import { isPhaseTwoOpen } from '../node/launch-phase';
 import { deriveStage, getMarketOpeningProgress } from '../node/phase';
 import type { NodeSnapshot } from '../node/snapshot-types';
 import { getMarketOpeningPrice } from '../market/opening-price';
 import { getNextPriceEvaluationHeight } from '../market/price-view';
 import { ACTIVE_NETWORK } from '../node/network';
-import { marketParameters, mintTotalSupplyAtomic } from '../node/network-params';
+import { marketParameters, mintParameters, mintTotalSupplyAtomic } from '../node/network-params';
 import type { MockMarketStatusSummary } from './mock-market';
 import type { ApiNetworkStatus, DigestConsensusRecord } from './types';
 
@@ -31,17 +31,19 @@ export function makeMockNetworkStatus(
   const issuedAtomic = BigInt(snapshot.mintedShares) * ZSAT_PER_SHARE * ATOMIC_PER_ZSAT;
   const marketIsOpen = deriveStage(snapshot) === 'market';
   const openingGate = getMarketOpeningProgress(snapshot);
+  const phaseTwoOpen = isPhaseTwoOpen(ACTIVE_NETWORK, snapshot.launchPhase);
 
   return {
     ruleVersion: GENESIS_RULE_VERSION,
     minimumStakeAtomic: marketParameters(ACTIVE_NETWORK).minimumStakeAtomic.toString(),
     bitcoinHeight: snapshot.height,
     stage: deriveStage(snapshot),
+    phaseTwoOpen,
     digestConsensusRecord,
     nodeCount: snapshot.nodeCount,
     observerNodeCount: snapshot.observerNodeCount,
     stakedNodeCount: snapshot.stakedNodeCount,
-    openingNodeThreshold: openingGate.nodeThreshold,
+    openingNodeThreshold: phaseTwoOpen ? openingGate.nodeThreshold : null,
     openingWarmupBlocks: marketParameters(ACTIVE_NETWORK).marketWarmupBlocks,
     openingWarmupElapsedBlocks: openingGate.elapsedWarmupBlocks,
     fallbackHeight: openingGate.fallbackHeight,
@@ -54,7 +56,7 @@ export function makeMockNetworkStatus(
     currentMintPriceSatsPerZsat: currentMintPrice,
     mintRemainingBlocks: getMintProgress(snapshot).remainingBlocks,
     raisedSats: getMintRaisedSats(snapshot.mintedShares),
-    treasuryAddress: NETWORK_MINT_PARAMETERS[ACTIVE_NETWORK].treasuryAddress,
+    treasuryAddress: mintParameters(ACTIVE_NETWORK).treasuryAddress,
     marketPriceSatsPerZsat: marketIsOpen ? getMarketOpeningPrice(snapshot.mintedShares) : null,
     nextPriceEvaluationHeight: getNextPriceEvaluationHeight(snapshot.height),
     recentTrades: marketSummary.recentTrades,

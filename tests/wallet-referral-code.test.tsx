@@ -60,7 +60,8 @@ describe('wallet referral code', () => {
   });
 
   it('keeps the referral code, link and payout address off the wallet panel and on the referral page', () => {
-    const panel = readFileSync(new URL('../src/components/WalletAccountControl.tsx', import.meta.url), 'utf8');
+    const panel = ['WalletAccountControl', 'WalletAccountPanel'].map((name) => readFileSync(
+      new URL(`../src/components/${name}.tsx`, import.meta.url), 'utf8')).join('\n');
     const page = readFileSync(new URL('../src/pages/ReferralPage.tsx', import.meta.url), 'utf8');
 
     expect(panel).not.toContain('WalletReferralCode');

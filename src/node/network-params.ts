@@ -3,17 +3,18 @@
 import { getMarketOpenStatus } from 'zerosats-validator/consensus/browser';
 import { getMintStageView, quoteMintPayment, unitPriceAtShare } from 'zerosats-validator/mint-pricing';
 import {
-  NETWORK_MARKET_PARAMETERS, NETWORK_MINT_PARAMETERS, type ZsatNetwork,
+  NETWORK_MARKET_PARAMETERS, type NetworkMintParameters, type ZsatNetwork,
 } from 'zerosats-validator/consensus/params';
 import { mintEconomics, networkMintReferralMode, type MintReferralMode } from '../mint/referral-mode';
 import { ACTIVE_NETWORK } from './network';
+import { MINT_PARAMETERS_BY_NETWORK } from './network-kind';
 
 export function mintParameters(network: ZsatNetwork = ACTIVE_NETWORK) {
-  return NETWORK_MINT_PARAMETERS[network];
+  return MINT_PARAMETERS_BY_NETWORK[network];
 }
 
 export function mintStartHeight(network: ZsatNetwork = ACTIVE_NETWORK): number | null {
-  const mint = NETWORK_MINT_PARAMETERS[network] as typeof NETWORK_MINT_PARAMETERS[ZsatNetwork] & {
+  const mint = MINT_PARAMETERS_BY_NETWORK[network] as NetworkMintParameters & {
     mintStartHeight?: number | null;
   };
   return mint.mintStartHeight === undefined ? null : mint.mintStartHeight;

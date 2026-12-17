@@ -9,6 +9,7 @@ import {
   throwInvalid,
 } from './node-validation-helpers';
 import { requireFieldElement, withPathInErrors } from './node-client-validation';
+export { checkNodeParams } from '../node/params-check';
 import { validateStatus } from './node-status-validation';
 import { validateParams, validateStatusView } from './node-wire-validation';
 import { validateListingPresigs } from './node-listing-presigs-validation';

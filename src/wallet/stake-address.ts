@@ -1,8 +1,6 @@
 // The sole frontend adapter for validator Bitcoin address/script conversion.
 import { ALLOWED_PAYOUT_SCRIPT_TYPES, bitcoinAddressToScriptHex } from 'zerosats-validator/consensus/browser';
-import type { ZsatNetwork } from 'zerosats-validator/consensus/params';
-
-const NETWORK_PREFIX: Record<ZsatNetwork, string> = { mainnet: 'bc1', signet: 'tb1', regtest: 'bcrt1' };
+import { BITCOIN_ADDRESS_HRP, type ZsatNetwork } from 'zerosats-validator/consensus/params';
 
 export function defaultStakePayoutAddress(connectedBitcoinAddress: string | undefined): string {
   return connectedBitcoinAddress ?? '';
@@ -25,7 +23,7 @@ export function stakePayoutScriptHex(address: string, network: ZsatNetwork): str
 
 // The address prefixes a payout address may start with on this network, e.g. "bc1p" ("bc1q / bc1p" when both types).
 export function payoutAddressTypes(network: ZsatNetwork): string {
-  const prefix = NETWORK_PREFIX[network];
+  const prefix = `${BITCOIN_ADDRESS_HRP[network]}1`;
   const versions = Object.values(ALLOWED_PAYOUT_SCRIPT_TYPES).map((pattern) =>
     `${prefix}${pattern.source.startsWith('0014') || pattern.source.startsWith('0020') ? 'q' : 'p'}`);
   return [...new Set(versions)].join(' / ');

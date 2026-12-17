@@ -1,6 +1,8 @@
-import { ADDRESS_ERROR_CODES, bitcoinAddressToScriptHex, decodeReferralCode,
+import { ADDRESS_ERROR_CODES, bitcoinAddressToScriptHex, decodeReferralCode, deriveReferralViewPk,
   decodeZsatAddress, encodeReferralCode } from 'zerosats-validator/consensus/browser';
 import type { ZsatNetwork } from 'zerosats-validator/consensus/params';
+import { BITCOIN_CHAIN } from '../node/network-kind';
+import { BTC_10PCT, networkMintReferralMode } from '../mint/referral-mode';
 import { findReferrerRecord, type ReferrerTable } from './referrer-record';
 
 export type ReferralCodeError = 'payment-address' | 'invalid';
@@ -13,7 +15,7 @@ export function validateReferralCode(codeInput: string, network: ZsatNetwork): R
     return null;
   } catch (error) {
     if ((error as { code?: string }).code === ADDRESS_ERROR_CODES.IS_PAYMENT_ADDRESS) return 'payment-address';
-    for (const addressNetwork of ['mainnet', 'signet', 'regtest'] as const) {
+    for (const addressNetwork of Object.keys(BITCOIN_CHAIN) as ZsatNetwork[]) {
       if (isZsatAddress(code, addressNetwork) || isBitcoinAddress(code, addressNetwork)) return 'payment-address';
     }
     return 'invalid';
@@ -79,6 +81,15 @@ type OwnReferralInput = {
 export type OwnReferralIdentity = { code: string; ownerPk: string; keyIndex: number } |
   { code: string; ownerPk: string; keyIndex: string; keySource: 'buy' };
 
+// The viewing key inside a referral code. Where a referral is paid in bitcoin nothing is encrypted to it, and each code
+// has its own, so a public code cannot be matched to the wallet's address. Where it is a ZSAT note (signet, regtest)
+// the note is encrypted to it, so the code carries the wallet's own viewing key.
+function codeViewPk(input: OwnReferralInput, keySource: 'mint' | 'buy', keyIndex: number | string): string {
+  return networkMintReferralMode(input.network) === BTC_10PCT
+    ? deriveReferralViewPk({ seedHex: input.seedHex, keySource, keyIndex })
+    : input.viewPk;
+}
+
 // Every eligible identity of the wallet, earliest qualified first: a MINT key by the height of its first MINT (from the
 // scanned entitlements), a BUY key by the height of its BUY note. BUY notes are read from the whole scan history,
 // spent ones included (the cursor keeps them), so a BUY identity stays after its note is listed or spent. Identities
@@ -96,7 +107,8 @@ export async function selectOwnReferralIdentities(input: OwnReferralInput): Prom
   for (let keyIndex = 0; keyIndex < limit; keyIndex += 1) {
     const key = await input.deriveMintKey({ seedHex: input.seedHex, keyIndex });
     if (findReferrerRecord(input.referrers, key.buyerPk)?.eligible !== true) continue;
-    const code = encodeReferralCode({ network: input.network, ownerPk: key.buyerPk, viewPk: input.viewPk });
+    const code = encodeReferralCode({ network: input.network, ownerPk: key.buyerPk,
+      viewPk: codeViewPk(input, 'mint', keyIndex) });
     found.push({ identity: { code, ownerPk: key.buyerPk, keyIndex }, height: mintHeights.get(keyIndex) ?? null });
   }
   const buyHeights = firstNoteHeights(input.notes ?? []);
@@ -112,7 +124,8 @@ export async function selectOwnReferralIdentities(input: OwnReferralInput): Prom
     if (String(key.buyerPk) !== note.ownerPk) continue;
     seenIndexes.add(keyIndex);
     seenOwners.add(key.buyerPk);
-    const code = encodeReferralCode({ network: input.network, ownerPk: key.buyerPk, viewPk: input.viewPk });
+    const code = encodeReferralCode({ network: input.network, ownerPk: key.buyerPk,
+      viewPk: codeViewPk(input, 'buy', keyIndex) });
     found.push({
       identity: { code, ownerPk: key.buyerPk, keyIndex, keySource: 'buy' },
       height: buyHeights.get(note.ownerPk) ?? null,

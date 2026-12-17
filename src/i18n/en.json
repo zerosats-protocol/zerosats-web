@@ -26,6 +26,9 @@
     "protocolValueUnset": "Protocol value is not set: {field}.",
     "nodeReadOnly": "This connected node supports data reads and raw transaction relay only.",
     "walletSignatureNotDeterministic": "Your wallet returned two different signatures for the same message, so a ZSAT address created now might not be recoverable later. No keys were created. Try again, and if this keeps happening, use a different wallet.",
+    "walletPublicKeyUnavailable": "Your wallet did not give this account's public key, so its signature cannot be checked. No keys were created. Try again or use a different wallet.",
+    "walletPublicKeyNotForAddress": "The public key from your wallet does not belong to the connected Taproot address. No keys were created. Reconnect the account, and if this keeps happening, use a different wallet.",
+    "walletSignatureNotByAccount": "The signature was not made by the connected account. No keys were created. Reconnect the account, and if this keeps happening, use a different wallet.",
     "noteScanUnavailable": "Your balance and claimable records could not be read from the nodes. Try again in a moment.",
     "payoutScriptInUseByStake": "This address already receives node payouts. Enter another Taproot address.",
     "relayQuoteRequired": "Full privacy needs a fee quote from a node first. Try again in a moment.",
@@ -79,6 +82,9 @@
     "mintReferralUnconfirmed": "The nodes have not yet agreed on the referrer's payout address for this mint. Nothing was sent. Try again in a moment.",
     "mintReferralModeMismatch": "The nodes run a different mint rule from this site. Nothing was sent. Reload the page; if this persists, the nodes or the site are out of date.",
     "mintReferralChanged": "The referral for this mint is not the one you entered. Nothing was sent. Review the mint and confirm again.",
+    "mintReferralChangedSigned": "The referrer's registration, or the referrer your payment address is bound to, changed while your wallet was signing. Nothing was sent.",
+    "mintReferralInFlight": "Another mint of this wallet that pays a different referrer has not confirmed yet. If both confirm, the later one buys about 10% less. Nothing was sent. Wait for the first to confirm.",
+    "mintChangeIsReferrer": "The referrer's payout address is your own payment address, so it cannot be paid. Nothing was sent.",
     "claimTermsChanged": "The amount to claim no longer matches what you confirmed. Nothing was sent. Reload the claim page and try again.",
     "claimTooManyOwners": "One claim covers at most {max} mints. Claim the rest in the next step.",
     "nodeBusyRetrying": "Node busy, retrying shortly.",
@@ -131,7 +137,15 @@
     "ruleVersionMismatch": "The node refused the transaction: it was built for another rule version than the next block runs under, as can happen right at a rule upgrade. Nothing was sent. Reload the page, then try again.",
     "singleNodeCompared": "Only one of the nodes that answered could be compared, so minting, buying vouchers, staking, listing, buying and transfers are paused: one node alone does not decide a payment. No transaction was created; try again once more nodes agree."
   },
+  "launchPhase": {
+    "closed": "Not open yet",
+    "body": "The first phase of the launch opens minting and referral registration only. Everything else waits for the second phase.",
+    "mintEnded": "Minting has ended; the second phase is not open yet",
+    "heightUnset": "No date has been set for the second phase.",
+    "heightSet": "The second phase opens at block {height} at the earliest, and only after minting has closed."
+  },
   "network": {
+    "rehearsalNotice": "Rehearsal. The coins here have no value. The project made the proof keys alone and could forge proofs on this network.",
     "protocolWarning": "Node data was discarded because {field} does not match the protocol.",
     "connecting": "Connecting to nodes…",
     "nodeSyncing": "Node is syncing with Bitcoin",
@@ -362,6 +376,18 @@
       "OTHER": "The referral code you entered cannot be paid."
     },
     "referralNotPaidAllToProject": "This mint pays no referral: the whole payment goes to the project treasury. Confirm to mint without a referral, or go back.",
+    "youReceive": "You receive",
+    "referralBound": "Your payment address is already bound to a referrer, so this mint pays {sats} (10% of the payment) to that referrer's address {address}. The project treasury receives the rest.",
+    "referralRisk": "If the referral holds when the mint confirms, you receive {full} ZSAT. If it does not hold by then, you receive only about {reduced} ZSAT (90%), and the bitcoin paid is not returned. This cannot be guaranteed when you sign: confirm soon. To avoid this risk, mint without a referral: the treasury receives the whole payment and you receive {full} ZSAT.",
+    "continueWithoutReferral": "Continue without a referral (treasury receives all)",
+    "referralStopChoice": "You can go back, confirm to try again, or continue without a referral. The site does not drop the referral for you.",
+    "withoutReferral": "This mint pays no referrer: the whole payment goes to the project treasury and you receive the full amount of ZSAT.",
+    "shortfall": "The referral did not hold when this mint confirmed. You received {received} ZSAT, {missing} ZSAT less than confirmed. The bitcoin paid is not returned.",
+    "shortfallReason": {
+      "SELF": "The referrer's payout address was your own address by then, or the code was your own.",
+      "PAYOUT_OUTPUT_MISMATCH": "The referrer had changed the payout address by then.",
+      "OTHER": "The referrer's state in the chain had changed since you signed."
+    },
     "referralPaid": "This mint pays {sats} (10% of the payment) to the referrer's address {address}. The project treasury receives the rest. Confirm to sign, or go back.",
     "referralBtc": "With a referral code, 10% of the mint payment goes to the referrer's registered address in the same transaction and the project treasury receives the rest. Without one, or if the code cannot be paid, the whole payment goes to the treasury. The confirmation shows which before you sign.",
     "referralSplit": "Referral split",
@@ -438,8 +464,6 @@
     "eyebrow": "WALLET / PRIVATE NOTES",
     "privateAction": "PRIVATE ACTION",
     "extensionNotFound": "No supported Bitcoin wallet was found in this browser.",
-    "networkMainnet": "mainnet",
-    "networkSignet": "signet",
     "switchNetworkRequired": "Switch your wallet to {network} to connect",
     "taprootRequired": "Switch your wallet to a Taproot address ({prefix}…) to connect. UniSat: Settings → Address Type → Taproot. OKX Wallet: switch the account's Bitcoin address to Taproot.",
     "connectFailed": "Wallet connection could not be completed.",
@@ -462,7 +486,8 @@
     "networkName": {
       "mainnet": "Bitcoin mainnet",
       "signet": "Signet test network",
-      "regtest": "Regtest local network"
+      "regtest": "Regtest local network",
+      "rehearsal": "Rehearsal network (on Bitcoin signet)"
     },
     "recentTransactions": "Recent transactions",
     "noRecentTransactions": "No confirmed transactions yet.",

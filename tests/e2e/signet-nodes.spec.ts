@@ -87,3 +87,35 @@ test('signet nodes build draws the homepage readout while a caught-up node waits
     await page.screenshot({ path: `${directory}/home-waiting-desktop.png`, fullPage: true });
   }
 });
+
+// As a real node answers before its start: /status says it waits, and every other path is 503 NODE_SYNCING. On the
+// preview site /params came before /status, and the page said "syncing" and "Offline" (2026-12-17).
+test('signet nodes build shows the wait when /params answers before /status', async ({ page }) => {
+  const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+  const progress = { initialblockdownload: false, blocks: 330_404, headers: 330_404, requiredStartHeight: 330_980 };
+  const answered: string[] = [];
+  await page.route('https://203.0.113.7:8443/**', async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === '/status') await new Promise((resolve) => setTimeout(resolve, 800));
+    answered.push(pathname);
+    await route.fulfill(pathname === '/status'
+      ? { status: 200, headers, json: { syncing: true, progress } }
+      : { status: 503, headers, json: { error: { code: 'NODE_SYNCING', message: 'syncing' } } });
+  });
+  await page.goto('/en/mint');
+  await expect(page.getByRole('status').filter({ hasText: 'waiting for minting to start at block 330980' }))
+    .toBeVisible({ timeout: 25_000 });
+  expect(answered.indexOf('/params')).toBeGreaterThanOrEqual(0);
+  expect(answered.indexOf('/params')).toBeLessThan(answered.indexOf('/status'));
+  await expect(page.locator('footer')).toContainText('Waiting for mint start');
+  await expect(page.locator('footer')).not.toContainText('Offline');
+  await expect(page.getByText('Node is syncing with Bitcoin')).toHaveCount(0);
+
+  // The status page says it once, in the line above the page, and not that its data is unavailable.
+  await page.goto('/en/status');
+  await expect(page.getByText('waiting for minting to start at block 330980')).toHaveCount(1, { timeout: 25_000 });
+  await expect(page.locator('.status-loading')).toHaveCount(0);
+  await expect(page.locator('.status-data-error')).toHaveCount(0);
+  await expect(page.getByText('Node data is temporarily unavailable.')).toHaveCount(0);
+  await expect(page.locator('footer')).toContainText('Waiting for mint start');
+});

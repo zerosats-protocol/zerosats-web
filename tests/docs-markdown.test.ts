@@ -52,7 +52,7 @@ describe('document Markdown rendering', () => {
 
   it('right-aligns numeric market table cells but leaves fee recipients as text', async () => {
     const source = await readFile(resolve(contentRoot, 'en', '05-market.md'), 'utf8');
-    const html = renderDocumentMarkdown(source, 'en');
+    const html = renderDocumentMarkdown(source, 'en', 'signet');
 
     expect(html).toContain('<td class="doc-number">1–20</td>');
     expect(html).toContain('<td class="doc-number">1</td>');
@@ -168,7 +168,7 @@ describe('document Markdown rendering', () => {
 
   it('keeps similarly prefixed constant placeholders distinct', async () => {
     const source = await readFile(resolve(contentRoot, 'en', '05-market.md'), 'utf8');
-    const html = renderDocumentMarkdown(source, 'en');
+    const html = renderDocumentMarkdown(source, 'en', 'signet');
 
     expect(html).toContain('data-constant="PRICE_NO_BUYER_TIMEOUT_BLOCKS">36</a>');
     expect(html).toContain('data-constant="PRICE_DOWN_WINDOW_BLOCKS">144</a>');

@@ -5,8 +5,12 @@ import { spawnSync } from 'node:child_process';
 import { checkEntryGzipBudget } from './entry-gzip-budget.mjs';
 import { REQUIRED_VALIDATOR_COMMIT, assertValidatorCommit, assertValidatorExports } from './validator-exports.mjs';
 const configuredNetwork = process.env.VITE_ZSAT_NETWORK;
-if (!['mainnet', 'signet', 'regtest'].includes(configuredNetwork)) {
-  throw new TypeError('Production build requires VITE_ZSAT_NETWORK (mainnet, signet, or regtest).');
+if (!['mainnet', 'signet', 'regtest', 'rehearsal'].includes(configuredNetwork)) {
+  throw new TypeError('Production build requires VITE_ZSAT_NETWORK (mainnet, signet, regtest or rehearsal).');
+}
+// The rehearsal has no built-in origin: without one its wallet never opens (src/node/official-origin.ts).
+if (configuredNetwork === 'rehearsal' && !process.env.ZSAT_EXTRA_SIGNET_ORIGINS?.trim()) {
+  throw new TypeError('A rehearsal build requires ZSAT_EXTRA_SIGNET_ORIGINS, the origin of its own site.');
 }
 await assertValidatorExports();
 if (configuredNetwork === 'regtest' && !process.env.WEB_VALIDATOR_REF) {

@@ -99,7 +99,13 @@ export function useTransactionFlow(refreshSnapshot: () => Promise<unknown>, feeR
       }
       // A MINT whose referral is not the one entered: the confirmation shows what the builder found (mintReferral).
       if (state.status === 'failed' && state.mintReferral) {
-        setPendingTransaction({ summary: { ...summary, mintReferral: state.mintReferral }, onConfirmed });
+        setPendingTransaction({ summary: { ...summary, mintReferral: state.mintReferral, mintReferralStop: undefined },
+          onConfirmed });
+        return;
+      }
+      if (state.status === 'failed' && state.mintReferralStop) {
+        setPendingTransaction({ summary: { ...summary, mintReferral: undefined,
+          mintReferralStop: state.reason.messageKey }, onConfirmed });
         return;
       }
       setTransactionState(state);
@@ -166,6 +172,10 @@ export function useTransactionFlow(refreshSnapshot: () => Promise<unknown>, feeR
     },
     } : null);
   };
+  // The user's choice in the MINT confirmation: no referrer is paid, and the treasury gets the whole payment.
+  const mintWithoutReferral = () => setPendingTransaction((current) => (current?.summary.kind === 'mint' ? { ...current,
+    summary: { ...current.summary, mintReferral: undefined, mintReferralStop: undefined, mintWithoutReferral: true },
+  } : current));
   const retryReveal = async () => {
     if (transactionState?.status !== 'failed' || !transactionState.relayRetry) return;
     let sentTxid: string | undefined;
@@ -205,6 +215,7 @@ export function useTransactionFlow(refreshSnapshot: () => Promise<unknown>, feeR
     requestTransaction,
     cancelPendingTransaction,
     switchPendingTransferToSemi,
+    mintWithoutReferral,
     retryReveal,
     localBuyTxid,
   };

@@ -20,11 +20,20 @@ html:has(.home-page) { overflow-x: clip; }
      capped so it takes no more than the rest: the buy button stays on the first screen (second review, finding 4). */
   --hero-chrome: 470px;
 }
-/* With a rules-upgrade line over the page, the first screen gives up that line's height, so its foot (the buttons)
-   is not pushed below the window. */
-body:has(.upgrade-notice) .home-hero {
-  min-height: max(620px, min(calc(100vh - 117px), 925px));
-  min-height: max(620px, min(calc(100svh - 117px), 925px));
+/* With a rules-upgrade line or the rehearsal's line over the page, the first screen gives up that line's height, so
+   its foot (the buttons) is not pushed below the window. The rehearsal's text wraps: 35 px is one line, and each
+   further line adds 18 px (home-first-screen.spec.ts checks the buttons in every language). */
+body:has(.upgrade-notice, .rehearsal-notice) { --page-notice: 35px; }
+@media (max-width: 1024px) { body:has(.rehearsal-notice) { --page-notice: 53px; } }
+@media (max-width: 520px) { body:has(.rehearsal-notice):not(:lang(zh)) { --page-notice: 71px; } }
+@media (max-width: 399px) { body:has(.rehearsal-notice):is(:lang(ja), :lang(vi)) { --page-notice: 89px; } }
+@media (max-width: 339px) {
+  body:has(.rehearsal-notice):lang(zh) { --page-notice: 71px; }
+  body:has(.rehearsal-notice):lang(ko) { --page-notice: 89px; }
+}
+body:has(.upgrade-notice, .rehearsal-notice) .home-hero {
+  min-height: max(620px, min(calc(100vh - 82px - var(--page-notice)), 925px));
+  min-height: max(620px, min(calc(100svh - 82px - var(--page-notice)), 925px));
 }
 /* The Vietnamese copy runs about two lines longer. */
 :lang(vi) .home-hero { --hero-chrome: 545px; }
@@ -193,9 +202,9 @@ body:has(.upgrade-notice) .home-hero {
     background: none;
     --hero-stage-min: 150px;
   }
-  body:has(.upgrade-notice) .home-hero {
-    height: max(620px, min(calc(100vh - 117px), 925px));
-    height: max(620px, min(calc(100svh - 117px), 925px));
+  body:has(.upgrade-notice, .rehearsal-notice) .home-hero {
+    height: max(620px, min(calc(100vh - 82px - var(--page-notice)), 925px));
+    height: max(620px, min(calc(100svh - 82px - var(--page-notice)), 925px));
     min-height: min-content;
   }
   .home-hero-stage {
@@ -229,9 +238,9 @@ body:has(.upgrade-notice) .home-hero {
     height: max(560px, calc(100vh - 130px));
     height: max(560px, calc(100svh - 130px));
   }
-  body:has(.upgrade-notice) .home-hero {
-    height: max(560px, calc(100vh - 165px));
-    height: max(560px, calc(100svh - 165px));
+  body:has(.upgrade-notice, .rehearsal-notice) .home-hero {
+    height: max(560px, calc(100vh - 130px - var(--page-notice)));
+    height: max(560px, calc(100svh - 130px - var(--page-notice)));
   }
   .home-hero, :lang(vi) .home-hero { --hero-chrome: 640px; --hero-stage-min: 130px; }
   .home-hero-main .docs-testnet-notice { margin-bottom: 8px; line-height: 1.5; }

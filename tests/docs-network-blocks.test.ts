@@ -15,7 +15,11 @@ async function builtChapters(network: ZsatNetwork): Promise<Map<string, string>>
   const load = plugin.load as (id: string) => Promise<string>;
   const chapters = new Map<string, string>();
   for (const locale of DOCUMENT_LOCALES) {
-    for (const id of CHAPTER_IDS) chapters.set(`${locale}/${id}`, await load(`\0virtual:zerosats-docs/${locale}/${id}`));
+    for (const id of CHAPTER_IDS) {
+      const module = await load(`\0virtual:zerosats-docs/${locale}/${id}`);
+      // The renderer wraps the last words of a paragraph, which would split a phrase looked for below.
+      chapters.set(`${locale}/${id}`, module.replace(/<span class=\\"line-tail\\">(.*?)<\/span>/gu, '$1'));
+    }
   }
   return chapters;
 }
@@ -186,6 +190,64 @@ describe('documentation blocks for the test networks only', () => {
     const chapters = await builtChapters('mainnet');
     for (const [chapter, module] of chapters) {
       for (const phrase of Object.values(DEVELOPMENT_KEYS)) expect(module, chapter).not.toContain(phrase);
+    }
+  });
+
+  // The rehearsal of the launch: its first phase, its coins, its keys and its address, in no other build.
+  const REHEARSAL: Record<string, { phase: string; noValue: string; keys: string; alone: string }> = {
+    en: { phase: 'opens <strong>minting</strong> and <strong>referral registration</strong> only',
+      noValue: 'Rehearsal coins have no value', keys: 'could forge proofs on this network', alone: 'alone' },
+    'zh-CN': { phase: '第一段只开放<strong>铸造</strong>和<strong>引荐登记</strong>', noValue: '演练币没有价值',
+      keys: '在这个网络上有能力伪造证明', alone: '由项目方单方生成' },
+    'zh-TW': { phase: '第一階段只開放<strong>鑄造</strong>和<strong>引薦登記</strong>', noValue: '演練幣沒有價值',
+      keys: '在這個網路上有能力偽造證明', alone: '由專案方單方產生' },
+    ja: { phase: '第1段階で使えるのは<strong>ミント</strong>と<strong>紹介の登録</strong>だけ',
+      noValue: 'リハーサルのコインに価値はなく', keys: 'このネットワークで証明を偽造できます', alone: '単独で生成' },
+    ko: { phase: '1단계에서는 <strong>민팅</strong>과 <strong>소개 등록</strong>만', noValue: '리허설 코인은 가치가 없고',
+      keys: '이 네트워크에서 증명을 위조할 수 있습니다', alone: '단독으로' },
+    vi: { phase: 'chỉ mở <strong>đúc</strong> và <strong>đăng ký giới thiệu</strong>',
+      noValue: 'Coin diễn tập không có giá trị', keys: 'có thể giả mạo chứng minh trên mạng này', alone: 'một mình dự án' },
+  };
+
+  it('says on the rehearsal what is open, that its coins are void and who made its keys', async () => {
+    const chapters = await builtChapters('rehearsal');
+    for (const [locale, { phase, noValue, keys, alone }] of Object.entries(REHEARSAL)) {
+      const abstract = chapters.get(`${locale}/abstract`) as string;
+      for (const phrase of [phase, noValue, keys, alone]) expect(abstract, `${locale} ${phrase}`).toContain(phrase);
+      expect((chapters.get(`${locale}/design`) as string).toLowerCase(), locale).toContain(alone);
+      const guide = chapters.get(`${locale}/guide`) as string;
+      const keySection = guide.slice(guide.indexOf('id=\\"2-2\\"'), guide.indexOf('id=\\"2-3\\"'));
+      expect(keySection, locale).toContain('network: rehearsal - key-v1');
+      expect(keySection, locale).toContain('<a href=\\"https://preview.zerosats.com\\">');
+    }
+  });
+
+  // Every page shows "protocol rules N" from this metadata; the test networks start at 1, mainnet's rules at 4.
+  it('names the rule version the build network starts with, on every chapter and in the constants table', async () => {
+    for (const [network, version] of [['rehearsal', 4], ['mainnet', 4], ['signet', 1], ['regtest', 1]] as const) {
+      for (const [chapter, module] of await builtChapters(network)) {
+        expect(module, `${network} ${chapter}`).toContain(`"ruleVersion":"${version}"`);
+        expect(module, `${network} ${chapter}`).toContain(`data-rule-version=\\"${version}\\"`);
+        if (!chapter.endsWith('/reference')) continue;
+        expect(module, `${network} ${chapter}`)
+          .toContain(`>GENESIS_RULE_VERSION</th><td class=\\"doc-number\\">${version}</td>`);
+      }
+    }
+  });
+
+  it('keeps signet text out of the rehearsal build, and rehearsal text out of every other build', async () => {
+    for (const [chapter, module] of await builtChapters('rehearsal')) {
+      expect(module, chapter).not.toContain('signet.zerosats.com');
+      for (const phrase of Object.values(DEVELOPMENT_KEYS)) expect(module, chapter).not.toContain(phrase);
+    }
+    for (const network of ['mainnet', 'signet', 'regtest'] as const) {
+      for (const [chapter, module] of await builtChapters(network)) {
+        expect(module, `${network} ${chapter}`).not.toContain('preview.zerosats.com');
+        for (const { noValue, phase } of Object.values(REHEARSAL)) {
+          expect(module, `${network} ${chapter}`).not.toContain(noValue);
+          expect(module, `${network} ${chapter}`).not.toContain(phase);
+        }
+      }
     }
   });
 

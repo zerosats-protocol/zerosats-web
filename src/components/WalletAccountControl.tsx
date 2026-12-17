@@ -1,21 +1,13 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { ApiBalance, ApiRecentTransaction, TransactionSummary, ZsatApi } from '../api/types';
+import type { ApiRecentTransaction, TransactionSummary, ZsatApi } from '../api/types';
 import type { Locale } from '../i18n';
 import type { Translator } from '../pages/page-types';
 import { formatSensitiveIdentifier } from '../format/sensitive-identifier';
-import { formatWalletBalance } from '../pages/wallet-balance-display';
 import { getWalletSession, subscribeToCurrentWalletValue } from '../wallet/wallet-connection-state';
-import { accountBalanceText } from '../wallet/account-balance-text';
 import { balanceAfterRead, useKeptBalanceExpiry, type BalanceRead } from '../wallet/use-node-balance';
-import { Skeleton } from './Skeleton';
-import { CopyTextButton } from './CopyTextButton';
-import { WALLET_PANEL_HISTORY_ROWS, WalletRecentHistory } from './WalletRecentHistory';
-import { useSelectedOwnReferralCode } from '../referral/use-selected-own-referral-code';
-import { referralNeedsAttention } from '../referral/referral-attention';
-import { isNodeDataSource } from '../api/node-data-source';
 import { IS_DEMO_BUILD } from '../build-mode';
-import { ACTIVE_NETWORK } from '../node/network';
 import { routeWithoutLocale } from '../routing';
+import { useWalletAccountPanel } from './use-wallet-account-panel';
 import { subscribeToWalletReconnect } from '../wallet/wallet-reconnect-request';
 import { closeWalletPanelOnEscape, closeWalletPanelOnOutsidePointer } from './wallet-panel-events';
 import {
@@ -32,26 +24,8 @@ type Props = {
   legacyWalletOpenCount: number;
   onTransaction: (summary: TransactionSummary, onConfirmed?: () => void) => void;
   feeRateSatPerVb?: number | null;
+  phaseTwoOpen: boolean;
 };
-
-export function WalletPanelAddress({ address, unavailable, t }: {
-  address: string | null | undefined;
-  unavailable: string;
-  t: Translator;
-}) {
-  // Address and its small copy button share one line, like the referral code row.
-  return <span class="wallet-address-line">
-    <code title={address ?? undefined}>
-      {address ? formatSensitiveIdentifier(address) : unavailable}
-    </code>
-    {address && <CopyTextButton value={address} t={t} />}
-  </span>;
-}
-
-// The skeleton shows only while this wallet has no balance yet; a refresh keeps the last one on screen.
-export function accountBalanceSkeleton(loading: boolean, balance: ApiBalance | null): boolean {
-  return loading && balance === null;
-}
 
 export function walletPanelOpenAfterNavigation(
   event: 'route-change' | 'legacy-wallet-redirect' | 'connect-success',
@@ -62,7 +36,7 @@ export function walletPanelOpenAfterNavigation(
 }
 
 export function WalletAccountControl({ api, dataVersion, locale, t, onNavigate, pathname,
-  legacyWalletOpenCount, onTransaction, feeRateSatPerVb }: Props) {
+  legacyWalletOpenCount, onTransaction, feeRateSatPerVb, phaseTwoOpen }: Props) {
   const controlRef = useRef<HTMLDivElement>(null);
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
@@ -202,16 +176,7 @@ export function WalletAccountControl({ api, dataVersion, locale, t, onNavigate, 
   useEffect(() => subscribeToWalletReconnect(() => { void connect(); }), [busy]);
   const bitcoinAddress = session?.bitcoinAddress;
   const privateBalance = balanceRead?.address === (bitcoinAddress ?? '') ? balanceRead.value : null;
-  const zsatAmount = privateBalance
-    ? formatWalletBalance(privateBalance.availableZsat, privateBalance.availableAtomic, locale)
-    : null;
-  const pendingAmount = privateBalance
-    ? formatWalletBalance(privateBalance.pendingZsat, privateBalance.pendingAtomic, locale)
-    : null;
-  const hiddenOrValue = (value: string | null) => !visible ? '••••••' : value ?? '—';
-  // The referral entry is tagged when an identity still needs its payout address or a registration is waiting.
-  const ownReferral = useSelectedOwnReferralCode(open && isNodeDataSource, dataVersion);
-  const referralNeedsRegistration = referralNeedsAttention(ownReferral.selection);
+  const { Panel, failed: panelFailed } = useWalletAccountPanel(session !== null, open);
 
   return <div class="wallet-account-control" ref={controlRef}>
     {!session ? <button class="wallet-account-trigger" type="button" disabled={busy}
@@ -226,73 +191,12 @@ export function WalletAccountControl({ api, dataVersion, locale, t, onNavigate, 
     {notice && <p class="wallet-account-notice" role="alert">{notice}</p>}
     {session && open && <section id="wallet-account-panel" class="wallet-account-panel"
       aria-label={t('wallet.accountSummary')}>
-      <div class="wallet-account-panel-head">
-        <span>{t('wallet.accountSummary')} · {session.kind === 'demo'
-          ? t('wallet.demoAccount') : t(`wallet.networkName.${ACTIVE_NETWORK}`)}</span>
-        <button type="button" onClick={() => setWalletBalanceVisible(!visible)}>
-          {visible ? t('wallet.hideBalance') : t('wallet.showBalance')}
-        </button>
-      </div>
-      <div class="wallet-account-balances">
-        <strong class="wallet-balance-main">{visible && accountBalanceSkeleton(privateBalanceLoading, privateBalance)
-          ? <Skeleton width="10ch" height="1em" label={t('wallet.balance')} />
-          : hiddenOrValue(zsatAmount === null ? null : `${zsatAmount} ZSAT`)}</strong>
-        <div class="wallet-balance-sub">BTC {accountBalanceText(btcSats, visible, locale, 'sats')}</div>
-      </div>
-      <div class="wallet-account-addresses">
-        <div class="wallet-address-row">
-          <span class="wallet-address-label">{t('wallet.bitcoinAddress')}</span>
-          <WalletPanelAddress address={bitcoinAddress} unavailable={t('wallet.addressUnavailable')} t={t} />
-        </div>
-        <div class="wallet-address-row">
-          <span class="wallet-address-label">{t('wallet.myZsatAddress')}</span>
-          <WalletPanelAddress address={zsatAddress} unavailable={t('wallet.addressUnavailable')} t={t} />
-        </div>
-      </div>
-      <div class="wallet-account-holdings">
-        <span>{t('wallet.pendingTitle')} {visible && privateBalanceLoading
-          ? <Skeleton width="6ch" height="1em" label={t('wallet.pendingTitle')} />
-          : hiddenOrValue(pendingAmount === null ? null : `${pendingAmount} ZSAT`)}</span>
-        <span>{t('wallet.privacyVouchers')} {visible && privateBalanceLoading
-          ? <Skeleton width="3ch" height="1em" label={t('wallet.privacyVouchers')} />
-          : accountBalanceText(privateBalance?.voucherCount ?? null, visible, locale, '')}</span>
-      </div>
-      <div class="wallet-account-recent">
-        {isNodeDataSource ? <WalletRecentHistory t={t} locale={locale} refreshKey={dataVersion} onViewAll={() => {
-          setOpen(false);
-          onNavigate('market/history');
-        }} /> : <>
-          <div class="wallet-account-row compact">
-            <span>{t('wallet.recentTransactions')}</span>
-            {recentTransactions.length === 0 && <span>{t('wallet.noRecentTransactions')}</span>}
-          </div>
-          {recentTransactions.slice(0, WALLET_PANEL_HISTORY_ROWS).map((transaction) => <div
-            class="wallet-account-row compact" key={transaction.id}>
-            <span>{t(`transaction.${transaction.kind}`)}</span>
-            <span>{t('wallet.confirmedAt', { height: transaction.height })}</span>
-          </div>)}
-        </>}
-      </div>
-      <div class="wallet-account-footer">
-        {(privateBalance?.pendingAtomic ?? privateBalance?.pendingZsat ?? 0n) > 0n &&
-          <button class="wallet-account-details" type="button" onClick={() => {
-            setOpen(false);
-            onNavigate('claim');
-          }}>{t('home.claim')} →</button>}
-        <button class="wallet-account-details" type="button" onClick={() => {
-          setOpen(false);
-          onNavigate('transfer');
-        }}>{t('home.ctaTransfer')} →</button>
-        <button class="wallet-account-details" type="button" onClick={() => {
-          setOpen(false);
-          onNavigate('referral');
-        }}>{t('nav.referral')} →{referralNeedsRegistration
-          && <span class="wallet-account-tag">{t('wallet.referralNeedsRegistration')}</span>}</button>
-        <button class="wallet-account-details" type="button" onClick={() => {
-          void import('../wallet/connect-wallet').then(({ disconnectWallet }) => disconnectWallet());
-          setOpen(false);
-        }}>{t('wallet.disconnect')}</button>
-      </div>
+      {Panel ? <Panel session={session} visible={visible} btcSats={btcSats} balance={privateBalance}
+        balanceLoading={privateBalanceLoading} zsatAddress={zsatAddress} recentTransactions={recentTransactions}
+        dataVersion={dataVersion} locale={locale} t={t} phaseTwoOpen={phaseTwoOpen} onNavigate={onNavigate}
+        onClose={() => setOpen(false)} />
+        : <p role={panelFailed ? 'alert' : 'status'}>{t(panelFailed ? 'errors.siteModuleUnavailable'
+          : 'common.loading')}</p>}
     </section>}
   </div>;
 }

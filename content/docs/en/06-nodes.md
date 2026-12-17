@@ -4,6 +4,11 @@ number: "6"
 title: Nodes
 ---
 
+<!-- rehearsal-only -->
+> [!NOTE]
+> The first phase does not open the staking, unstaking and node income this chapter describes. They wait for the second phase.
+<!-- /rehearsal-only -->
+
 Nodes replay Bitcoin, serve ledger data to wallets, relay full-privacy transactions and publish signed checkpoints. Anyone can run one. Staked nodes also earn bitcoin from market fees and voucher relays.
 
 ## 6.1 What a node does

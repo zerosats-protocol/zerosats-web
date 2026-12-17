@@ -29,6 +29,22 @@ describe('node transaction backend', () => {
     expect(calls).toEqual(['accounts', 'requestAccounts', 'utxos']);
   });
 
+  // The same Bitcoin account may hold listing anchors (330 sats) on the signet network.
+  it('never funds a rehearsal transaction with a 330-sat output', async () => {
+    const script = `5120${'11'.repeat(32)}`;
+    const sizes = [330, 331, 329, 9_000, 330];
+    const fundingWallet = new UnisatAdapter({
+      getAccounts: async () => [account.address], requestAccounts: async () => [account.address],
+      getBitcoinUtxos: async () => sizes.map((satoshis, vout) => ({ txid: 'ab'.repeat(32), vout, satoshis,
+        scriptPk: script })),
+    });
+    const funding = async (network: 'rehearsal' | 'signet' | 'mainnet') => (await new NodeTxBackend({
+      network, wallet: fundingWallet, account, nodes: [node({})] }).fundingUtxos()).map((utxo) => utxo.amountSats);
+    expect(await funding('rehearsal')).toEqual(['331', '329', '9000']);
+    expect(await funding('signet')).toEqual(sizes.map(String));
+    expect(await funding('mainnet')).toEqual(sizes.map(String));
+  });
+
   it('reports a rejected unlock and an empty post-unlock UTXO response separately', async () => {
     const lockedWallet = new UnisatAdapter({ getAccounts: async () => [],
       requestAccounts: async () => { throw new Error('cancel'); }, getBitcoinUtxos: async () => [] });

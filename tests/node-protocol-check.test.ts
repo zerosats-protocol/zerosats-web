@@ -5,7 +5,8 @@ import btcParams from './fixtures/node-api-regtest/params-btc-10pct.json';
 // /params of validator c10d5a6dd, before the MINT referral modes (paramsView of its e2e1/src/consensus-params.mjs).
 import c10d5a6ddParams from './fixtures/params-c10d5a6dd.json';
 import * as params from 'zerosats-validator/consensus/params';
-import { checkNodeParams, checkNodeProtocolData, checkNodeStatus } from '../src/node/protocol-check';
+import { checkNodeParams } from '../src/node/params-check';
+import { checkNodeProtocolData, checkNodeStatus } from '../src/node/protocol-check';
 
 const serializedParams = nodeParamsView();
 
@@ -71,6 +72,22 @@ describe('node protocol checks', () => {
     expect(checkNodeParams(c10d5a6ddParams, 'signet')).toEqual({ ok: false, code: 'STATUS_VIEW_MISMATCH',
       field: 'params.BTC_REFERRAL_ZSAT_PER_SHARE' });
     expect(checkNodeParams(serializedParams, 'signet')).toEqual({ ok: true });
+  });
+
+  // A validator release that adds a network (653cde6c5: rehearsal) reports one more entry in each per-network table. The
+  // recorded /params are from before it, this build's from after it.
+  it('compares the tables of every network only at the network in use', () => {
+    const values = JSON.parse(JSON.stringify(serializedParams)) as Record<string, Record<string, unknown>>;
+    expect(values.ADDRESS_HRP).toHaveProperty('rehearsal');
+    const newer = { ...values, ADDRESS_HRP: { ...values.ADDRESS_HRP, futurenet: 'fzsat' } };
+    expect(checkNodeParams(newer, 'signet')).toEqual({ ok: true });
+    const changed = { ...values, ADDRESS_HRP: { ...values.ADDRESS_HRP, signet: 'other' } };
+    expect(checkNodeParams(changed, 'regtest')).toEqual({ ok: true });
+    expect(checkNodeParams(changed, 'signet')).toEqual({ ok: false, code: 'STATUS_VIEW_MISMATCH',
+      field: 'params.ADDRESS_HRP' });
+    const { signet: _signet, ...withoutSignet } = values.NETWORK_MINT_PARAMETERS;
+    expect(checkNodeParams({ ...values, NETWORK_MINT_PARAMETERS: { ...withoutSignet, signet: null } }, 'signet'))
+      .toEqual({ ok: false, code: 'STATUS_VIEW_MISMATCH', field: 'params.NETWORK_MINT_PARAMETERS' });
   });
 
   it('rejects a network mismatch with the validator field name', () => {

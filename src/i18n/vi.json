@@ -26,6 +26,9 @@
     "protocolValueUnset": "Giá trị giao thức chưa được đặt: {field}.",
     "nodeReadOnly": "Nút đã kết nối này chỉ hỗ trợ đọc dữ liệu và chuyển tiếp giao dịch thô.",
     "walletSignatureNotDeterministic": "Ví của bạn trả về hai chữ ký khác nhau cho cùng một thông điệp, nên địa chỉ ZSAT tạo lúc này có thể không khôi phục được sau này. Chưa có khóa nào được tạo. Hãy thử lại; nếu vẫn lặp lại, hãy dùng ví khác.",
+    "walletPublicKeyUnavailable": "Ví của bạn không đưa khóa công khai của tài khoản này nên không thể kiểm tra chữ ký. Chưa có khóa nào được tạo. Hãy thử lại hoặc dùng ví khác.",
+    "walletPublicKeyNotForAddress": "Khóa công khai ví đưa ra không thuộc địa chỉ Taproot đang kết nối. Chưa có khóa nào được tạo. Hãy kết nối lại tài khoản; nếu vẫn vậy, hãy dùng ví khác.",
+    "walletSignatureNotByAccount": "Chữ ký này không do tài khoản đang kết nối tạo ra. Chưa có khóa nào được tạo. Hãy kết nối lại tài khoản; nếu vẫn vậy, hãy dùng ví khác.",
     "noteScanUnavailable": "Không đọc được số dư và các bản ghi chờ nhận từ nút. Vui lòng thử lại sau.",
     "payoutScriptInUseByStake": "Địa chỉ này đã nhận thanh toán của nút. Hãy nhập địa chỉ Taproot khác.",
     "relayQuoteRequired": "Riêng tư hoàn toàn cần báo giá phí từ một nút trước. Vui lòng thử lại sau giây lát.",
@@ -129,9 +132,20 @@
     "singleNodeCompared": "Trong các nút đã trả lời chỉ có một nút so sánh được, nên đúc, mua phiếu, stake, niêm yết, mua và chuyển tạm dừng: một nút không tự quyết định một khoản thanh toán. Chưa có giao dịch nào được tạo; hãy thử lại khi có thêm nút đồng thuận.",
     "mintReferralUnconfirmed": "Các nút chưa thống nhất về địa chỉ nhận của người giới thiệu cho lần đúc này. Chưa có gì được gửi. Hãy thử lại sau giây lát.",
     "mintReferralModeMismatch": "Các nút đang chạy quy tắc đúc khác với trang này. Chưa có gì được gửi. Hãy tải lại trang; nếu vẫn vậy, phiên bản của nút hoặc của trang đã cũ.",
-    "mintReferralChanged": "Mã giới thiệu của lần đúc này không phải mã bạn đã nhập. Chưa có gì được gửi. Hãy xem lại và xác nhận lần nữa."
+    "mintReferralChanged": "Mã giới thiệu của lần đúc này không phải mã bạn đã nhập. Chưa có gì được gửi. Hãy xem lại và xác nhận lần nữa.",
+    "mintReferralChangedSigned": "Đăng ký của người giới thiệu, hoặc người giới thiệu gắn với địa chỉ thanh toán của bạn, đã thay đổi trong lúc ví của bạn ký. Chưa có gì được gửi.",
+    "mintReferralInFlight": "Ví này còn một lần đúc trả cho người giới thiệu khác chưa được xác nhận. Nếu cả hai cùng được xác nhận, lần sau sẽ nhận ít hơn khoảng 10%. Chưa có gì được gửi. Hãy đợi lần trước được xác nhận.",
+    "mintChangeIsReferrer": "Địa chỉ nhận của người giới thiệu chính là địa chỉ thanh toán của bạn nên không thể trả. Chưa có gì được gửi."
+  },
+  "launchPhase": {
+    "closed": "Chưa mở",
+    "body": "Giai đoạn đầu chỉ mở đúc và đăng ký giới thiệu. Các chức năng khác sẽ mở ở giai đoạn hai.",
+    "mintEnded": "Đã kết thúc đúc, giai đoạn hai chưa mở",
+    "heightUnset": "Thời điểm mở giai đoạn hai chưa được ấn định.",
+    "heightSet": "Giai đoạn hai mở sớm nhất từ khối {height}, và chỉ sau khi đúc kết thúc."
   },
   "network": {
+    "rehearsalNotice": "Đây là bản diễn tập. Coin ở đây không có giá trị. Khóa chứng minh do một mình dự án tạo ra, nên dự án có thể giả mạo chứng minh trên mạng này.",
     "protocolWarning": "Dữ liệu của nút đã bị loại bỏ vì {field} không khớp với giao thức.",
     "connecting": "Đang kết nối với các nút…",
     "nodeSyncing": "Nút đang đồng bộ với Bitcoin",
@@ -346,6 +360,18 @@
       "OTHER": "Không thể trả tiền giới thiệu cho mã bạn đã nhập."
     },
     "referralNotPaidAllToProject": "Lần đúc này không trả tiền giới thiệu: toàn bộ khoản thanh toán vào ngân quỹ dự án. Xác nhận để đúc không có người giới thiệu, hoặc quay lại.",
+    "youReceive": "Bạn nhận",
+    "referralBound": "Địa chỉ thanh toán của bạn đã gắn với một người giới thiệu, nên lần đúc này trả {sats} (10% khoản thanh toán) vào địa chỉ {address} của người đó. Phần còn lại vào ngân quỹ dự án.",
+    "referralRisk": "Nếu giới thiệu còn hợp lệ khi lần đúc được xác nhận, bạn nhận {full} ZSAT. Nếu lúc đó không hợp lệ, bạn chỉ nhận khoảng {reduced} ZSAT (90%) và bitcoin đã trả không được hoàn lại. Khi ký không thể bảo đảm điều này, hãy để giao dịch sớm được xác nhận. Để tránh rủi ro, hãy đúc không kèm giới thiệu: ngân quỹ nhận toàn bộ và bạn nhận {full} ZSAT.",
+    "continueWithoutReferral": "Tiếp tục không giới thiệu (ngân quỹ nhận toàn bộ)",
+    "referralStopChoice": "Bạn có thể quay lại, xác nhận để thử lại, hoặc tiếp tục không kèm giới thiệu. Trang không tự bỏ giới thiệu thay bạn.",
+    "withoutReferral": "Lần đúc này không trả cho người giới thiệu nào: toàn bộ khoản thanh toán vào ngân quỹ dự án và bạn nhận đủ số ZSAT.",
+    "shortfall": "Giới thiệu không hợp lệ khi lần đúc này được xác nhận. Bạn nhận {received} ZSAT, ít hơn {missing} ZSAT so với lúc xác nhận. Bitcoin đã trả không được hoàn lại.",
+    "shortfallReason": {
+      "SELF": "Lúc đó địa chỉ nhận của người giới thiệu là địa chỉ của bạn, hoặc đó là mã của chính bạn.",
+      "PAYOUT_OUTPUT_MISMATCH": "Lúc đó người giới thiệu đã đổi địa chỉ nhận.",
+      "OTHER": "Trạng thái của người giới thiệu trên chuỗi đã thay đổi sau khi bạn ký."
+    },
     "referralPaid": "Lần đúc này trả {sats} (10% khoản thanh toán) vào địa chỉ {address} của người giới thiệu. Phần còn lại vào ngân quỹ dự án. Xác nhận để ký, hoặc quay lại.",
     "referralBtc": "Khi có mã giới thiệu, 10% khoản thanh toán đúc được trả vào địa chỉ đã đăng ký của người giới thiệu ngay trong cùng giao dịch, phần còn lại vào ngân quỹ dự án. Khi không có mã, hoặc mã không thể được trả, toàn bộ khoản thanh toán vào ngân quỹ. Màn hình xác nhận cho biết trường hợp nào trước khi bạn ký.",
     "referralSplit": "Phân chia giới thiệu",
@@ -420,8 +446,6 @@
     "eyebrow": "VÍ / GHI CHÚ RIÊNG TƯ",
     "privateAction": "THAO TÁC RIÊNG TƯ",
     "extensionNotFound": "Không tìm thấy ví Bitcoin được hỗ trợ trong trình duyệt này.",
-    "networkMainnet": "mainnet",
-    "networkSignet": "signet",
     "switchNetworkRequired": "Hãy chuyển ví của bạn sang {network} để kết nối",
     "taprootRequired": "Hãy chuyển ví của bạn sang địa chỉ Taproot ({prefix}…) để kết nối. UniSat: Settings → Address Type → Taproot. OKX Wallet: chuyển địa chỉ Bitcoin của tài khoản sang Taproot.",
     "connectFailed": "Không thể hoàn tất kết nối ví.",
@@ -442,7 +466,8 @@
     "networkName": {
       "mainnet": "Bitcoin mainnet",
       "signet": "Mạng thử nghiệm Signet",
-      "regtest": "Mạng cục bộ Regtest"
+      "regtest": "Mạng cục bộ Regtest",
+      "rehearsal": "Mạng diễn tập (trên Bitcoin signet)"
     },
     "recentTransactions": "Giao dịch gần đây",
     "noRecentTransactions": "Chưa có giao dịch nào được xác nhận.",

@@ -69,7 +69,7 @@ describe('network configuration and wallet error copy', () => {
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(
-      'Production build requires VITE_ZSAT_NETWORK (mainnet, signet, or regtest).',
+      'Production build requires VITE_ZSAT_NETWORK (mainnet, signet, regtest or rehearsal).',
     );
   });
 
@@ -153,6 +153,7 @@ describe('network configuration and wallet error copy', () => {
       'REFERRER_PAYOUT_UNCHANGED',
       'REFERRER_PAYOUT_IS_STAKE_SCRIPT',
       'STAKE_PAYOUT_IS_REFERRER_SCRIPT',
+      'PHASE_TWO_NOT_OPEN',
       'WALLET_SIGNATURE_FAILED',
       'WALLET_REQUEST_REJECTED',
       'LIST_LOT_BELOW_MINIMUM',
@@ -161,6 +162,9 @@ describe('network configuration and wallet error copy', () => {
       'UNOFFICIAL_ORIGIN',
       'SIGNATURE_BYTES_INVALID',
       'WALLET_SIGNATURE_NOT_DETERMINISTIC',
+      'WALLET_PUBLIC_KEY_UNAVAILABLE',
+      'WALLET_PUBLIC_KEY_NOT_FOR_ADDRESS',
+      'WALLET_SIGNATURE_NOT_BY_ACCOUNT',
       'STATUS_VIEW_MISMATCH',
       'BUY_DATA_UNVERIFIED',
       'BUY_DATA_RETRY_LATER',
@@ -243,6 +247,10 @@ describe('network configuration and wallet error copy', () => {
       'MINT_REFERRAL_MISMATCH',
       'MINT_REFERRAL_MODE_MISMATCH',
       'MINT_REFERRAL_CHANGED',
+      'MINT_WITHOUT_REFERRAL_UNSUPPORTED',
+      'MINT_REFERRAL_CHANGED_AFTER_SIGNING',
+      'MINT_REFERRAL_IN_FLIGHT',
+      'MINT_CHANGE_IS_REFERRER_SCRIPT',
       'FEE_RATES_DISAGREE',
       'NETWORK_FEE_CHANGED',
       'CLAIM_TOO_MANY_OWNERS',

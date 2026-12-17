@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { ZsatApi } from '../api/types';
 import type { Locale } from '../i18n';
+import { isPhaseTwoOpen } from '../node/launch-phase';
+import { ACTIVE_NETWORK } from '../node/network';
 import type { NodeSnapshot } from '../node/snapshot-types';
 import type { Translator } from '../pages/page-types';
 import { isNodeDataSource } from '../api/node-data-source';
@@ -12,6 +14,7 @@ import { isWalletBalanceVisible, subscribeToCurrentWalletBalanceVisibility } fro
 import { readNodeWalletCursor } from '../api/node-wallet-balance';
 import { MintStagePrices } from './MintStagePrices';
 import { MintCostDetails } from './MintCostDetails';
+import { MintShortfallNotices } from './MintShortfallNotices';
 import { NetworkFee } from './NetworkFee';
 import { getMintPricing } from '../mint/pricing';
 import { VOUCHER_PRICE_SATS, VOUCHERS_PER_MINT } from 'zerosats-validator/consensus/params';
@@ -59,9 +62,11 @@ export function MintEndedResults(props: {
     || (balance?.pendingVoucherCount ?? 0n) > 0n;
 
   return <>
+    <MintShortfallNotices dataVersion={dataVersion} locale={locale} t={t} />
     <MintEndedSummary locale={locale} t={t} snapshot={snapshot} soldShares={soldShares}
       onNavigate={onNavigate} hasShare={mintShareCount !== null && mintShareCount > 0}
-      shareAmount={visible ? mintShareCount?.toLocaleString(locale) ?? '' : '••••••'} connected={Boolean(hasPending)} />
+      shareAmount={visible ? mintShareCount?.toLocaleString(locale) ?? '' : '••••••'}
+      connected={Boolean(hasPending) && isPhaseTwoOpen(ACTIVE_NETWORK, snapshot.launchPhase)} />
     {address && <BalanceReadFailure state={balanceRead} t={t} />}
   </>;
 }

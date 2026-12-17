@@ -34,7 +34,7 @@ describe('the referral input of a MINT', () => {
     for (const mint of [{}, { referralMode: 'zsat-note-v1' }]) {
       await expect(mintReferralInput({ kind: 'mint', outputs: [], networkFeeSats: 1n, burnSats: 0n,
         mintReferralCode: code }, { mint }, payer, 'regtest'))
-        .resolves.toEqual({ btc: false, requestedReferrerPk: '12345', options: {} });
+        .resolves.toMatchObject({ btc: false, requestedReferrerPk: '12345', options: {} });
     }
     expect(mocks.read).not.toHaveBeenCalled();
   });
@@ -46,6 +46,26 @@ describe('the referral input of a MINT', () => {
       options: { confirmedMintReferral: { agreedNodes: 2 } } });
     expect(mocks.read.mock.calls[0][0]).toMatchObject({ payerScriptHex: payerHex, referrerPk: '12345',
       endpoints: [{ apiUrl: 'http://node-1.test' }, { apiUrl: 'http://node-2.test' }] });
+  });
+
+  // The confirmation was signed on these facts; the wallet's window may have been open for long.
+  it('is read again once the wallet signed, and refused when the facts changed or no longer agree', async () => {
+    const input = () => mintReferralInput({ kind: 'mint', outputs: [], networkFeeSats: 1n, burnSats: 0n,
+      mintReferralCode: code }, { mint: { referralMode: 'btc-10pct' } }, payer, 'regtest');
+    const unchanged = await input();
+    await expect(unchanged.requireUnchanged()).resolves.toBeUndefined();
+    expect(mocks.read).toHaveBeenCalledTimes(2);
+    const changed = await input();
+    mocks.read.mockResolvedValue({ facts: '{"payout":"another"}', agreedNodes: 2, tradeable: true });
+    await expect(changed.requireUnchanged()).rejects.toMatchObject({ code: 'MINT_REFERRAL_CHANGED_AFTER_SIGNING' });
+  });
+
+  it('is only the choice, without a read, when the user mints without a referral', async () => {
+    const input = await mintReferralInput({ kind: 'mint', outputs: [], networkFeeSats: 1n, burnSats: 0n,
+      mintReferralCode: code, mintWithoutReferral: true }, { mint: { referralMode: 'btc-10pct' } }, payer, 'regtest');
+    expect(input).toMatchObject({ btc: true, requestedReferrerPk: null, options: { withoutReferral: true } });
+    await input.requireUnchanged();
+    expect(mocks.read).not.toHaveBeenCalled();
   });
 
   it('is refused when a node reports a rule this network does not run, or the nodes disagree', async () => {

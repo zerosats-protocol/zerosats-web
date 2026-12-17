@@ -17,7 +17,8 @@ export function StatusOverview({ status, locale, t }: StatusOverviewProps) {
     </div>
     <div class="status-overview-card">
       <span>{t('statusPage.phase')}</span>
-      <strong>{t(`stage.${status.stage}`)}</strong>
+      <strong>{t(status.phaseTwoOpen || status.stage === 'mint' ? `stage.${status.stage}`
+        : 'launchPhase.mintEnded')}</strong>
     </div>
     <div class="status-overview-card">
       <span>{t('statusPage.sharesSold')}</span>

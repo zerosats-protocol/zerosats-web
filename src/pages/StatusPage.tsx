@@ -30,7 +30,7 @@ type StatusPageProps = {
 export function StatusPage({ api, locale, t }: StatusPageProps) {
   const [status, setStatus] = useState<ApiNetworkStatus | null>(null);
   const [offline, setOffline] = useState(false);
-  const [errorMessageKey, setErrorMessageKey] = useState('statusPage.nodeOffline');
+  const [errorMessageKey, setErrorMessageKey] = useState<string | null>('statusPage.nodeOffline');
   const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
   const [nodeDirectory, setNodeDirectory] = useState<NodeDirectory | null>(null);
   const [nodeCheckFailed, setNodeCheckFailed] = useState(false);
@@ -82,7 +82,7 @@ export function StatusPage({ api, locale, t }: StatusPageProps) {
         {t('statusPage.updatedAt', { time: lastCheckedAt.toLocaleTimeString(locale) })}
       </time>}
     </div>}
-    {offline && <p class="status-data-error" role="alert">{t(errorMessageKey)}</p>}
+    {offline && errorMessageKey !== null && <p class="status-data-error" role="alert">{t(errorMessageKey)}</p>}
     {!status && !offline && <p class="status-loading" role="status">{t('statusPage.loading')}</p>}
     {status && <>
       <StatusOverview status={status} locale={locale} t={t} />

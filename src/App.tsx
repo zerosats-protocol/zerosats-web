@@ -58,7 +58,7 @@ export function App() {
     refreshFullTransferQuote,
     startTransaction,
     requestTransaction,
-    switchPendingTransferToSemi,
+    switchPendingTransferToSemi, mintWithoutReferral,
     retryReveal,
     localBuyTxid,
   } = useTransactionFlow(refreshSnapshot, snapshot.feeRateSatPerVb);
@@ -267,7 +267,7 @@ export function App() {
       pageName={pageName} pathname={pathname} legacyWalletOpenCount={legacyWalletOpenCount}
       onTransaction={requestTransaction} feeRateSatPerVb={snapshot.feeRateSatPerVb}
       height={!isNodeDataSource || hasNodeData ? snapshot.height : null}
-      t={t} onNavigate={navigate} onChangeLocale={changeLocale} />
+      launchPhase={snapshot.launchPhase} t={t} onNavigate={navigate} onChangeLocale={changeLocale} />
     {IS_DEMO_BUILD && <DevControl stage={stage} t={t} onChangeStage={changeStage} />}
     <WalletLivenessNotice t={t} onReconnect={() => navigate('wallet')} />
     <UpgradeNotice snapshot={snapshot} dataVersion={dataVersion} locale={locale} t={t} />
@@ -289,7 +289,7 @@ export function App() {
       onBuyVouchers={() => { void cancelPendingTransaction().then((cancelled) => {
         if (cancelled) navigate('vouchers/buy');
       }); }}
-      onSwitchSemi={() => void switchPendingTransferToSemi()}
+      onSwitchSemi={() => void switchPendingTransferToSemi()} onWithoutReferral={mintWithoutReferral}
       onRetryReveal={() => void retryReveal()}
       onDismissStatus={() => setTransactionState(null)} /></Suspense>
     <SiteFooter locale={locale} t={t} navigate={navigate} artifactHash={artifactHash}

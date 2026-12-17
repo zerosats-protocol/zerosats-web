@@ -178,6 +178,9 @@ export function MintSection({ status, locale, t }: StatusSectionProps) {
 }
 
 export function MarketSection({ status, locale, t }: StatusSectionProps) {
+  if (!status.phaseTwoOpen) return <StatusSection title={t('statusPage.market')}>
+    <p class="status-note">{t('launchPhase.closed')}</p>
+  </StatusSection>;
   return <StatusSection title={t('statusPage.market')}>
     <StatusRow t={t} label={t('statusPage.marketPrice')}
       value={status.marketPriceSatsPerZsat === null

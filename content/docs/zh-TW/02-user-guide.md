@@ -22,6 +22,14 @@ title: 使用指南
 3. **買入 ZSAT**：signet 的鑄造期已經結束，測試 ZSAT 只能在市場買入（2.7）。每個包的總價不少於 {{const:MIN_LOT_PRICE_SATS}} sats，每筆買入另付 {{const:BUYER_FIXED_FEE_SATS}} sats，再加網路手續費。按水龍頭目前的額度，每天最多約 50,000 sats，攢夠一包至少要 3 天。
 <!-- /signet-only -->
 
+<!-- rehearsal-only -->
+### 在演練網站上操作
+
+1. **錢包**：把錢包的網路切換到 signet，並使用 Taproot 位址（`tb1p` 開頭）。
+2. **signet 比特幣**：從公共水龍頭 <https://bitcoinsignetfaucet.com> 領取，填入你的 `tb1p` 位址。這個水龍頭由第三方營運，不屬於零聰；額度以它的頁面為準。
+3. **現在能做的**：鑄造（2.3）和引薦登記（2.8）。2.4 到 2.7 的領取、轉帳和買賣還沒有開放。
+<!-- /rehearsal-only -->
+
 ## 2.2 連線並生成 ZSAT 金鑰
 
 第一次連線時，網站會請你的比特幣錢包簽署下面這段文字：
@@ -37,6 +45,10 @@ network: mainnet - key-v1
 <!-- signet-only -->
 測試網的網址是 <https://signet.zerosats.com>。它是 zerosats.com 下的子網域，在這裡簽這段文字是正常的；主網的網站就是 zerosats.com 本身。其他任何網址，包括拼寫相近的網域，都不要簽。
 <!-- /signet-only -->
+
+<!-- rehearsal-only -->
+在演練網站上，這一行是 `network: rehearsal - key-v1`。演練網站的網址是 <https://preview.zerosats.com>。它是 zerosats.com 下的子網域，在這裡簽這段文字是正常的；主網的網站就是 zerosats.com 本身。其他任何網址，包括拼寫相近的網域，都不要簽。
+<!-- /rehearsal-only -->
 
 這段文字的意思是：只在 zerosats.com 簽名；這個簽名會生成你的 ZSAT 私鑰；其他任何網站要求簽這段文字都是釣魚。
 

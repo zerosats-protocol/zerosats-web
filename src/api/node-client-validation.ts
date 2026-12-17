@@ -1,4 +1,4 @@
-import * as consensusParams from 'zerosats-validator/consensus/params';
+import { BN254_SCALAR_MODULUS } from 'zerosats-validator/consensus/params';
 import { NodeApiError, loadSiteModule } from './node-client-errors';
 import { waitingForStart } from './node-waiting-for-start';
 import { mintStartHeight } from '../node/network-params';
@@ -37,7 +37,7 @@ export const MAX_SCAN_BLOCKS_PER_PAGE = 144;
 export const MAX_RELAY_TX_HEX_CHARS = 800_000;
 const FIELD_PATTERN = /^(0|[1-9][0-9]{0,77})$/;
 export function requireFieldElement(value: string, label: string): string {
-  if (!FIELD_PATTERN.test(value) || BigInt(value) >= consensusParams.BN254_SCALAR_MODULUS) {
+  if (!FIELD_PATTERN.test(value) || BigInt(value) >= BN254_SCALAR_MODULUS) {
     throw new NodeApiError('INVALID_PARAMETER', `${label} must be a canonical decimal field element`);
   }
   return value;

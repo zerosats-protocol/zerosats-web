@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { NodeApiClient, NodeApiError } from '../src/api/node-client';
-import { checkNodeParams } from '../src/node/protocol-check';
+import { checkNodeParams } from '../src/node/params-check';
 import { MAX_CLAIM_OWNERS } from 'zerosats-validator/consensus/params';
 import { TAPROOT_NUMS_KEY } from 'zerosats-validator/consensus/browser';
 import * as consensusParams from 'zerosats-validator/consensus/params';

@@ -54,9 +54,16 @@ export default defineConfig({
         '**/regtest-nodes-referral-batch.spec.ts', '**/regtest-nodes-wallet-panel-shots.spec.ts',
         '**/regtest-nodes-refund-spend.spec.ts', '**/regtest-nodes-btc-*.spec.ts',
         '**/regtest-nodes-mint-in-flight.spec.ts', '**/regtest-nodes-reorg.spec.ts',
-        '**/regtest-nodes-sent-notice.spec.ts',
+        '**/regtest-nodes-sent-notice.spec.ts', '**/rehearsal-*.spec.ts',
         // Hours long (two rule upgrades): run on its own, not with the thirteen files above.
         '**/regtest-nodes-upgrade.spec.ts'],
+    },
+    {
+      // The rehearsal's own proof keys and what its first phase shows, on a rehearsal dev server: E2E_WEB_SERVERS="--port 4280".
+      name: 'rehearsal-proofs',
+      testMatch: '**/rehearsal-*.spec.ts',
+      use: { ...devices['iPhone 13'], browserName: 'chromium', baseURL: 'http://127.0.0.1:4280', trace: 'retain-on-failure',
+        launchOptions: { args: ['--no-proxy-server'] } },
     },
     {
       name: 'regtest-flow',
@@ -140,6 +147,14 @@ export default defineConfig({
       // SIGTERM lets the dev server stop its regtest bitcoind and remove the datadir (Vite runs directly, see above).
       gracefulShutdown: { signal: 'SIGTERM', timeout: 60_000 },
       env: { no_proxy: '127.0.0.1,localhost', NO_PROXY: '127.0.0.1,localhost', ZSAT_E2E: '1' },
+    },
+    {
+      command: 'node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 4280 --strictPort',
+      url: 'http://127.0.0.1:4280',
+      reuseExistingServer: false,
+      timeout: 30_000,
+      env: { no_proxy: '127.0.0.1,localhost', NO_PROXY: '127.0.0.1,localhost',
+        VITE_ZSAT_NETWORK: 'rehearsal', VITE_ZSAT_DATA_SOURCE: 'mock' },
     },
     { command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4274', url: 'http://127.0.0.1:4274', reuseExistingServer: false, timeout: 120_000, env: { no_proxy: '127.0.0.1,localhost', NO_PROXY: '127.0.0.1,localhost', VITE_ZSAT_NETWORK: 'regtest' } },
     {

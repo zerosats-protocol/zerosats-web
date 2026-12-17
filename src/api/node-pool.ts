@@ -1,8 +1,11 @@
 import type { ZsatNetwork } from 'zerosats-validator/consensus/params';
-import { checkNodeParams, checkNodeStatus } from '../node/protocol-check';
+import { checkNodeStatus } from '../node/protocol-check';
+import { loadResponseChecks } from './node-client-validation';
+import { loadSiteModule } from './node-client-errors';
 import { NodeApiClient, NodeApiError, NodeWaitingForStartError, type DigestsView } from './node-client';
 import { excludeOutdatedNodes, keptOnItsOwnAnswer, type NodeUpgradeView } from './node-upgrade';
 import { STILL_WAITING, settleWithGrace } from './settle-with-grace';
+import { withTimeout } from '../with-timeout';
 import type { NodeReadOptions } from './shared-node-gets';
 
 export interface NodePoolWarning { url: string; code: string; field?: string; tipHeight?: number; }
@@ -31,6 +34,8 @@ export interface DigestComparison { acceptedNodes: CheckedNode[]; warnings: Node
 // offline node does, so a two-node build holds spends back (second-node-rule.ts).
 export interface CheckOptions { graceMs?: number }
 export const FULL_CHECK_GRACE_MS = 10_000;
+// How long a node whose /params says it is syncing has for its /status to say what it is doing.
+export const SYNCING_STATUS_WAIT_MS = 5_000;
 
 type NodeOutcome = { node: CheckedNode } | { warning: NodePoolWarning };
 type DigestOutcome = { node: CheckedNode; digest: DigestsView } | { node: CheckedNode; warning: NodePoolWarning };
@@ -105,12 +110,15 @@ export class NodePool {
   }
   private async checkOneNode(client: NodeApiClient, read: NodeReadOptions): Promise<NodeOutcome> {
     try {
-      const [status, params] = await Promise.all([client.status(read), client.params(read)]);
+      const statusRead = client.status(read);
+      const [status, params] = await Promise.all([statusRead, paramsUnlessSyncing(client.params(read), statusRead)]);
       const statusCheck = checkNodeStatus(status, this.network);
       if (!statusCheck.ok) {
         throw new NodeApiError(statusCheck.code, `protocol mismatch: ${statusCheck.field}`, undefined,
           statusCheck.field);
       }
+      // In the file that checked these answers, so normally here already. Not loaded: the node is not accepted.
+      const { checkNodeParams } = await loadSiteModule(loadResponseChecks);
       const paramsCheck = checkNodeParams(params, this.network);
       if (!paramsCheck.ok) {
         throw new NodeApiError(paramsCheck.code, `protocol mismatch: ${paramsCheck.field}`, undefined,
@@ -136,6 +144,21 @@ export class NodePool {
       const code = error instanceof NodeApiError ? error.code : 'NODE_UNAVAILABLE';
       return { node, warning: { url: node.url, code } };
     }
+  }
+}
+
+// Before the mint start /params answers only that the node is syncing, while /status says whether it is syncing or
+// waiting for the start. /status decides, whichever answers first (preview, 2026-12-17: /params came first and the mint
+// page said "syncing"). Any other /params error is thrown at once.
+async function paramsUnlessSyncing<T>(paramsRead: Promise<T>, statusRead: Promise<unknown>): Promise<T> {
+  try {
+    return await paramsRead;
+  } catch (error) {
+    if (!(error instanceof NodeApiError) || error.code !== 'NODE_SYNCING') throw error;
+    await withTimeout(statusRead, SYNCING_STATUS_WAIT_MS, 'no /status yet').catch((statusError: unknown) => {
+      if (statusError instanceof NodeApiError) throw statusError;
+    });
+    throw error;
   }
 }
 

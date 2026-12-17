@@ -4,6 +4,11 @@ number: "7"
 title: Phiếu riêng tư
 ---
 
+<!-- rehearsal-only -->
+> [!NOTE]
+> Khi đúc, bạn mua kèm phiếu riêng tư, nhưng chỉ có thể nhận và dùng chúng sau khi giai đoạn hai mở.
+<!-- /rehearsal-only -->
+
 Phiếu riêng tư là phí chuyển tiếp mà người nắm giữ trả trước cho các nút. Giao dịch trả bằng phiếu được một nút phát lên mạng, và nút cũng trả luôn phí thợ đào Bitcoin. Người nắm giữ không trả phí thợ đào từ địa chỉ Bitcoin của mình, nên không có địa chỉ Bitcoin nào của họ bị liên kết với giao dịch trên chuỗi.
 
 ## 7.1 Giao dịch nào dùng phiếu

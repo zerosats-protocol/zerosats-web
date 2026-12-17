@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { VNode } from 'preact';
+import type { ComponentChildren, VNode } from 'preact';
 import { protocolDestinations } from 'zerosats-validator/consensus/browser';
 import type { MintReferralOutcome, TransactionSummary } from '../src/api/types';
 import { MintReferralNotice } from '../src/components/MintReferralNotice';
@@ -10,6 +10,18 @@ import {
   MINT_REFERRAL_RETRY_DELAYS_MS, mintReferralOutcome, readConfirmedMintReferral, requireSeenMintReferral,
 } from '../src/wallet/mint-referral-btc';
 import { failedState } from '../src/wallet/failed-state';
+import { markSent } from '../src/wallet/sent-transaction-error';
+
+// The text of a rendered tree without hooks, and the handler of its button.
+const nodesOf = (node: ComponentChildren): ComponentChildren[] => Array.isArray(node) ? node.flatMap(nodesOf)
+  : node && typeof node === 'object' ? [node, ...nodesOf((node as VNode<{ children?: ComponentChildren }>).props.children)]
+    : [node];
+const texts = (node: ComponentChildren): string => nodesOf(node)
+  .filter((part) => typeof part === 'string').join('');
+const clickOf = (node: ComponentChildren): (() => void) => {
+  const button = nodesOf(node).find((part) => (part as VNode | null)?.type === 'button');
+  return (button as VNode<{ onClick: () => void }>).props.onClick;
+};
 
 const endpoint = (url: string) => ({ stakeId: url, apiUrl: url, lastDigestHeight: 10 });
 const agreed = (agreedNodes: number, tradeable = true) => ({
@@ -129,16 +141,50 @@ describe('a btc-10pct MINT referral the user did not enter', () => {
 
   it('is explained in the confirmation', () => {
     const t = (key: string, values?: Record<string, unknown>) => (values ? `${key} ${JSON.stringify(values)}` : key);
-    const unpaid = MintReferralNotice({ outcome: mintReferralOutcome(draftReferral('0', null, 'INELIGIBLE')),
-      locale: 'en', t }) as VNode<{ children: unknown[] }>;
-    expect(unpaid.props.children.join('')).toBe('mint.referralNotPaid.INELIGIBLE mint.referralNotPaidAllToProject');
-    const bound = MintReferralNotice({ outcome: mintReferralOutcome(draftReferral('10000', '9', null), '7'),
-      locale: 'en', t }) as VNode<{ children: string }>;
-    expect(bound.props.children).toContain('mint.referralBoundOther');
-    expect(bound.props.children).toContain('10,000 sats');
-    const entered = MintReferralNotice({ outcome: mintReferralOutcome(draftReferral('10000', '7', null), '7'),
-      locale: 'en', t }) as VNode<{ children: string }>;
-    expect(entered.props.children).toContain('mint.referralPaid ');
+    const shown = (extra: Partial<TransactionSummary>) => texts(MintReferralNotice({ summary: summary(extra),
+      locale: 'en', t, onWithoutReferral: () => undefined }));
+    const unpaid = shown({ mintReferral: mintReferralOutcome(draftReferral('0', null, 'INELIGIBLE')) });
+    expect(unpaid).toContain('mint.referralNotPaid.INELIGIBLE mint.referralNotPaidAllToProject');
+    // Nothing is paid to a referrer, so there is no risk to state and nothing to choose.
+    expect(unpaid).not.toContain('mint.referralRisk');
+    expect(unpaid).not.toContain('mint.continueWithoutReferral');
+    const boundOutcome = mintReferralOutcome(draftReferral('10000', '9', null), '7');
+    const bound = shown({ mintReferral: boundOutcome, mintReferralCode: 'code' });
+    expect(bound).toContain('mint.referralBoundOther ');
+    expect(bound).toContain('10,000 sats');
+    // Without a code the text does not speak of one the user entered.
+    expect(shown({ mintReferral: boundOutcome })).toContain('mint.referralBound ');
+    const entered = shown({ mintShares: 2, mintReferralCode: 'code',
+      mintReferral: mintReferralOutcome(draftReferral('10000', '7', null), '7') });
+    expect(entered).toContain('mint.referralPaid ');
+    expect(entered).toContain('mint.referralRisk {"full":"20,000","reduced":"18,000"}');
+    expect(entered).toContain('mint.continueWithoutReferral');
+  });
+
+  it('offers to mint without a referral when its facts stopped the MINT, and says so once chosen', () => {
+    const t = (key: string) => key;
+    const chosen = vi.fn();
+    const stopped = MintReferralNotice({ summary: summary({ mintReferralStop: 'errors.mintReferralUnconfirmed' }),
+      locale: 'en', t, onWithoutReferral: chosen });
+    expect(texts(stopped)).toContain('errors.mintReferralUnconfirmed mint.referralStopChoice');
+    clickOf(stopped)();
+    expect(chosen).toHaveBeenCalledOnce();
+    expect(texts(MintReferralNotice({ summary: summary({ mintWithoutReferral: true, mintReferralCode: 'code' }),
+      locale: 'en', t }))).toBe('mint.withoutReferral');
+    expect(MintReferralNotice({ summary: summary(), locale: 'en', t })).toBeNull();
+  });
+
+  // A MINT the referral facts stop goes back to the confirmation; the page does not drop the referral.
+  it('marks the referral stops, and only those that sent nothing', () => {
+    for (const code of ['MINT_REFERRAL_UNCONFIRMED', 'MINT_REFERRAL_FACTS_MISMATCH', 'MINT_REFERRAL_IN_FLIGHT',
+      'MINT_REFERRAL_CHANGED_AFTER_SIGNING', 'MINT_CHANGE_IS_REFERRER_SCRIPT']) {
+      const state = failedState(coded(code));
+      expect(state).toMatchObject({ status: 'failed', mintReferralStop: true });
+      expect((state as { reason: { messageKey: string } }).reason.messageKey).not.toBe('errors.transactionNotSent');
+    }
+    expect(failedState(coded('NODE_DISAGREEMENT'))).not.toHaveProperty('mintReferralStop');
+    expect(failedState(markSent(coded('MINT_REFERRAL_UNCONFIRMED'), 'yes', 'a'.repeat(64))))
+      .not.toHaveProperty('mintReferralStop');
   });
 });
 

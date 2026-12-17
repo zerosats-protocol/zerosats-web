@@ -3,12 +3,14 @@ import {
   ADDRESS_ERROR_CODES,
   decodeReferralCode,
   decodeZsatAddress,
+  encodeReferralCode,
   encodeZsatAddress,
 } from 'zerosats-validator/consensus/browser';
 import { validateReferralCode, firstMintKeyIndex, mintReferrerOption,
   selectOwnReferralIdentities } from '../src/referral/referral-code';
 import { NETWORK_MINT_PARAMETERS } from 'zerosats-validator/consensus/params';
 import { MINT_KEY_SCAN_GAP_LIMIT } from 'zerosats-validator/wallet-browser';
+import { getNoReferrerRewardAddress } from '../src/validator/no-referrer-reward-address';
 import en from '../src/i18n/en.json';
 import zh from '../src/i18n/zh-CN.json';
 
@@ -32,6 +34,25 @@ describe('referral code handling', () => {
     expect(paymentAddress.startsWith('zsat1')).toBe(true);
     expect(getDecodeErrorCode(paymentAddress, 'mainnet')).toBe(ADDRESS_ERROR_CODES.IS_PAYMENT_ADDRESS);
     expect(validateReferralCode(paymentAddress, 'mainnet')).toBe('payment-address');
+  });
+
+  it('recognises a rehearsal payment address on every network, and one of another network on the rehearsal', () => {
+    const { ownerPk, viewPkHex: viewPk } = decodeZsatAddress('rzsat1qz8qf03l85r52sny0g9l6wpvu08ztu8e5q6fwc26vkre4n'
+      + 'gd64mzdvjsjc6ldrfwu6t5emdcg6d23806lqzq6d6m0t43lzu43fsg23pyx46lc7', 'regtest');
+    const rehearsal = encodeZsatAddress({ network: 'rehearsal', ownerPk, viewPk });
+    expect(rehearsal.startsWith('pzsat1')).toBe(true);
+    for (const network of ['mainnet', 'signet', 'regtest', 'rehearsal'] as const) {
+      expect(validateReferralCode(rehearsal, network)).toBe('payment-address');
+      expect(validateReferralCode(encodeZsatAddress({ network, ownerPk, viewPk }), 'rehearsal')).toBe('payment-address');
+      const code = encodeReferralCode({ network, ownerPk, viewPk });
+      expect(validateReferralCode(code, 'rehearsal')).toBe(network === 'rehearsal' ? null : 'invalid');
+    }
+  });
+
+  // The btc-10pct MINT rule has no reward note without a referrer, so the rehearsal has no such address to show.
+  it('has no no-referrer reward address on the rehearsal', () => {
+    expect(getNoReferrerRewardAddress('rehearsal')).toBeNull();
+    expect(getNoReferrerRewardAddress('regtest')).toMatch(/^rzsat1/);
   });
 
   it('passes a valid referral code and omits an empty referrer option', () => {

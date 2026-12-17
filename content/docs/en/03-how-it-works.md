@@ -52,6 +52,10 @@ Groth16 needs a one-time setup ceremony for each circuit. The setup is secure as
 The signet test network currently uses development proving keys that did not come from a ceremony. Test coins have no value, so this does not affect testing; mainnet will use keys produced by the ceremony.
 <!-- /signet-only -->
 
+<!-- rehearsal-only -->
+The rehearsal network uses a separate set of proof keys. The project made them alone, without a public multi-party ceremony, so the project could forge proofs on this network. Rehearsal coins have no value and are void when the rehearsal ends. Mainnet will not use these keys; it will use keys produced by the ceremony.
+<!-- /rehearsal-only -->
+
 ## 3.7 What stays public
 
 Zerosats hides balances, amounts and who pays whom in ZSAT. It does not hide:

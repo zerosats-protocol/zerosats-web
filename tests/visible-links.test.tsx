@@ -49,7 +49,7 @@ describe('visible links lead to pages with content', () => {
     const view = TermExplanation({ term: 'lot', locale: 'en', t: (key) => key });
     const link = collectVNodes(view).find((node) => node.type === 'a');
     expect((link?.props as { href?: string }).href).toBe('/en/docs/reference#9-2');
-    expect(renderReferenceChapter('en', '2026-11-10')).toContain(`<section id="${GLOSSARY_SECTION_ID}"`);
-    expect(renderReferenceChapter('zh-CN', '2026-11-10')).toContain(`<section id="${GLOSSARY_SECTION_ID}"`);
+    expect(renderReferenceChapter('en', '2026-11-10', 1)).toContain(`<section id="${GLOSSARY_SECTION_ID}"`);
+    expect(renderReferenceChapter('zh-CN', '2026-11-10', 1)).toContain(`<section id="${GLOSSARY_SECTION_ID}"`);
   });
 });

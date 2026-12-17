@@ -1,5 +1,6 @@
 import type { MintReferralOutcome, TransactionState } from '../api/types';
 import { getWalletErrorMessageKey, getWalletErrorMessageValues } from './error-message-key';
+import { isMintReferralStop } from './mint-referral-btc';
 import { spendFailureCode } from './pending-note-spends';
 import { sentMarkOf } from './sent-transaction-error';
 
@@ -52,7 +53,8 @@ export function failedState(error: unknown): TransactionState {
     state.reason.messageKey = mark.sent === 'yes' ? 'errors.sentNotConfirmed' : 'errors.maybeSent';
     delete state.reason.values;
   }
-  return { ...state, ...(retry ? { relayRetry: retry } : {}), ...(mintReferral ? { mintReferral } : {}) };
+  return { ...state, ...(retry ? { relayRetry: retry } : {}), ...(mintReferral ? { mintReferral } : {}),
+    ...(!state.sent && isMintReferralStop(error) ? { mintReferralStop: true } : {}) };
 }
 
 function failedReason(code: string, detail?: string, shortfallSats?: string, minimumSats?: string): TransactionState {

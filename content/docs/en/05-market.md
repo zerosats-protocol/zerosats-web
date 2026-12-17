@@ -4,6 +4,11 @@ number: "5"
 title: Market
 ---
 
+<!-- rehearsal-only -->
+> [!NOTE]
+> The first phase of the launch does not open what this chapter describes. It waits for the second phase.
+<!-- /rehearsal-only -->
+
 After minting ends, the protocol's market is the only way to exchange ZSAT for bitcoin. A seller lists; a buyer pays in one Bitcoin transaction and receives ZSAT. Both sides settle in the same transaction, with no custodian and no matching server.
 
 ## 5.1 Opening conditions

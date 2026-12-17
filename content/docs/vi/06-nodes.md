@@ -4,6 +4,11 @@ number: "6"
 title: Nút mạng
 ---
 
+<!-- rehearsal-only -->
+> [!NOTE]
+> Giai đoạn đầu chưa mở việc đặt cọc, rút cọc và thu nhập của nút mạng trong chương này. Chúng sẽ mở ở giai đoạn hai.
+<!-- /rehearsal-only -->
+
 Nút mạng phát lại Bitcoin, cung cấp dữ liệu sổ cái cho ví, chuyển tiếp giao dịch riêng tư hoàn toàn và công bố các điểm kiểm tra có chữ ký. Ai cũng có thể chạy một nút. Nút đã đặt cọc còn kiếm bitcoin từ phí thị trường và từ việc chuyển tiếp bằng phiếu.
 
 ## 6.1 Nút làm gì

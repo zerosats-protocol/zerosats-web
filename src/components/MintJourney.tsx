@@ -4,12 +4,15 @@ import type { Translator } from '../pages/page-types';
 type MintJourneyProps = {
   stage: NetworkStage;
   t: Translator;
+  phaseTwoOpen?: boolean;
   onOpenStatus: () => void;
 };
 
-const phases: NetworkStage[] = ['mint', 'premarket', 'market'];
 
-export function MintJourney({ stage, t, onOpenStatus }: MintJourneyProps) {
+export function MintJourney({ stage, t, phaseTwoOpen = true, onOpenStatus }: MintJourneyProps) {
+  // Before phase two the market is not being prepared: the step after the mint is "not open yet".
+  const phases: NetworkStage[] = phaseTwoOpen ? ['mint', 'premarket', 'market'] : ['mint', 'market'];
+  const shown = !phaseTwoOpen && stage === 'premarket' ? 'market' : stage;
   return <section class="mint-journey" aria-label={t('mint.phaseFlow')}>
     <div class="mint-journey-heading">
       <span class="eyebrow-muted">{t('mint.phaseFlow')}</span>
@@ -19,12 +22,12 @@ export function MintJourney({ stage, t, onOpenStatus }: MintJourneyProps) {
     </div>
     <ol>
       {phases.map((phase, index) => <li key={phase}
-        class={stage === phase ? 'active' : ''}
-        aria-current={stage === phase ? 'step' : undefined}>
+        class={shown === phase ? 'active' : ''}
+        aria-current={shown === phase ? 'step' : undefined}>
         <span class="mono">0{index + 1}</span>
-        <strong>{t(`stage.${phase}`)}</strong>
+        <strong>{phase === 'mint' || phaseTwoOpen ? t(`stage.${phase}`) : t('launchPhase.closed')}</strong>
       </li>)}
     </ol>
-    <p>{t('mint.phaseFlowNote')}</p>
+    <p>{t(phaseTwoOpen ? 'mint.phaseFlowNote' : 'launchPhase.body')}</p>
   </section>;
 }

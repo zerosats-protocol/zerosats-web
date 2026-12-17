@@ -39,13 +39,15 @@ describe('relay node payout check (H1)', () => {
     }
   });
 
-  it('warns on signet but refuses on mainnet when the status view cannot show deviant or outdated nodes', () => {
+  it('warns on signet but refuses on mainnet and its rehearsal when the status view cannot show deviant or outdated nodes', () => {
     expect(checkRelayNodePayout({
       validNodePayoutScripts: valid, rawStatusView: olderView, nodePayoutScriptHex: honest, network: 'signet',
     })).toEqual({ checked: false });
-    expect(() => checkRelayNodePayout({
-      validNodePayoutScripts: valid, rawStatusView: olderView, nodePayoutScriptHex: honest, network: 'mainnet',
-    })).toThrow(expect.objectContaining({ code: 'RELAY_NODE_UNCHECKED' }));
+    for (const network of ['mainnet', 'rehearsal'] as const) {
+      expect(() => checkRelayNodePayout({
+        validNodePayoutScripts: valid, rawStatusView: olderView, nodePayoutScriptHex: honest, network,
+      })).toThrow(expect.objectContaining({ code: 'RELAY_NODE_UNCHECKED' }));
+    }
   });
 
   it('names why a staked node is not valid yet: no mined DIGEST, or a DIGEST older than the interval', () => {

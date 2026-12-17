@@ -38,7 +38,8 @@ export function HomePendingClaim(props: {
   dataVersion: number;
   locale: string;
   t: Translator;
-  onClaim: () => void;
+  // Absent while claiming is not open yet.
+  onClaim?: () => void;
 }) {
   const [address, setAddress] = useState(connectedAddress);
   const [visible, setVisible] = useState(isWalletBalanceVisible);
@@ -52,9 +53,9 @@ export function HomePendingClaim(props: {
   return <div class="home-pending-claim" role="status">
     {/* Hidden balances get a sentence without placeholder dots; the claim is this page's main action. */}
     <span>{visible ? props.t('home.pendingClaim', details) : props.t('home.pendingClaimHidden')}</span>
-    <button class="button button-primary" onClick={props.onClaim}>
+    {props.onClaim && <button class="button button-primary" onClick={props.onClaim}>
       {props.t('home.claimMine')}<span aria-hidden="true">↗</span>
-    </button>
+    </button>}
     <BalanceReadFailure state={balanceRead} t={props.t} />
   </div>;
 }

@@ -1,8 +1,8 @@
 // Nodes-mode transactions: built in the browser with the validator's builders, funded and signed by the connected
 // extension, sent through the agreeing nodes (TxBackend), and followed until a node's chain confirms them.
 import type { TransactionState, TransactionSummary } from '../api/types';
-import { readNodeWalletCursor, readNodeWalletSpendState } from '../api/node-wallet-balance';
-import { refuseSpendWithoutRecentSecondNode, requireSecondNode, secondNodeRequired } from './second-node-rule';
+import { readNodeWalletCursor } from '../api/node-wallet-balance';
+import { refuseSpendWithoutRecentSecondNode } from './second-node-rule';
 import { MAX_CLAIM_OWNERS } from 'zerosats-validator/consensus/params';
 import { proveClaimOwners } from './claim-owner-proofs';
 import { failedState } from './failed-state';
@@ -11,22 +11,16 @@ import { nodeWriteBackend } from './node-tx-backend';
 import { pendingEntitlementsOf } from './scan-cursor';
 import { loadDeriveBuyerOneTimeKeyFromSeed, loadDeriveMintOneTimeKeyFromSeed } from './settlement-browser-loader';
 import { loadWalletBrowser } from './wallet-browser-loader';
-import { builderUtxo, type FundingUtxo } from './wallet-utxos';
-import { mintEnded, mintStartState } from '../mint/mint-start';
-import { mintParameters, mintStartHeight } from '../node/network-params';
-import { requireConfirmedMintTerms } from './mint-confirmed-terms';
-import { signMintOnFreeKeyIndex } from './mint-key-index';
+import { builderUtxo } from './wallet-utxos';
 import { requireConfirmedClaimAmount } from './claim-confirmed-terms';
 import { nodeTransfer } from './node-transfer';
 import { nodeVoucherTransfer } from './node-voucher-transfer';
 import { nodeVoucherBuy } from './node-voucher-buy';
 import { runNodeMarketTransaction } from './node-market-transactions';
+import { nodeMint } from './node-mint';
 import { nodeStake } from './node-stake';
 import { nodeUnstake } from './node-unstake';
 import { codedError, fundingOutputError, sendAndFollow, splitCarrierFunding } from './node-transaction-shared';
-import { mintReferrerOption } from '../referral/referral-code';
-import { ACTIVE_NETWORK } from '../node/network';
-import { mintReferralInput, requireSeenMintReferral } from './mint-referral-btc';
 import { claimOwnerSpendKey } from './claim-owner-selection';
 import { deriveMintSpendKeys } from './mint-spend-keys';
 import { getNodeWallet } from './node-wallet';
@@ -38,66 +32,6 @@ function connectedWallet() {
   const derived = getActiveDerivedWallet();
   if (!derived) throw codedError('WALLET_NOT_CONNECTED', 'connect a wallet first');
   return derived;
-}
-
-// MINT pays from the wallet's outputs and funds the payload carrier from a separate one.
-async function *nodeMint(summary: TransactionSummary, shares: number): AsyncGenerator<TransactionState> {
-  const derived = connectedWallet();
-  const { backend, agreeingNodes } = await nodeWriteBackend('MINT');
-  const [statusView, fee, utxos, cursor] = await Promise.all([
-    backend.statusView(),
-    backend.feeRate(summary.confirmedFeeRateSatPerVb),
-    backend.fundingUtxos(),
-    readNodeWalletSpendState().then((state) => state.cursor),
-  ]);
-  // The start height is a consensus value from this wallet's own parameters, not from a node.
-  const nodeTipHeight = statusView.height;
-  if (typeof nodeTipHeight !== 'number' || !Number.isSafeInteger(nodeTipHeight) || nodeTipHeight < 0) {
-    throw codedError('MINT_NOT_STARTED', 'MINT requires a valid node status height');
-  }
-  if (mintStartState(mintStartHeight(), nodeTipHeight).status !== 'open') {
-    throw codedError('MINT_NOT_STARTED', 'MINT has not started at the node status height');
-  }
-  // The agreed status view's mint, not one node's /mint/stage.
-  const mint = (statusView.mint ?? {}) as { closeHeight?: number | null; mintedShares?: number };
-  const soldShares = Number(mint.mintedShares ?? 0);
-  if (mintEnded(nodeTipHeight, mint.closeHeight ?? null, soldShares, mintParameters().totalShares)) {
-    throw codedError('MINT_ENDED', 'minting has ended at the node status height');
-  }
-  // Scan v2, item 6 (M19): the MINT key index comes from the scan cursor, and one node hiding this wallet's earlier
-  // MINTs would have it reuse a key. With more than one node configured, another node must have confirmed the scan,
-  // and two must agree now (item 7).
-  if (secondNodeRequired()) {
-    if (cursor.rootConfirmed !== true) {
-      throw codedError('MINT_SCAN_UNCONFIRMED', 'MINT waits until another node confirms the wallet scan');
-    }
-    requireSecondNode(cursor, agreeingNodes);
-  }
-  const { carrier, funding } = splitCarrierFunding(utxos, statusView, fee.feeRateSatPerVb, cursor.listings);
-  const referral = await mintReferralInput(summary, statusView, () => builderUtxo(carrier).witnessUtxo.scriptHex,
-    ACTIVE_NETWORK);
-  const walletBrowser = await loadWalletBrowser();
-  const carrierSigningPubKeyHex = await backend.carrierSigningPubKeyHex();
-  const keys = { ownerPk: derived.ownerPk, scanIndex: cursor.nextMintKeyIndex };
-  yield* sendAndFollow(backend, await signMintOnFreeKeyIndex(walletBrowser, keys, {
-    build: (mintKeyIndex) => walletBrowser.buildMint({
-      requestedShares: shares,
-      fundingUtxos: funding.map(builderUtxo),
-      carrierFundingUtxo: builderUtxo(carrier),
-      carrierSigningPubKeyHex,
-      feeRateSatVb: fee.feeRateSatPerVb,
-      statusView,
-      walletSeedHex: derived.seed,
-      mintKeyIndex,
-      ...mintReferrerOption(summary.mintReferralCode ?? ''),
-      ...referral.options,
-    }),
-    check: (draft) => {
-      if (referral.btc) requireSeenMintReferral(summary, draft.mintReferral, referral.requestedReferrerPk);
-      requireConfirmedMintTerms(summary, draft);
-    },
-    sign: (draft) => backend.sign(draft.psbts, draft.signingPlan),
-  }));
 }
 
 // CLAIM of one batch of this wallet's pending entitlements (claim-batches.ts): each owner proves its key — a MINT's
@@ -170,7 +104,7 @@ const SECOND_NODE_KINDS: ReadonlySet<TransactionSummary['kind']> = new Set(['min
 async function *dispatchNodeTransaction(summary: TransactionSummary): AsyncGenerator<TransactionState> {
   if (SECOND_NODE_KINDS.has(summary.kind)) refuseSpendWithoutRecentSecondNode();
   if (summary.kind === 'mint' && summary.mintShares !== undefined) {
-    yield* nodeMint(summary, summary.mintShares);
+    yield* nodeMint(connectedWallet(), summary, summary.mintShares);
     return;
   }
   if (summary.kind === 'claim' && summary.claimRecordIds !== undefined) {

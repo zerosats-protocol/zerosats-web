@@ -23,7 +23,8 @@ function statusView(payoutSeq: string, stateRoot = ROOT) {
 
 describe('referrer payoutSeq confirmed by nodes', () => {
   // Warm the validator's lazy browser entry before tests start their default 5 s test timeout.
-  beforeAll(() => loadWalletBrowser(), 30_000);
+  // The network is named as main.tsx does at startup.
+  beforeAll(async () => (await loadWalletBrowser()).setWalletNetwork('regtest'), 30_000);
 
   afterEach(() => vi.unstubAllGlobals());
 

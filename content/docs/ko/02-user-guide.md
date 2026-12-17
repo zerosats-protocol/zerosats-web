@@ -22,6 +22,14 @@ title: 사용 안내
 3. **ZSAT 구매**: signet의 민팅 기간이 끝났으므로 테스트 ZSAT는 마켓에서만 살 수 있습니다(2.7). 로트 하나의 총액은 최소 {{const:MIN_LOT_PRICE_SATS}} sats이고, 구매할 때마다 고정 {{const:BUYER_FIXED_FEE_SATS}} sats와 네트워크 수수료가 추가됩니다. 포싯의 현재 한도는 하루 최대 약 50,000 sats이므로, 로트 하나 분량을 모으려면 최소 3일이 걸립니다.
 <!-- /signet-only -->
 
+<!-- rehearsal-only -->
+### 리허설 사이트 사용하기
+
+1. **지갑**: 지갑의 네트워크를 signet으로 바꾸고 Taproot 주소(`tb1p`로 시작)를 사용하세요.
+2. **signet 비트코인**: 공개 포싯 <https://bitcoinsignetfaucet.com>에서 `tb1p` 주소를 입력해 받으세요. 이 포싯은 Zerosats가 아닌 제3자가 운영합니다. 한도는 포싯 페이지를 따릅니다.
+3. **지금 할 수 있는 것**: 민팅(2.3)과 소개 등록(2.8). 2.4~2.7의 수령, 전송, 매매는 아직 열리지 않았습니다.
+<!-- /rehearsal-only -->
+
 ## 2.2 연결하고 ZSAT 키 만들기
 
 처음 연결하면 사이트가 비트코인 지갑에 다음 문구의 서명을 요청합니다.
@@ -37,6 +45,10 @@ signet에서는 이 줄이 `network: signet - key-v1`로 표시됩니다.
 <!-- signet-only -->
 테스트넷 주소는 <https://signet.zerosats.com>입니다. zerosats.com의 하위 도메인이므로 여기서 서명하는 것은 정상입니다. 메인넷 사이트는 zerosats.com 자체입니다. 철자가 비슷한 도메인을 포함해 다른 주소에서는 서명하지 마세요.
 <!-- /signet-only -->
+
+<!-- rehearsal-only -->
+리허설 사이트에서는 이 줄이 `network: rehearsal - key-v1`로 표시됩니다. 리허설 사이트 주소는 <https://preview.zerosats.com>입니다. zerosats.com의 하위 도메인이므로 여기서 서명하는 것은 정상입니다. 메인넷 사이트는 zerosats.com 자체입니다. 철자가 비슷한 도메인을 포함해 다른 주소에서는 서명하지 마세요.
+<!-- /rehearsal-only -->
 
 뜻은 "zerosats.com에서만 서명할 것. 이 서명으로 ZSAT 개인 키가 만들어진다. 다른 사이트가 이 문구에 서명을 요구하면 피싱이다"입니다.
 

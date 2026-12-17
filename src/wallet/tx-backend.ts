@@ -9,7 +9,7 @@ import { readScanPage } from '../api/node-scan-pages';
 import { agreedFeeRate, requireConfirmedFeeRate } from '../fees/fee-rate-agreement';
 import type { WalletAdapter } from './adapters';
 import { signBatch, type SigningAccount, type SigningPlanEntry } from './signing-plan';
-import type { FundingUtxo } from './wallet-utxos';
+import { withoutOtherNetworkAnchors, type FundingUtxo } from './wallet-utxos';
 import { walletStatusView, type StatusViewRaw } from './wallet-status-view';
 import type { NodeAgreement } from './payload-rule-version';
 import { markSent } from './sent-transaction-error';
@@ -131,7 +131,7 @@ export class NodeTxBackend implements TxBackend {
     if (wasLocked && utxos.length === 0) {
       throw fundingError('WALLET_UTXOS_UNAVAILABLE', 'the unlocked wallet returned no Bitcoin outputs');
     }
-    return utxos;
+    return withoutOtherNetworkAnchors(utxos, this.network);
   }
 
   async carrierSigningPubKeyHex() {

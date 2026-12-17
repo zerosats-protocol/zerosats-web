@@ -22,6 +22,14 @@ title: 利用ガイド
 3. **ZSAT の購入**：signet のミント期間は終了しているため、テスト用 ZSAT はマーケットでのみ購入できます（2.7）。1 ロットの総額は {{const:MIN_LOT_PRICE_SATS}} sats 以上で、購入ごとに固定の {{const:BUYER_FIXED_FEE_SATS}} sats とネットワーク手数料がかかります。フォーセットの現在の上限は 1 日あたり最大約 50,000 sats なので、1 ロット分を集めるには少なくとも 3 日かかります。
 <!-- /signet-only -->
 
+<!-- rehearsal-only -->
+### リハーサル用サイトの使い方
+
+1. **ウォレット**：ウォレットのネットワークを signet に切り替え、Taproot アドレス（`tb1p` で始まるもの）を使ってください。
+2. **signet のビットコイン**：公開フォーセット <https://bitcoinsignetfaucet.com> で、自分の `tb1p` アドレスを入力して受け取ります。このフォーセットは第三者が運営しており、Zerosats のものではありません。上限はフォーセットのページに従います。
+3. **今できること**：ミント（2.3）と紹介の登録（2.8）。2.4 から 2.7 の受け取り、送金、売買はまだ開放していません。
+<!-- /rehearsal-only -->
+
 ## 2.2 接続して ZSAT 鍵を作る
 
 最初に接続すると、サイトは Bitcoin ウォレットに次の文の署名を求めます。
@@ -37,6 +45,10 @@ signet では、この行は `network: signet - key-v1` になります。
 <!-- signet-only -->
 テストネットのアドレスは <https://signet.zerosats.com> です。zerosats.com のサブドメインなので、ここで署名するのは正常です。メインネットのサイトは zerosats.com そのものです。似たつづりのドメインを含め、ほかのアドレスでは署名しないでください。
 <!-- /signet-only -->
+
+<!-- rehearsal-only -->
+リハーサル用サイトでは、この行は `network: rehearsal - key-v1` になります。リハーサル用サイトのアドレスは <https://preview.zerosats.com> です。zerosats.com のサブドメインなので、ここで署名するのは正常です。メインネットのサイトは zerosats.com そのものです。似たつづりのドメインを含め、ほかのアドレスでは署名しないでください。
+<!-- /rehearsal-only -->
 
 意味は「zerosats.com でのみ署名すること。この署名から ZSAT の秘密鍵が作られる。他のサイトがこの文への署名を求めたらフィッシングである」です。
 

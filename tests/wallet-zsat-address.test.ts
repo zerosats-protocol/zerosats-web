@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWalletZsatAddressView } from '../src/components/WalletZsatAddress';
-import { WalletPanelAddress } from '../src/components/WalletAccountControl';
+import { WalletPanelAddress } from '../src/components/WalletAccountPanel';
 import { CopyTextButton } from '../src/components/CopyTextButton';
 import type { VNode } from 'preact';
 

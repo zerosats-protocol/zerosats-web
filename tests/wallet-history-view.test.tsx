@@ -75,6 +75,8 @@ describe('wallet panel recent history', () => {
       'Recent transactions',
       'Buy · 1.5 ZSATBlock 812',
     ]);
+    const closed = WalletRecentHistoryRows({ t, locale: 'en', entries: many, loading: false, failed: false });
+    expect(expand(closed).filter((node) => node.type === 'button')).toHaveLength(0);
     const button = expand(view).find((node) => node.type === 'button');
     expect(textOf(button)).toBe('View all →');
     (button?.props as unknown as { onClick: () => void }).onClick();

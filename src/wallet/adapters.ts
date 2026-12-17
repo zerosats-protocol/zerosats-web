@@ -1,5 +1,6 @@
 import { regtestApiUrl } from './regtest-client';
 import type { ZsatNetwork } from '../node/network';
+import { BITCOIN_CHAIN } from '../node/network-kind';
 import { toFundingUtxos, xOnlyPublicKey, type ExtensionUtxo, type FundingUtxo } from './wallet-utxos';
 import { parseProviderBalance, type BitcoinBalance } from './btc-balance';
 import { watchProviderAccountChanges } from './provider-account-watch';
@@ -259,23 +260,22 @@ export function discoverWallets(network: ZsatNetwork): WalletAdapter[] {
   const adapters: WalletAdapter[] = [];
   if (import.meta.env.DEV) adapters.push(new RegtestWalletAdapter());
   if (window.unisat) adapters.push(new UnisatAdapter(window.unisat));
-  const okxBitcoin = network === 'signet'
-    ? window.okxwallet?.bitcoinSignet
-    : window.okxwallet?.bitcoin;
+  const okxBitcoin = window.okxwallet?.[BITCOIN_CHAIN[network] === 'signet' ? 'bitcoinSignet' : 'bitcoin'];
   if (okxBitcoin) adapters.push(new OkxAdapter(okxBitcoin));
   return adapters;
 }
 
 export class WalletNetworkSwitchError extends Error {
-  constructor(readonly network: Exclude<ZsatNetwork, 'regtest'>) {
+  constructor(readonly network: ZsatNetwork) {
     super(`Switch your wallet to ${network} to connect`);
     this.name = 'WalletNetworkSwitchError';
   }
 }
 
 async function ensureUnisatNetwork(api: UnisatApi, network: ZsatNetwork): Promise<void> {
-  if (network === 'regtest') return;
-  const expectedEnum = network === 'mainnet' ? 'BITCOIN_MAINNET' : 'BITCOIN_SIGNET';
+  const chainName = BITCOIN_CHAIN[network];
+  if (chainName === 'regtest') return;
+  const expectedEnum = chainName === 'mainnet' ? 'BITCOIN_MAINNET' : 'BITCOIN_SIGNET';
   try {
     if (typeof api.getChain === 'function') {
       const chain = await api.getChain();
@@ -288,7 +288,7 @@ async function ensureUnisatNetwork(api: UnisatApi, network: ZsatNetwork): Promis
     }
     // Older UniSat versions only know "livenet" and "testnet"; their testnet is testnet3, not signet, so a signet app
     // cannot confirm the chain through them and refuses.
-    if (network === 'mainnet' && typeof api.getNetwork === 'function') {
+    if (chainName === 'mainnet' && typeof api.getNetwork === 'function') {
       if (await api.getNetwork() === 'livenet') return;
       if (typeof api.switchNetwork === 'function' && await api.switchNetwork('livenet') === 'livenet') return;
     }

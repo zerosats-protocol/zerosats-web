@@ -107,22 +107,47 @@ export function requireSeenMintReferral(summary: TransactionSummary, draft: Draf
 
 // What a MINT passes the builder about its referral: under "btc-10pct" the agreed facts for its payer (the carrier
 // funding script, read only on that path) and the referral code entered; under the original rule nothing.
+// requireUnchanged: read the facts again once the wallet has signed. The wallet's window can stay open for long, and a
+// referral that no longer holds when the MINT confirms costs the buyer about 10% of the ZSAT.
 export async function mintReferralInput(summary: TransactionSummary, statusView: Record<string, unknown>,
   payerScriptHex: () => string, network: ZsatNetwork) {
   const mode = mintReferralModeOf(statusView.mint, network);
   if (mode === null) throw codedError('MINT_REFERRAL_MODE_MISMATCH', 'the nodes run a MINT rule this network does not');
+  // The user's own choice (the button in the confirmation): the builder then reads no referral facts at all.
+  if (summary.mintWithoutReferral) {
+    return { btc: isBtcReferralMode(mode), requestedReferrerPk: null, options: { withoutReferral: true },
+      requireUnchanged: async () => undefined };
+  }
   const requestedReferrerPk = referralCodeOwnerPk(summary.mintReferralCode, network);
-  if (!isBtcReferralMode(mode)) return { btc: false, requestedReferrerPk, options: {} };
-  const confirmedMintReferral = await readConfirmedMintReferral({
+  if (!isBtcReferralMode(mode)) {
+    return { btc: false, requestedReferrerPk, options: {}, requireUnchanged: async () => undefined };
+  }
+  const payer = payerScriptHex();
+  const read = () => readConfirmedMintReferral({
     endpoints: async () => {
       const nodeSet = await getAgreeingNodesForWallet();
       if (nodeSet.writesPaused) throw codedError('NODE_DISAGREEMENT', 'nodes disagree on the chain state');
       return nodeSet.nodes.map((node) => ({ stakeId: node.url, apiUrl: node.url, lastDigestHeight: node.height }));
     },
-    payerScriptHex: payerScriptHex(),
+    payerScriptHex: payer,
     referrerPk: requestedReferrerPk,
     // Only a regtest build with a single node may take one node's word.
     minimumNodes: network === 'regtest' && !secondNodeRequired() ? 1 : 2,
   });
-  return { btc: true, requestedReferrerPk, options: { confirmedMintReferral } };
+  const confirmedMintReferral = await read();
+  const requireUnchanged = async () => {
+    if ((await read()).facts === confirmedMintReferral.facts) return;
+    throw codedError('MINT_REFERRAL_CHANGED_AFTER_SIGNING', 'the referrer facts changed while the wallet was signing');
+  };
+  return { btc: true, requestedReferrerPk, options: { confirmedMintReferral }, requireUnchanged };
 }
+
+// A MINT these stop goes back to its confirmation, with the reason in it. Nothing was
+// sent; the user may try again, or choose to mint without a referral. The page never drops the code for them.
+const REFERRAL_STOP_CODES: ReadonlySet<string> = new Set(['MINT_REFERRAL_UNCONFIRMED', 'MINT_REFERRAL_FACTS_MISMATCH',
+  'MINT_REFERRAL_MISMATCH', 'MINT_REFERRAL_IN_FLIGHT', 'MINT_REFERRAL_CHANGED_AFTER_SIGNING',
+  'MINT_CHANGE_IS_REFERRER_SCRIPT']);
+export const isMintReferralStop = (error: unknown): boolean => {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === 'string' && REFERRAL_STOP_CODES.has(code);
+};

@@ -26,6 +26,9 @@
     "protocolValueUnset": "协议值尚未设置：{field}。",
     "nodeReadOnly": "当前节点只支持读取数据和转发原始交易。",
     "walletSignatureNotDeterministic": "你的钱包对同一条消息返回了两个不同的签名，现在创建的 ZSAT 地址以后可能无法恢复。没有创建任何密钥。请重试；如果一直这样，请换一个钱包。",
+    "walletPublicKeyUnavailable": "你的钱包没有给出这个账户的公钥，无法核对签名。没有创建任何密钥。请重试，或换一个钱包。",
+    "walletPublicKeyNotForAddress": "钱包给出的公钥不属于所连的 Taproot 地址。没有创建任何密钥。请重新连接账户；如果一直这样，请换一个钱包。",
+    "walletSignatureNotByAccount": "这个签名不是所连账户签的。没有创建任何密钥。请重新连接账户；如果一直这样，请换一个钱包。",
     "noteScanUnavailable": "暂时无法从节点读取余额和待领取记录，请稍后再试。",
     "payoutScriptInUseByStake": "此地址已用作节点收款地址，请填另一个 Taproot 地址。",
     "relayQuoteRequired": "全隐私需要先从节点取得代付报价，请稍后再试。",
@@ -79,6 +82,9 @@
     "mintReferralUnconfirmed": "节点还没有就这笔铸造的引荐人收款地址达成一致。什么都没有发送。请稍后再试。",
     "mintReferralModeMismatch": "节点运行的铸造规则与本网站不同。什么都没有发送。请刷新页面；如果仍然这样，说明节点或网站的版本过旧。",
     "mintReferralChanged": "这笔铸造的引荐和你填写的不一样。什么都没有发送。请重新查看并确认。",
+    "mintReferralChangedSigned": "钱包签名期间，引荐人的登记或你付款地址绑定的引荐人发生了变化。什么都没有发送。",
+    "mintReferralInFlight": "这个钱包还有一笔付给另一位引荐人的铸造没有确认。两笔都确认时，后一笔会少拿约一成的币。什么都没有发送。请等前一笔确认。",
+    "mintChangeIsReferrer": "引荐人的收款地址就是你自己的付款地址，不能付引荐。什么都没有发送。",
     "claimTermsChanged": "要领取的数量和你确认时不一致。什么都没有发送。请刷新领取页后重试。",
     "claimTooManyOwners": "一笔领取最多覆盖 {max} 次铸造，其余的请在下一步领取。",
     "nodeBusyRetrying": "节点暂时已满，稍后重试。",
@@ -131,7 +137,15 @@
     "ruleVersionMismatch": "节点拒绝了这笔交易：它按另一个规则版本构建，而下一个区块用的是新版本（规则升级那一刻可能这样）。交易没有发出。请刷新页面后重试。",
     "singleNodeCompared": "应答的节点中只有一个能参与比对，为安全起见暂停铸造、买券、质押、挂单、购买和转账：一个节点不能单独决定付款。没有创建交易，请在更多节点一致后再试。"
   },
+  "launchPhase": {
+    "closed": "尚未开放",
+    "body": "上线第一段只开放铸造和引荐登记，其他功能要等第二段开放。",
+    "mintEnded": "铸造已结束，第二段尚未开放",
+    "heightUnset": "第二段的开放时间还没有定。",
+    "heightSet": "第二段最早从区块 {height} 开放，且要等铸造结束。"
+  },
   "network": {
+    "rehearsalNotice": "演练，币没有价值。证明密钥由项目方单方生成，项目方在这个网络上有能力伪造证明。",
     "protocolWarning": "节点数据已丢弃：{field} 与协议不匹配。",
     "connecting": "正在连接节点…",
     "nodeSyncing": "节点正在同步比特币区块",
@@ -346,6 +360,18 @@
       "OTHER": "你填写的引荐码不能付引荐。"
     },
     "referralNotPaidAllToProject": "这笔铸造不付引荐：付款全部付给项目国库。确认即不带引荐铸造，也可以返回。",
+    "youReceive": "你将得到",
+    "referralBound": "你的付款地址已经绑定了一位引荐人，所以这笔铸造会把 {sats}（付款的 10%）付给这位引荐人的地址 {address}，其余付给项目国库。",
+    "referralRisk": "这笔铸造上链时引荐成立，你得到 {full} ZSAT；万一上链时不成立，你只得到约 {reduced} ZSAT（九成），付出的比特币不退。签名时无法保证这一点，请尽快确认。不想承担这个风险，可以不带引荐：国库收全额，你得到 {full} ZSAT。",
+    "continueWithoutReferral": "不带引荐继续（国库收全额）",
+    "referralStopChoice": "你可以返回，可以确认再试一次，也可以不带引荐继续。网站不会替你去掉引荐。",
+    "withoutReferral": "这笔铸造不付给任何引荐人：付款全部付给项目国库，你得到全额的 ZSAT。",
+    "shortfall": "这笔铸造上链时引荐没有成立。你得到 {received} ZSAT，比确认时少 {missing} ZSAT。付出的比特币不退。",
+    "shortfallReason": {
+      "SELF": "当时引荐人的收款地址是你自己的地址，或者这是你自己的引荐码。",
+      "PAYOUT_OUTPUT_MISMATCH": "当时引荐人已经换了收款地址。",
+      "OTHER": "签名之后，引荐人在链上的状态变了。"
+    },
     "referralPaid": "这笔铸造会把 {sats}（付款的 10%）付给引荐人的地址 {address}，其余付给项目国库。确认即签名，也可以返回。",
     "referralBtc": "填写引荐码时，铸造付款的 10% 在同一笔交易里付到引荐人登记的地址，其余付给项目国库。没有引荐码，或引荐码不能付时，付款全部付给国库。签名前确认框会写明是哪一种。",
     "referralSplit": "引荐分配",
@@ -420,8 +446,6 @@
     "eyebrow": "钱包 / 私密票据",
     "privateAction": "私密操作",
     "extensionNotFound": "未发现支持的比特币钱包。",
-    "networkMainnet": "主网",
-    "networkSignet": "Signet",
     "switchNetworkRequired": "请先把钱包切换到 {network} 再连接",
     "taprootRequired": "请切换到 Taproot 地址（{prefix}…）后再连接。UniSat：设置 → 地址类型 → Taproot；OKX 钱包：把该账户的比特币地址切换为 Taproot。",
     "connectFailed": "无法完成钱包连接。",
@@ -442,7 +466,8 @@
     "networkName": {
       "mainnet": "比特币主网",
       "signet": "Signet 测试网",
-      "regtest": "Regtest 本地网"
+      "regtest": "Regtest 本地网",
+      "rehearsal": "演练网络（在比特币 signet 上）"
     },
     "recentTransactions": "最近交易",
     "noRecentTransactions": "暂无已确认的交易。",

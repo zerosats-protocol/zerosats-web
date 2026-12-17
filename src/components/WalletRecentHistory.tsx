@@ -17,7 +17,7 @@ type RowsProps = {
   entries: readonly WalletHistoryEntry[];
   loading: boolean;
   failed: boolean;
-  onViewAll: () => void;
+  onViewAll?: () => void;
 };
 
 export function WalletRecentHistoryRows({ t, locale, entries, loading, failed, onViewAll }: RowsProps) {
@@ -34,7 +34,8 @@ export function WalletRecentHistoryRows({ t, locale, entries, loading, failed, o
         ? historyStatusText(entry, t)
         : t('history.summaryBlock', { height: historyBlockText(entry, t) })}</span>
     </div>)}
-    <button class="wallet-account-details" type="button" onClick={onViewAll}>{t('history.viewAll')} →</button>
+    {onViewAll && <button class="wallet-account-details" type="button" onClick={onViewAll}>
+      {t('history.viewAll')} →</button>}
   </>;
 }
 
@@ -42,7 +43,7 @@ export function WalletRecentHistory({ t, locale, refreshKey, onViewAll }: {
   t: Translator;
   locale: string;
   refreshKey: unknown;
-  onViewAll: () => void;
+  onViewAll?: () => void;
 }) {
   const history = useWalletHistory(true, refreshKey);
   return <WalletRecentHistoryRows t={t} locale={locale} entries={history.entries} loading={history.loading}

@@ -22,6 +22,7 @@ interface TransactionSummaryDialogProps {
   onRefreshQuote?: () => void;
   onBuyVouchers?: () => void;
   onSwitchSemi?: () => void;
+  onWithoutReferral?: () => void;
 }
 
 // With a relay quote on screen the button drops the quote, and says so: as "Back" it was not found as the way to cancel
@@ -31,7 +32,8 @@ export function summaryCancelKey(quoteSeconds: number | null): string {
 }
 
 export function TransactionSummaryDialog(props: TransactionSummaryDialogProps) {
-  const { summary, locale, t, onConfirm, onCancel, onRefreshQuote, onBuyVouchers, onSwitchSemi } = props;
+  const { summary, locale, t, onConfirm, onCancel, onRefreshQuote, onBuyVouchers, onSwitchSemi,
+    onWithoutReferral } = props;
   const [nowMs, setNowMs] = useState(Date.now());
   const p2aMarkerSats = useP2aMarkerSats();
   // Each transaction the wallet funds (not a node-paid relay) has a P2A marker output; the row shows their total.
@@ -119,13 +121,14 @@ export function TransactionSummaryDialog(props: TransactionSummaryDialogProps) {
         <span>{detail.label}</span>
         <strong>{detail.value}</strong>
       </div>)}
-      {summary.mintReferralCode && <div class="transaction-fee-row">
+      {summary.mintReferralCode && !summary.mintWithoutReferral && <div class="transaction-fee-row">
         <span>{t('referral.codeLabel')}</span>
         <strong class="mono-value">{summary.mintReferralCode.length > 18
           ? `${summary.mintReferralCode.slice(0, 10)}…${summary.mintReferralCode.slice(-6)}`
           : summary.mintReferralCode}</strong>
       </div>}
-      {summary.mintReferral && <MintReferralNotice outcome={summary.mintReferral} locale={locale} t={t} />}
+      {summary.kind === 'mint' && <MintReferralNotice summary={summary} locale={locale} t={t}
+        onWithoutReferral={onWithoutReferral} />}
       <h3>{t('transaction.outputs')}</h3>
       {summary.outputs.length === 0 && !showP2aMarker
         ? <p>{t('transaction.noOutputs')}</p>

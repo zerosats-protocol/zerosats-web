@@ -122,7 +122,7 @@ describe('documentation chapters', () => {
       const { NOTE, WARNING, EXAMPLE } = DOCUMENT_LOCALE_STRINGS[locale].callouts;
       const html = renderDocumentMarkdown(callouts, locale);
       for (const label of [NOTE, WARNING, EXAMPLE]) expect(html).toContain(`<strong>${label}</strong>`);
-      const reference = renderReferenceChapter(locale, '2026-11-12');
+      const reference = renderReferenceChapter(locale, '2026-11-12', 1);
       expect(reference).toContain(DOCUMENT_LOCALE_STRINGS[locale].constantsTitle);
       expect(reference).toContain(DOCUMENT_LOCALE_STRINGS[locale].glossaryTitle);
     }

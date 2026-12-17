@@ -27,13 +27,14 @@ interface TransactionOverlaysProps {
   onRefreshQuote?: () => void;
   onBuyVouchers?: () => void;
   onSwitchSemi?: () => void;
+  onWithoutReferral?: () => void;
   onRetryReveal?: () => void;
 }
 
 export function TransactionOverlays(props: TransactionOverlaysProps) {
   const {
     state, pending, locale, t, onCancel, onConfirm, onDismissStatus, onRefreshQuote,
-    onBuyVouchers, onSwitchSemi, onRetryReveal,
+    onBuyVouchers, onSwitchSemi, onRetryReveal, onWithoutReferral,
   } = props;
   // App clears the state before each transaction, so this records whether the current one has reported a proof.
   const sawProof = useRef(false);
@@ -44,7 +45,8 @@ export function TransactionOverlays(props: TransactionOverlaysProps) {
   else if (state.status !== 'failed' && state.status !== 'confirmed') lastActiveStep.current = state.status;
 
   useEffect(() => {
-    if (!state) return undefined;
+    // A MINT that bought less than was confirmed stays until the user closes it.
+    if (!state || ('mintShortfall' in state && state.mintShortfall)) return undefined;
     return scheduleTransactionStatusDismiss(state.status, onDismissStatus);
   }, [state, onDismissStatus]);
 
@@ -68,6 +70,7 @@ export function TransactionOverlays(props: TransactionOverlaysProps) {
       onRefreshQuote={onRefreshQuote}
       onBuyVouchers={onBuyVouchers}
       onSwitchSemi={onSwitchSemi}
+      onWithoutReferral={onWithoutReferral}
     />}
   </>;
 }

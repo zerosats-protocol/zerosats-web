@@ -52,6 +52,10 @@ Groth16 cần một nghi thức thiết lập một lần cho mỗi mạch. Thi�
 Mạng thử nghiệm signet hiện dùng khóa chứng minh dành cho phát triển, không được tạo qua nghi thức. Coin thử nghiệm không có giá trị nên điều này không ảnh hưởng đến việc thử nghiệm; mainnet sẽ dùng khóa do nghi thức tạo ra.
 <!-- /signet-only -->
 
+<!-- rehearsal-only -->
+Mạng diễn tập dùng một bộ khóa chứng minh riêng. Một mình dự án tạo ra bộ khóa này, không qua nghi thức đa bên công khai, nên dự án có thể giả mạo chứng minh trên mạng này. Coin diễn tập không có giá trị và sẽ bị hủy khi kết thúc diễn tập. Mainnet sẽ không dùng bộ khóa này mà dùng khóa do nghi thức tạo ra.
+<!-- /rehearsal-only -->
+
 ## 3.7 Những gì vẫn công khai
 
 Zerosats ẩn số dư, số tiền và việc ai trả ZSAT cho ai. Nó không ẩn:

@@ -17,6 +17,16 @@ describe('shared privacy payment mode selection', () => {
     expect(selectPrivacyPaymentMode('auto', true, 1n, 1n, 'TRANSFER', 'regtest')).toBe('full');
   });
 
+  it('keeps full privacy closed on the rehearsal, as on mainnet', () => {
+    for (const network of ['mainnet', 'rehearsal'] as const) {
+      for (const operation of ['TRANSFER', 'LIST'] as const) {
+        expect(isPrivacyPaymentModeAvailable(operation, network, 'full')).toBe(false);
+        expect(selectPrivacyPaymentMode('full', true, 9n, 1n, operation, network)).toBe('semi');
+        expect(needsPrivacyPaymentChoice('full', true, 0n, 1n, operation, network)).toBe(false);
+      }
+    }
+  });
+
   it('uses the validator preview voucher count for transfer fees', () => {
     expect(getRequiredVouchers('TRANSFER', 20)).toBe(3n);
   });

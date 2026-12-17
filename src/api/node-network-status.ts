@@ -1,3 +1,5 @@
+import { isPhaseTwoOpen } from '../node/launch-phase';
+import { ACTIVE_NETWORK } from '../node/network';
 import { marketParameters, mintParameters } from '../node/network-params';
 import { getNodeSnapshot, numericOrNull } from './node-backed-reads';
 import { getAgreeingNodesForDisplay, getNodeWarnings, isSingleNodeSetup, readNodeView } from './node-data-source';
@@ -29,6 +31,7 @@ export async function getNodeNetworkStatus(): Promise<ApiNetworkStatus> {
     : numericOrNull((mint.stages[currentMintStage - 1] as NodeRecord | undefined)?.priceSatsPerZsat);
   const mintCloseHeight = numericOrNull(mint.mintCloseHeight);
   const candidateHeight = numericOrNull(market?.candidateSinceHeight);
+  const phaseTwoOpen = isPhaseTwoOpen(ACTIVE_NETWORK, snapshot.launchPhase);
   const matchingDigests = digestView.digests.filter((item) => item.matchesLocalRoot === true).length;
   return {
     nodeWarnings: getNodeWarnings(),
@@ -40,6 +43,7 @@ export async function getNodeNetworkStatus(): Promise<ApiNetworkStatus> {
     stage: snapshot.nodeStage ?? (snapshot.marketOpened
       ? 'market'
       : snapshot.marketCandidateSinceHeight === null ? 'mint' : 'premarket'),
+    phaseTwoOpen,
     digestConsensusRecord: {
       status: 'confirmed',
       activeStakeCount: digestView.digests.length,
@@ -51,7 +55,8 @@ export async function getNodeNetworkStatus(): Promise<ApiNetworkStatus> {
     nodeCount: null,
     observerNodeCount: null,
     stakedNodeCount: numericOrNull(market?.validNodeCount),
-    openingNodeThreshold: numericOrNull(market?.requiredNodes),
+    // No opening threshold to show while the market waits for phase two.
+    openingNodeThreshold: phaseTwoOpen ? numericOrNull(market?.requiredNodes) : null,
     openingWarmupBlocks: marketParameters().marketWarmupBlocks,
     openingWarmupElapsedBlocks: candidateHeight === null ? null : Math.max(0, snapshot.height - candidateHeight),
     fallbackHeight: numericOrNull(market?.fallbackHeight),

@@ -9,6 +9,7 @@ export const TAPROOT_ADDRESS_PREFIX: Record<ZsatNetwork, string> = {
   mainnet: 'bc1p',
   signet: 'tb1p',
   regtest: 'bcrt1p',
+  rehearsal: 'tb1p',
 };
 
 // A segwit v1 address of this network: the "1p" after the human-readable part is witness version 1, followed by the

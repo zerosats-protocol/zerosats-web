@@ -1,3 +1,4 @@
+import { readLaunchPhase } from '../node/launch-phase';
 import { mintReferralModeOf } from '../mint/referral-mode';
 import { mintParameters, mintStartHeight } from '../node/network-params';
 import { NodeApiError } from './node-client';
@@ -59,6 +60,7 @@ export function projectNodeSnapshot(
     marketOpened: market?.open === true,
     nodeStage: deriveNodeStage(height, market as NodeRecord | null, numericOrNull(mint.mintCloseHeight)),
     upgrade: status.upgrade ?? null,
+    launchPhase: readLaunchPhase(status.launchPhase),
     nodeMetricsAvailable: false,
     height,
     referral: emptyReferral,

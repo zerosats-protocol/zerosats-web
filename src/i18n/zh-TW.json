@@ -26,6 +26,9 @@
     "protocolValueUnset": "協議值尚未設定：{field}。",
     "nodeReadOnly": "目前連線的節點只支援讀取資料和轉發原始交易。",
     "walletSignatureNotDeterministic": "你的錢包對同一則訊息回傳了兩個不同的簽名，現在建立的 ZSAT 位址以後可能無法復原。沒有建立任何金鑰。請重試；如果一直這樣，請換一個錢包。",
+    "walletPublicKeyUnavailable": "你的錢包沒有給出這個帳戶的公鑰，無法核對簽名。沒有建立任何金鑰。請重試，或換一個錢包。",
+    "walletPublicKeyNotForAddress": "錢包給出的公鑰不屬於所連的 Taproot 位址。沒有建立任何金鑰。請重新連接帳戶；如果一直這樣，請換一個錢包。",
+    "walletSignatureNotByAccount": "這個簽名不是所連帳戶簽的。沒有建立任何金鑰。請重新連接帳戶；如果一直這樣，請換一個錢包。",
     "noteScanUnavailable": "暫時無法從節點讀取餘額和待領取記錄，請稍後再試。",
     "payoutScriptInUseByStake": "此地址已用於節點收款，請填寫另一個 Taproot 地址。",
     "relayQuoteRequired": "全隱私需要先向節點取得代付報價，請稍後再試。",
@@ -129,9 +132,20 @@
     "singleNodeCompared": "回應的節點中只有一個能參與比對，為安全起見暫停鑄造、買券、質押、掛單、購買和轉帳：一個節點不能單獨決定付款。沒有建立交易，請在更多節點一致後再試。",
     "mintReferralUnconfirmed": "節點還沒有就這筆鑄造的引薦人收款地址達成一致。什麼都沒有發送。請稍後再試。",
     "mintReferralModeMismatch": "節點執行的鑄造規則與本網站不同。什麼都沒有發送。請重新整理頁面；如果仍然如此，表示節點或網站的版本過舊。",
-    "mintReferralChanged": "這筆鑄造的引薦和你填寫的不一樣。什麼都沒有發送。請重新查看並確認。"
+    "mintReferralChanged": "這筆鑄造的引薦和你填寫的不一樣。什麼都沒有發送。請重新查看並確認。",
+    "mintReferralChangedSigned": "錢包簽名期間，引薦人的登記或你付款地址綁定的引薦人發生了變化。什麼都沒有發送。",
+    "mintReferralInFlight": "這個錢包還有一筆付給另一位引薦人的鑄造沒有確認。兩筆都確認時，後一筆會少拿約一成的幣。什麼都沒有發送。請等前一筆確認。",
+    "mintChangeIsReferrer": "引薦人的收款地址就是你自己的付款地址，不能付引薦。什麼都沒有發送。"
+  },
+  "launchPhase": {
+    "closed": "尚未開放",
+    "body": "上線第一階段只開放鑄造和引薦登記，其他功能要等第二階段開放。",
+    "mintEnded": "鑄造已結束，第二階段尚未開放",
+    "heightUnset": "第二階段的開放時間還沒有確定。",
+    "heightSet": "第二階段最早從區塊 {height} 開放，且要等鑄造結束。"
   },
   "network": {
+    "rehearsalNotice": "演練，幣沒有價值。證明金鑰由專案方單方產生，專案方在這個網路上有能力偽造證明。",
     "protocolWarning": "節點資料已捨棄，因為 {field} 與協議不符。",
     "connecting": "正在連接節點…",
     "nodeSyncing": "節點正在同步比特幣區塊",
@@ -346,6 +360,18 @@
       "OTHER": "你填寫的引薦碼不能付引薦。"
     },
     "referralNotPaidAllToProject": "這筆鑄造不付引薦：付款全部付給專案國庫。確認即不帶引薦鑄造，也可以返回。",
+    "youReceive": "你將得到",
+    "referralBound": "你的付款地址已經綁定了一位引薦人，所以這筆鑄造會把 {sats}（付款的 10%）付給這位引薦人的地址 {address}，其餘付給專案國庫。",
+    "referralRisk": "這筆鑄造上鏈時引薦成立，你得到 {full} ZSAT；萬一上鏈時不成立，你只得到約 {reduced} ZSAT（九成），付出的比特幣不退。簽名時無法保證這一點，請盡快確認。不想承擔這個風險，可以不帶引薦：國庫收全額，你得到 {full} ZSAT。",
+    "continueWithoutReferral": "不帶引薦繼續（國庫收全額）",
+    "referralStopChoice": "你可以返回，可以確認再試一次，也可以不帶引薦繼續。網站不會替你去掉引薦。",
+    "withoutReferral": "這筆鑄造不付給任何引薦人：付款全部付給專案國庫，你得到全額的 ZSAT。",
+    "shortfall": "這筆鑄造上鏈時引薦沒有成立。你得到 {received} ZSAT，比確認時少 {missing} ZSAT。付出的比特幣不退。",
+    "shortfallReason": {
+      "SELF": "當時引薦人的收款地址是你自己的地址，或者這是你自己的引薦碼。",
+      "PAYOUT_OUTPUT_MISMATCH": "當時引薦人已經換了收款地址。",
+      "OTHER": "簽名之後，引薦人在鏈上的狀態變了。"
+    },
     "referralPaid": "這筆鑄造會把 {sats}（付款的 10%）付給引薦人的地址 {address}，其餘付給專案國庫。確認即簽名，也可以返回。",
     "referralBtc": "填寫引薦碼時，鑄造付款的 10% 在同一筆交易裡付到引薦人登記的地址，其餘付給專案國庫。沒有引薦碼，或引薦碼不能付時，付款全部付給國庫。簽名前確認框會寫明是哪一種。",
     "referralSplit": "引薦分配",
@@ -420,8 +446,6 @@
     "eyebrow": "錢包 / 私密票據",
     "privateAction": "私密操作",
     "extensionNotFound": "在此瀏覽器中找不到支援的比特幣錢包。",
-    "networkMainnet": "主網",
-    "networkSignet": "Signet",
     "switchNetworkRequired": "請先將錢包切換到 {network} 再連接",
     "taprootRequired": "請將錢包切換為 Taproot 地址（{prefix}…）後再連接。UniSat：設定 → 地址類型 → Taproot；OKX 錢包：將該帳戶的比特幣地址切換為 Taproot。",
     "connectFailed": "無法完成錢包連接。",
@@ -442,7 +466,8 @@
     "networkName": {
       "mainnet": "比特幣主網",
       "signet": "Signet 測試網",
-      "regtest": "Regtest 本機網路"
+      "regtest": "Regtest 本機網路",
+      "rehearsal": "演練網路（在比特幣 signet 上）"
     },
     "recentTransactions": "最近交易",
     "noRecentTransactions": "目前沒有已確認的交易。",

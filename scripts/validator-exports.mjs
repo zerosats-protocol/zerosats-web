@@ -12,11 +12,19 @@
 // referral split and the multi-node referral read buildMint requires); 97a1c6855 lets a MINT draft stopped before
 // signing give its key index back; 4c8da5089 checks the index again before holding it and gives it back when the
 // check after the build throws; 3f17ec093 (what the signet nodes run since 12-08) gives a build on an index already
-// handed to signing the code MINT_KEY_INDEX_USED.
+// handed to signing the code MINT_KEY_INDEX_USED; 653cde6c5 adds the rehearsal network, the launch phases and a table of
+// proof files per network; d30e21cd0 keeps the launch checks out of the first load and has no default rule version for a
+// wallet that has not named its network; 59a424d5c adds ba3957063, which checks the account behind the key signature,
+// with low-S, on mainnet and the rehearsal, and gives a referral code its own viewing key; 4398cae0e adds 550bff7b1,
+// where a MINT whose referral is not established buys what the treasury received, and e98745278, buildMint's
+// withoutReferral; 4e3e9ac20 gives the rehearsal its own proof keys and exports where each network's files are;
+// 833da004e fills in the rehearsal's four addresses and its anchor key; 524c5d1a6 changes only deploy scripts and the
+// node's block replay; 395b3bb08 (tag rehearsal-1 of the public validator repository) sets the rehearsal's mint start
+// height, 336,130, and its parameter hash.
 import { readFile, realpath } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-export const REQUIRED_VALIDATOR_COMMIT = '3f17ec093';
+export const REQUIRED_VALIDATOR_COMMIT = '395b3bb08';
 export const REQUIRED_VALIDATOR_EXPORTS = Object.freeze({
   'zerosats-validator/wallet-browser': [
     'MINT_KEY_SCAN_GAP_LIMIT',
@@ -50,6 +58,8 @@ export const REQUIRED_VALIDATOR_EXPORTS = Object.freeze({
   ],
   // W1 BUY local verification (validator 7079c7298).
   'zerosats-validator/consensus/browser': [
+    // ba3957063: one viewing key per referral code.
+    'deriveReferralViewPk',
     'verifyStateProof',
     'buyProofItemTexts',
     'provenLeavesToBuyView',

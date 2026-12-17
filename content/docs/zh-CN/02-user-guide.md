@@ -22,6 +22,14 @@ title: 使用指南
 3. **买入 ZSAT**：signet 的铸造期已经结束，测试 ZSAT 只能在市场买入（2.7）。每个包的总价不少于 {{const:MIN_LOT_PRICE_SATS}} sats，每笔买入另付 {{const:BUYER_FIXED_FEE_SATS}} sats，再加网络手续费。按水龙头目前的额度，每天最多约 50,000 sats，攒够一包至少要 3 天。
 <!-- /signet-only -->
 
+<!-- rehearsal-only -->
+### 在演练网站上操作
+
+1. **钱包**：把钱包的网络切换到 signet，并使用 Taproot 地址（`tb1p` 开头）。
+2. **signet 比特币**：从公共水龙头 <https://bitcoinsignetfaucet.com> 领取，填入你的 `tb1p` 地址。这个水龙头由第三方运营，不属于零聪；额度以它的页面为准。
+3. **现在能做的**：铸造（2.3）和引荐登记（2.8）。2.4 到 2.7 的领取、转账和买卖还没有开放。
+<!-- /rehearsal-only -->
+
 ## 2.2 连接并生成 ZSAT 密钥
 
 第一次连接时，网站会请你的比特币钱包签署下面这段文字：
@@ -37,6 +45,10 @@ network: mainnet - key-v1
 <!-- signet-only -->
 测试网的网址是 <https://signet.zerosats.com>。它是 zerosats.com 下的子域名，在这里签这段文字是正常的；主网的网站就是 zerosats.com 本身。其他任何网址，包括拼写相近的域名，都不要签。
 <!-- /signet-only -->
+
+<!-- rehearsal-only -->
+在演练网站上，这一行是 `network: rehearsal - key-v1`。演练网站的网址是 <https://preview.zerosats.com>。它是 zerosats.com 下的子域名，在这里签这段文字是正常的；主网的网站就是 zerosats.com 本身。其他任何网址，包括拼写相近的域名，都不要签。
+<!-- /rehearsal-only -->
 
 这段文字的意思是：只在 zerosats.com 签名；这个签名会生成你的 ZSAT 私钥；其他任何网站要求签这段文字都是钓鱼。
 

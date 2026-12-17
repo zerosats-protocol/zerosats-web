@@ -1,4 +1,5 @@
-import { PROOF_ARTIFACTS } from 'zerosats-validator/consensus/params';
+import { proofArtifactsFor } from 'zerosats-validator/consensus/params';
+import { ACTIVE_NETWORK } from '../node/network';
 
 export type ProofCircuit = 'transfer2x2-referral' | 'hold' | 'claim-owner';
 // Each circuit needs its witness generator (wasm) and its proving key (zkey).
@@ -28,7 +29,9 @@ function pinAsset(pin: { file: string; bytes: number; sha256: string }): ProofAs
   return { expectedBytes: pin.bytes, sha256: pin.sha256 };
 }
 
-// Source of truth is the validator's consensus/params export (08h3).
+// Source of truth is the validator's consensus/params export (08h3). Each network has its own entries: mainnet's are
+// empty until its keys exist, and the loader refuses an empty entry, so no site proves with another's keys.
+const PROOF_ARTIFACTS = proofArtifactsFor(ACTIVE_NETWORK);
 export const PRODUCTION_PROOF_ASSETS: ProofAssetTable = {
   'transfer2x2-referral': {
     wasm: pinAsset(PROOF_ARTIFACTS.transfer2x2Referral.wasm),

@@ -1,5 +1,6 @@
 import type { ZsatNetwork } from 'zerosats-validator/consensus/params';
 import { isBtcReferralMode, networkMintReferralMode } from '../mint/referral-mode';
+import { hasMainnetRules } from '../node/network-kind';
 
 // Documentation text that holds for some builds only. In the markdown:
 //
@@ -7,7 +8,8 @@ import { isBtcReferralMode, networkMintReferralMode } from '../mint/referral-mod
 //   ...
 //   <!-- /signet-only -->
 //
-// - signet-only: the test networks only, such as where to get signet coins (docs 2.1); a mainnet build drops it.
+// - signet-only: the test networks only (signet and regtest), such as their site's address (docs 2.2).
+// - rehearsal-only: the rehearsal of the mainnet launch, which has its own site, keys and open functions.
 // - referral-btc / referral-zsat: a build network whose MINT referral mode is "btc-10pct" (mainnet) or "zsat-note-v1"
 //   (signet, and regtest by default), so each network's docs state the MINT referral its nodes run.
 //
@@ -16,7 +18,8 @@ import { isBtcReferralMode, networkMintReferralMode } from '../mint/referral-mod
 // mentions a block name (B8, Fable review 2026-11-25): a marker written slightly wrong ("<!-- Signet-only -->",
 // "<!--signet-only-->") is not a marker, so its block would reach the wrong build unnoticed.
 const BLOCKS: Readonly<Record<string, (network: ZsatNetwork) => boolean>> = {
-  'signet-only': (network) => network !== 'mainnet',
+  'signet-only': (network) => !hasMainnetRules(network),
+  'rehearsal-only': (network) => network === 'rehearsal',
   'referral-btc': (network) => isBtcReferralMode(networkMintReferralMode(network)),
   'referral-zsat': (network) => !isBtcReferralMode(networkMintReferralMode(network)),
 };

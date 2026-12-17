@@ -112,14 +112,14 @@ export function renderDocumentMarkdown(markdownText: string, locale: DocumentLoc
   return wrapDocumentTables(markNumericTableCells(addFormulaSectionIds(anchoredHtml)));
 }
 
-export function renderReferenceChapter(locale: DocumentLocale, updatedDate: string): string {
-  const strings = DOCUMENT_LOCALE_STRINGS[locale];
-  const title = strings.referenceTitle;
-  const constantsTitle = strings.constantsTitle;
-  const glossaryTitle = strings.glossaryTitle;
-  const constantLabel = strings.constantLabel;
-  const valueLabel = strings.valueLabel;
-  const constantsRows = Object.entries(supportedConstants).map(([name, value]) => {
+// genesisRuleVersion is the build network's (genesis-rule-version.ts): the exported constant is the test networks'.
+export function renderReferenceChapter(
+  locale: DocumentLocale, updatedDate: string, genesisRuleVersion: number,
+): string {
+  const { referenceTitle: title, constantsTitle, glossaryTitle, constantLabel, valueLabel }
+    = DOCUMENT_LOCALE_STRINGS[locale];
+  const constants = { ...supportedConstants, GENESIS_RULE_VERSION: genesisRuleVersion };
+  const constantsRows = Object.entries(constants).map(([name, value]) => {
     return `<tr id="9-${escapeAttribute(name)}"><th scope="row">${escapeHtml(name)}</th>`
       + `<td class="doc-number">${escapeHtml(formatConstant(value, locale))}</td></tr>`;
   }).join('');
@@ -133,7 +133,7 @@ export function renderReferenceChapter(locale: DocumentLocale, updatedDate: stri
     return `<div><dt>${escapeHtml(term)}</dt><dd>${escapeHtml(description)}</dd></div>`;
   }).join('');
   const html = `<article data-doc-id="reference" data-doc-number="9" `
-    + `data-rule-version="${GENESIS_RULE_VERSION}" data-updated="${escapeAttribute(updatedDate)}" `
+    + `data-rule-version="${genesisRuleVersion}" data-updated="${escapeAttribute(updatedDate)}" `
     + `lang="${locale}"><h1 id="9">9 ${title}</h1><h2 id="9-1">${constantsTitle}</h2>`
     + `<table class="doc-constants"><thead><tr><th>${constantLabel}</th><th>${valueLabel}</th></tr></thead>`
     + `<tbody>${constantsRows}</tbody></table><section id="${GLOSSARY_SECTION_ID}" class="docs-glossary">`

@@ -1,4 +1,5 @@
 import type { NodeUpgradeView } from '../api/node-upgrade';
+import type { LaunchPhaseView } from './launch-phase';
 import type { MintReferralMode } from '../mint/referral-mode';
 
 export type NetworkStage = 'mint' | 'premarket' | 'market';
@@ -7,6 +8,8 @@ export interface NodeSnapshot {
   nodeStage?: NetworkStage;
   // /status.upgrade of the node the snapshot was read from: null for a node built before rule version 2.
   upgrade?: NodeUpgradeView | null;
+  // /status.launchPhase, on a network that launches in two phases (launch-phase.ts).
+  launchPhase?: LaunchPhaseView | null;
   nodeMetricsAvailable?: boolean;
   mintedShares: number;
   totalShares: number;

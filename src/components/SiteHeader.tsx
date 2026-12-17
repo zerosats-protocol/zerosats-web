@@ -1,9 +1,12 @@
 import type { Locale } from '../i18n';
 import { locales } from '../i18n';
+import { isPhaseTwoOpen, type LaunchPhaseView } from '../node/launch-phase';
+import { ACTIVE_NETWORK } from '../node/network';
 import { MainNavigation } from './SiteNavigation';
 import type { Translator } from '../pages/page-types';
 import { routeHref } from '../routing';
 import { LogoMark } from './LogoMark';
+import { RehearsalNotice } from './RehearsalNotice';
 import { WalletAccountControl } from './WalletAccountControl';
 import { WalletConnectionHint } from './WalletConnectionHint';
 import { BackupPromptDialog } from './BackupPromptDialog';
@@ -24,11 +27,13 @@ interface SiteHeaderProps {
   legacyWalletOpenCount: number;
   onTransaction: (summary: TransactionSummary, onConfirmed?: () => void) => void;
   feeRateSatPerVb?: number | null;
+  launchPhase?: LaunchPhaseView | null;
 }
 
 export function SiteHeader(props: SiteHeaderProps) {
   const { locale, pageName, height, t, onNavigate, onChangeLocale, api, dataVersion } = props;
   return <>
+  <RehearsalNotice t={t} />
   <header class="site-header">
     <a
       class="brand"
@@ -49,7 +54,8 @@ export function SiteHeader(props: SiteHeaderProps) {
       <WalletAccountControl api={api} dataVersion={dataVersion} locale={locale} t={t}
         onNavigate={onNavigate} pathname={props.pathname}
         legacyWalletOpenCount={props.legacyWalletOpenCount} onTransaction={props.onTransaction}
-        feeRateSatPerVb={props.feeRateSatPerVb} />
+        feeRateSatPerVb={props.feeRateSatPerVb}
+        phaseTwoOpen={isPhaseTwoOpen(ACTIVE_NETWORK, props.launchPhase)} />
       {height !== null && <span
         class="header-height"
         aria-label={t('common.bitcoinBlockHeight')}

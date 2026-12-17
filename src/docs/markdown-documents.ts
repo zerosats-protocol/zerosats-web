@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import { GENESIS_RULE_VERSION, type ZsatNetwork } from 'zerosats-validator/consensus/params';
+import type { ZsatNetwork } from 'zerosats-validator/consensus/params';
 import { readDocumentCommitDate } from './document-commit-date';
 import { removeFrontmatter } from './document-frontmatter';
 import { DOCUMENT_LOCALES, isDocumentLocale } from './document-formatting';
+import { genesisRuleVersionFor } from './genesis-rule-version';
 import {
   collectDocumentConstantNames,
   renderDocumentMarkdown,
@@ -109,15 +110,16 @@ async function generateDocument(
 ): Promise<GeneratedDocument> {
   const chapterNumber = chapterNumberForId(documentId);
   const fileBase = fileBaseByDocumentId[documentId];
+  const ruleVersion = await genesisRuleVersionFor(network);
   const html = documentId === 'reference'
-    ? renderReferenceChapter(locale, latestDocumentCommitDate)
-    : await renderMarkdownFile(locale, fileBase, network);
+    ? renderReferenceChapter(locale, latestDocumentCommitDate, ruleVersion)
+    : await renderMarkdownFile(locale, fileBase, network, ruleVersion);
   return {
     html,
     metadata: {
       documentId,
       chapterNumber,
-      ruleVersion: String(GENESIS_RULE_VERSION),
+      ruleVersion: String(ruleVersion),
       updatedDate: latestDocumentCommitDate,
     },
   };
@@ -134,13 +136,15 @@ async function readDocumentSource(locale: DocumentLocale, fileBase: string): Pro
   }
 }
 
-async function renderMarkdownFile(locale: DocumentLocale, fileBase: string, network: ZsatNetwork): Promise<string> {
+async function renderMarkdownFile(
+  locale: DocumentLocale, fileBase: string, network: ZsatNetwork, ruleVersion: number,
+): Promise<string> {
   const source = await readDocumentSource(locale, fileBase);
   const { frontmatter, body } = removeFrontmatter(source);
   const numberedTitle = `${frontmatter.number} ${frontmatter.title}`;
   return `<article data-doc-id="${escapeAttribute(frontmatter.id)}" `
     + `data-doc-number="${escapeAttribute(frontmatter.number)}" `
-    + `data-rule-version="${GENESIS_RULE_VERSION}" `
+    + `data-rule-version="${ruleVersion}" `
     + `data-updated="${latestDocumentCommitDate}" lang="${locale}">`
     + `<h1 id="${escapeAttribute(frontmatter.number)}">${escapeHtml(numberedTitle)}</h1>`
     + `${renderDocumentMarkdown(body, locale, network)}</article>`;

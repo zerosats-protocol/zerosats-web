@@ -36,6 +36,7 @@ describe('the line shown while a healthy node waits for the mint start', () => {
       .toEqual({ warning: 'NODE_DISAGREEMENT', waiting: null });
     expect(nodeStatusMessageKey('NODE_DISAGREEMENT')).toBe('errors.nodesDisagree');
     expect(nodeStatusMessageKey('OFFLINE')).toBe('network.offlineWarning');
+    expect(nodeStatusMessageKey('NODE_WAITING_FOR_START')).toBeNull();
     expect(warningForSnapshotError(new Error('x'))).toEqual({ warning: 'OFFLINE', waiting: null });
   });
 

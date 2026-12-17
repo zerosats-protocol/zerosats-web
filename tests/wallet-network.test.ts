@@ -55,6 +55,36 @@ describe('wallet network selection', () => {
     return expect(adapter.connect()).resolves.toEqual({ address: 'tb1q-signet' });
   });
 
+  // The rehearsal runs on Bitcoin signet. With OKX's mainnet interface it would show and sign for real coins.
+  it('never gives the rehearsal the OKX mainnet interface', async () => {
+    const mainnet = { async connect() { return [{ address: 'bc1p-main' }]; } };
+    const signet = { async connect() { return [{ address: 'tb1p-signet' }]; } };
+    const okx = () => discoverWallets('rehearsal').find((wallet) => wallet.id === 'okx');
+    vi.stubGlobal('window', { okxwallet: { bitcoin: mainnet, bitcoinSignet: signet } });
+    expect(await okx()?.connect()).toEqual({ address: 'tb1p-signet' });
+    // An OKX without the signet interface is no wallet here; it never falls back to the mainnet one.
+    vi.stubGlobal('window', { okxwallet: { bitcoin: mainnet } });
+    expect(okx()).toBeUndefined();
+    expect(await discoverWallets('mainnet').find((wallet) => wallet.id === 'okx')?.connect())
+      .toEqual({ address: 'bc1p-main' });
+  });
+
+  it('switches UniSat to Bitcoin signet for the rehearsal, and refuses one that can only say "testnet"', async () => {
+    const asked: string[] = [];
+    const current = new UnisatAdapter({
+      async requestAccounts() { return ['tb1p-account']; },
+      async getChain() { return { enum: 'BITCOIN_MAINNET' }; },
+      async switchChain(chain) { asked.push(chain); return { enum: chain }; },
+    });
+    await current.ensureNetwork?.('rehearsal');
+    expect(asked).toEqual(['BITCOIN_SIGNET']);
+    const older = new UnisatAdapter({
+      async requestAccounts() { return ['bc1p-account']; },
+      async getNetwork() { return 'livenet'; },
+    });
+    await expect(older.ensureNetwork?.('rehearsal')).rejects.toBeInstanceOf(WalletNetworkSwitchError);
+  });
+
   it('skips UniSat network checks on regtest', async () => {
     let chainCalls = 0;
     const adapter = new UnisatAdapter({

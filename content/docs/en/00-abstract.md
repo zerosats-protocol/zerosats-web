@@ -4,6 +4,13 @@ number: "0"
 title: Abstract
 ---
 
+<!-- rehearsal-only -->
+> [!WARNING]
+> **This is the rehearsal site.** It rehearses the launch on Bitcoin's signet under mainnet's rules. Rehearsal coins have no value, are void when the rehearsal ends and do not carry over to mainnet. The project made the proof keys alone and could forge proofs on this network.
+>
+> The launch has two phases. The first opens **minting** and **referral registration** only. Claiming, transfers, the market, privacy vouchers and node staking wait for the second phase, which has no date yet. These documents describe them too, but they cannot be used now.
+<!-- /rehearsal-only -->
+
 Zerosats (ZSAT) is a token that exists only in shielded form. Its data is written to Bitcoin, and its rules are enforced by validation software. Balances, amounts and recipients are not public. Anyone can run a node, rebuild the same public state from Bitcoin blocks under the same rules, and check it.
 
 ## 0.1 The problem

@@ -28,7 +28,7 @@ function builtChapters(network: ZsatNetwork): [string, string] {
 }
 
 describe('the constants of a documentation build', () => {
-  it.each(['mainnet', 'signet'] as const)('are those of %s, not the default network\'s', (network) => {
+  it.each(['rehearsal', 'mainnet', 'signet'] as const)('are those of %s, not the default network\'s', (network) => {
     const [reference, minting] = builtChapters(network);
     const start = formatConstant(mintStartHeight(network), 'en');
     const expected = {

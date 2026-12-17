@@ -1,6 +1,6 @@
 import { discoverWallets, WalletNetworkSwitchError, type WalletAdapter } from './adapters';
 import { chooseWalletConnection } from './connection-selection';
-import { clearActiveDerivedWallet, connectAndDeriveWallet } from './key-derivation';
+import { clearActiveDerivedWallet, connectAndDeriveWallet, readSigningAccount } from './key-derivation';
 import { getWalletErrorMessageKey } from './error-message-key';
 import {
   getWalletSession, isWalletConnectionPending, setWalletConnected, setWalletConnectionPending, setWalletSession,
@@ -9,6 +9,7 @@ import { isTaprootAddress, TAPROOT_ADDRESS_PREFIX } from './taproot-address';
 import { expectedSigningOrigins, isAllowedSigningOrigin } from '../node/official-origin';
 import { clearNodeWallet, setNodeWallet } from './node-wallet';
 import { ACTIVE_NETWORK } from '../node/network';
+import { BITCOIN_CHAIN } from '../node/network-kind';
 import { isNodeDataSource } from '../api/node-data-source';
 import type { RegtestStatus } from './regtest-client';
 import { scheduleWalletBrowserPrefetch } from './wallet-browser-loader';
@@ -111,6 +112,7 @@ async function connectWalletPending(options: ConnectOptions): Promise<ConnectRes
       origin: location.origin,
       network: ACTIVE_NETWORK,
       signMessage: (message, _algorithm) => adapter.signMessage!(message),
+      account: await readSigningAccount(adapter, account.address),
     });
     if ('errorCode' in derived) {
       return {
@@ -122,6 +124,8 @@ async function connectWalletPending(options: ConnectOptions): Promise<ConnectRes
         } } : {}),
       };
     }
+    // Signet only: this wallet would be refused on mainnet. The code names no key or address.
+    if (derived.accountWarning) console.warn(`Wallet account check: ${derived.accountWarning}`);
     if (isNodeDataSource) await setNodeWallet(adapter, account.address);
     connectedAdapter = adapter;
     setWalletSession({ kind: 'extension', bitcoinAddress: account.address });
@@ -135,7 +139,9 @@ async function connectWalletPending(options: ConnectOptions): Promise<ConnectRes
   } catch (error) {
     clearActiveDerivedWallet();
     if (error instanceof WalletNetworkSwitchError) {
-      return { ok: false, messageKey: 'wallet.switchNetworkRequired', values: { network: ACTIVE_NETWORK } };
+      // The wallet is asked for a Bitcoin chain: signet for the rehearsal.
+      return { ok: false, messageKey: 'wallet.switchNetworkRequired',
+        values: { network: BITCOIN_CHAIN[ACTIVE_NETWORK] } };
     }
     return { ok: false, messageKey: 'wallet.connectFailed' };
   }

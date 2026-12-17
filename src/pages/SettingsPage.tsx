@@ -6,8 +6,9 @@ import type { PageProps } from './page-types';
 import { currentRoute, localizedRoute, navigateToRoute } from '../routing';
 import { IS_DEMO_BUILD } from '../build-mode';
 import { estimatePassphraseKdfMs } from 'zerosats-validator/consensus/browser';
-import { createMigrationPlan, deriveWalletCandidate, getActiveDerivedWallet, validatePassphrasesMatch } from
-  '../wallet/key-derivation';
+import { createMigrationPlan, deriveWalletCandidate, getActiveDerivedWallet, readSigningAccount,
+  validatePassphrasesMatch } from '../wallet/key-derivation';
+import { getWalletSession } from '../wallet/wallet-connection-state';
 import { discoverWallets } from '../wallet/adapters';
 import { ACTIVE_NETWORK } from '../node/network';
 
@@ -66,6 +67,7 @@ export function SettingsPage({ locale, t, snapshot, onClear, onDivergencePauseCh
         network: ACTIVE_NETWORK,
         passphrase,
         signMessage: (message, _algorithm) => adapter.signMessage!(message),
+        account: await readSigningAccount(adapter, getWalletSession()?.bitcoinAddress ?? ''),
       });
       if ('errorCode' in newWallet) {
         setMigrationSummary(t('settings.migrationUnavailable'));

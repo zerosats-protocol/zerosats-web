@@ -27,6 +27,7 @@ export interface StatusView {
   syncStoppedAtHeight: number | null;
   digest?: NodeDigestStatusView;
   upgrade?: NodeUpgradeView; // absent on a node built before rule version 2
+  launchPhase?: unknown; // only on a network that launches in two phases; read with readLaunchPhase
 }
 export interface NodeStatusStats {
   mintStartHeight: number | null;

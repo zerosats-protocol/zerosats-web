@@ -4,6 +4,11 @@ number: "7"
 title: Privacy vouchers
 ---
 
+<!-- rehearsal-only -->
+> [!NOTE]
+> Minting includes privacy vouchers, but they can be claimed and used only once the second phase opens.
+<!-- /rehearsal-only -->
+
 A privacy voucher is a relay fee a holder prepays to nodes. A transaction paid with vouchers is broadcast by a node, which also pays the Bitcoin miner fee. The holder pays no miner fee from their own Bitcoin address, so no holder Bitcoin address is linked to the transaction on chain.
 
 ## 7.1 Which transactions use vouchers

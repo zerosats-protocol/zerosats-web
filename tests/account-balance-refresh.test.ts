@@ -4,7 +4,7 @@ import type { ApiBalance } from '../src/api/types';
 // M13 on 8ff9221 (12-01): with a hanging node, each 15 s refresh put the account panel back to its skeleton, so the
 // panel showed no balance for minutes. A refresh now keeps the last balance of the same wallet.
 vi.mock('../src/api/node-data-source', () => ({ isNodeDataSource: true }));
-const { accountBalanceSkeleton } = await import('../src/components/WalletAccountControl');
+const { accountBalanceSkeleton } = await import('../src/components/WalletAccountPanel');
 const { KEPT_BALANCE_MS, balanceAfterRead } = await import('../src/wallet/use-node-balance');
 const { BalanceReadFailure } = await import('../src/components/BalanceReadFailure');
 

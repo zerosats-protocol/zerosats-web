@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import preact from '@preact/preset-vite';
 import { createRegtestPlugin } from './src/server/regtest-plugin';
 import { createProofAssetsPlugin } from './src/build/proof-assets-plugin';
+import { createEntryModulesPlugin } from './src/build/entry-modules-plugin';
 import { createNetworkParamsPlugin } from './src/build/network-params-plugin';
 import { createDocsMarkdownPlugin } from './src/docs/markdown-documents';
 import { parseExtraSignetOrigins, parseNetwork } from './src/node/network-config';
@@ -38,9 +39,11 @@ export default defineConfig(({ command }) => {
       preact(),
       createDocsMarkdownPlugin(activeNetwork),
       // The single-file preview cannot build transactions, so it ships no proving files.
-      createProofAssetsPlugin({ includeInBuild: routerMode !== 'hash' }),
+      createProofAssetsPlugin({ includeInBuild: routerMode !== 'hash', network: activeNetwork }),
       createNetworkParamsPlugin(activeNetwork),
       createRegtestPlugin(activeNetwork),
+      // The single-file preview puts everything into one file.
+      ...(routerMode === 'hash' ? [] : [createEntryModulesPlugin()]),
     ],
     base: routerMode === 'hash' ? './' : '/',
     define: {

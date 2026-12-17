@@ -1,3 +1,4 @@
+import { ANCHOR_REFUND_SATS_PER_SHARE, type ZsatNetwork } from 'zerosats-validator/consensus/params';
 import { isTaprootScriptHex } from './taproot-address';
 
 // Funding inputs and the carrier key from a browser wallet extension (nodes mode). The node never learns which
@@ -22,6 +23,13 @@ export type FundingUtxo = {
   address: string;
   confirmedHeight?: number;
 };
+
+// The rehearsal shares Bitcoin signet with the signet network, and a wallet account may have LIST anchors there:
+// funding a rehearsal transaction with one would end its listing. An anchor holds 330 sats and this site cannot see
+// signet's listings, so the rehearsal leaves every output of that size alone. Elsewhere the list stays as it is.
+export function withoutOtherNetworkAnchors(utxos: readonly FundingUtxo[], network: ZsatNetwork): FundingUtxo[] {
+  return utxos.filter((utxo) => network !== 'rehearsal' || utxo.amountSats !== String(ANCHOR_REFUND_SATS_PER_SHARE));
+}
 
 // The validator's builders take a wallet output without the address the wallet reports it under.
 export function builderUtxo({ address: _address, ...utxo }: FundingUtxo) {

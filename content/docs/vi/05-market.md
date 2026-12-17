@@ -4,6 +4,11 @@ number: "5"
 title: Thị trường
 ---
 
+<!-- rehearsal-only -->
+> [!NOTE]
+> Giai đoạn đầu chưa mở các chức năng trong chương này. Chúng sẽ mở ở giai đoạn hai.
+<!-- /rehearsal-only -->
+
 Sau khi đúc kết thúc, thị trường của giao thức là cách duy nhất để đổi ZSAT lấy bitcoin. Người bán niêm yết; người mua trả tiền trong một giao dịch Bitcoin và nhận ZSAT. Hai bên thanh toán trong cùng một giao dịch, không có bên lưu ký và không có máy chủ khớp lệnh.
 
 ## 5.1 Điều kiện mở cửa

@@ -22,6 +22,14 @@ This site currently runs on Bitcoin's signet test network. Test bitcoin and test
 3. **Buying ZSAT**: minting on signet has ended, so test ZSAT can only be bought on the market (2.7). Each lot costs at least {{const:MIN_LOT_PRICE_SATS}} sats, each purchase adds a fixed {{const:BUYER_FIXED_FEE_SATS}} sats, plus the network fee. At the faucet's current limits, at most about 50,000 sats a day, collecting enough for one lot takes at least 3 days.
 <!-- /signet-only -->
 
+<!-- rehearsal-only -->
+### Using the rehearsal site
+
+1. **Wallet**: switch your wallet's network to signet and use a Taproot address (starting with `tb1p`).
+2. **Signet bitcoin**: get it from the public faucet at <https://bitcoinsignetfaucet.com> by entering your `tb1p` address. The faucet is run by a third party, not by Zerosats. Its page sets the limits.
+3. **What you can do now**: mint (2.3) and register for referrals (2.8). Claiming, transfers and trading (2.4 to 2.7) are not open yet.
+<!-- /rehearsal-only -->
+
 ## 2.2 Connect and create your ZSAT keys
 
 When you first connect, the site asks your Bitcoin wallet to sign this text:
@@ -37,6 +45,10 @@ On signet the line reads `network: signet - key-v1`.
 <!-- signet-only -->
 The test network is at <https://signet.zerosats.com>. It is a subdomain of zerosats.com, so signing the text here is expected; the mainnet site is zerosats.com itself. Do not sign on any other address, including look-alike domains.
 <!-- /signet-only -->
+
+<!-- rehearsal-only -->
+On the rehearsal site the line reads `network: rehearsal - key-v1`. The rehearsal site is at <https://preview.zerosats.com>. It is a subdomain of zerosats.com, so signing the text here is expected; the mainnet site is zerosats.com itself. Do not sign on any other address, including look-alike domains.
+<!-- /rehearsal-only -->
 
 Your ZSAT keys are derived from that signature, inside your browser. They are never sent to any server.
 

@@ -22,6 +22,14 @@ Trang này hiện chạy trên mạng thử nghiệm signet của Bitcoin. Bitco
 3. **Mua ZSAT**: giai đoạn đúc trên signet đã kết thúc, nên ZSAT thử nghiệm chỉ có thể mua trên thị trường (2.7). Mỗi lô có tổng giá ít nhất {{const:MIN_LOT_PRICE_SATS}} sats, mỗi lần mua cộng thêm phí cố định {{const:BUYER_FIXED_FEE_SATS}} sats và phí mạng. Với hạn mức hiện tại của vòi, tối đa khoảng 50.000 sats mỗi ngày, gom đủ cho một lô mất ít nhất 3 ngày.
 <!-- /signet-only -->
 
+<!-- rehearsal-only -->
+### Sử dụng trang diễn tập
+
+1. **Ví**: chuyển mạng của ví sang signet và dùng địa chỉ Taproot (bắt đầu bằng `tb1p`).
+2. **Bitcoin signet**: nhận từ vòi công khai <https://bitcoinsignetfaucet.com> bằng cách nhập địa chỉ `tb1p` của bạn. Vòi này do bên thứ ba vận hành, không thuộc Zerosats. Hạn mức theo trang của vòi.
+3. **Hiện có thể làm**: đúc (2.3) và đăng ký giới thiệu (2.8). Nhận, chuyển và mua bán (2.4 đến 2.7) chưa mở.
+<!-- /rehearsal-only -->
+
 ## 2.2 Kết nối và tạo khóa ZSAT
 
 Lần đầu kết nối, trang sẽ yêu cầu ví Bitcoin của bạn ký đoạn văn bản sau:
@@ -37,6 +45,10 @@ Trên signet, dòng này là `network: signet - key-v1`.
 <!-- signet-only -->
 Mạng thử nghiệm ở địa chỉ <https://signet.zerosats.com>. Đây là tên miền con của zerosats.com, nên ký đoạn văn bản này ở đây là bình thường; trang mainnet chính là zerosats.com. Đừng ký ở bất kỳ địa chỉ nào khác, kể cả các tên miền có cách viết gần giống.
 <!-- /signet-only -->
+
+<!-- rehearsal-only -->
+Trên trang diễn tập, dòng này là `network: rehearsal - key-v1`. Trang diễn tập ở địa chỉ <https://preview.zerosats.com>. Đây là tên miền con của zerosats.com, nên ký đoạn văn bản này ở đây là bình thường; trang mainnet chính là zerosats.com. Đừng ký ở bất kỳ địa chỉ nào khác, kể cả các tên miền có cách viết gần giống.
+<!-- /rehearsal-only -->
 
 Nghĩa là: chỉ ký trên zerosats.com; chữ ký này tạo ra khóa riêng ZSAT của bạn; bất kỳ trang nào khác yêu cầu ký đoạn này đều là lừa đảo.
 

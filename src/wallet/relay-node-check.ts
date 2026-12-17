@@ -2,6 +2,7 @@
 // node the agreed status view counts as valid (staked, not deviant, not behind a required upgrade). The validator
 // computes that set; when the status view is too old to say which nodes are deviant or outdated, signet warns and
 // mainnet refuses.
+import { hasMainnetRules } from '../node/network-kind';
 import { STATUS_DIGEST_INTERVAL_BLOCKS, type ZsatNetwork } from 'zerosats-validator/consensus/params';
 import { codedError } from './node-transaction-shared';
 
@@ -63,7 +64,7 @@ export function checkRelayNodePayout(input: {
     throw codedError(relayNodeRejectionCode(input.rawStatusView, input.nodePayoutScriptHex),
       'the relay node payout script is not a valid staked node');
   }
-  if (!checkedDeviantAndOutdated && input.network === 'mainnet') {
+  if (!checkedDeviantAndOutdated && hasMainnetRules(input.network)) {
     throw codedError('RELAY_NODE_UNCHECKED', 'the status view cannot show whether the relay node is deviant');
   }
   return { checked: checkedDeviantAndOutdated };

@@ -11,6 +11,21 @@ import { isAllowedSigningOrigin } from '../node/official-origin';
 import { setActiveDerivedWallet } from './derived-wallet-state';
 export { clearActiveDerivedWallet, getActiveDerivedWallet } from './derived-wallet-state';
 
+// The connected account: its Taproot address and the public key its extension reports.
+export type SigningAccount = { address: string; publicKeyHex: string };
+
+// The account to check the key signature against. An extension that does not answer gives an empty key: mainnet and the
+// rehearsal refuse that wallet, signet goes on as before.
+export async function readSigningAccount(
+  wallet: { publicKey?(): Promise<string> }, address: string,
+): Promise<SigningAccount> {
+  try {
+    return { address, publicKeyHex: await wallet.publicKey?.() ?? '' };
+  } catch {
+    return { address, publicKeyHex: '' };
+  }
+}
+
 export type DerivedWallet = Awaited<ReturnType<typeof deriveSpendKeys>> &
   Awaited<ReturnType<typeof import('zerosats-validator/market-settlement-browser').deriveSpendKeyIdentity>>;
 
@@ -19,7 +34,8 @@ export async function deriveWalletCandidate(input: {
   network: ZsatNetwork;
   signMessage: (message: string, algorithm: 'ecdsa') => string | Promise<string>;
   passphrase?: string;
-}): Promise<{ message: string; result: DerivedWallet } | {
+  account?: SigningAccount;
+}): Promise<{ message: string; result: DerivedWallet; accountWarning?: string } | {
   message: string;
   errorCode: string;
 }> {
@@ -33,6 +49,7 @@ export async function deriveWalletCandidate(input: {
       return input.signMessage(message, algorithm);
     },
     network: input.network,
+    account: input.account,
   });
   if (!signed.ok || signed.signature === undefined) {
     return { message, errorCode: signed.code ?? 'WALLET_SIGNATURE_FAILED' };
@@ -44,7 +61,8 @@ export async function deriveWalletCandidate(input: {
     viewPk: spendKeys.viewPk,
     network: input.network,
   });
-  return { message, result: { ...spendKeys, ...identity } };
+  return { message, result: { ...spendKeys, ...identity },
+    ...(signed.accountWarning ? { accountWarning: signed.accountWarning } : {}) };
 }
 
 // Only a connection activates keys. Settings migration previews must remain side-effect free.

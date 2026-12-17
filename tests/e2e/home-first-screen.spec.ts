@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { setupAppPage } from './helpers/app-spec-helpers';
 
@@ -55,6 +56,38 @@ for (const locale of LOCALES) {
         expect(room.bottom, `${locale} at ${size.width}: ${JSON.stringify(room)}`).toBeLessThanOrEqual(room.limit);
       }
     });
+}
+
+// The rehearsal's line wraps to two, three or four lines on a phone (its build has no testnet notice). It goes where App
+// renders it, above the page header, with the text of its language.
+for (const locale of LOCALES) {
+  test(`the ${locale} buy button is on the first screen under the rehearsal's line`, async ({ page }) => {
+    const dictionary = JSON.parse(await readFile(new URL(`../../src/i18n/${locale}.json`, import.meta.url), 'utf8'));
+    const notice: string = dictionary.network.rehearsalNotice;
+    expect(notice).toBeTruthy();
+    for (const size of [{ width: 360, height: 800 }, { width: 390, height: 844 }, { width: 768, height: 1024 },
+      { width: 1440, height: 900 }]) {
+      await page.setViewportSize(size);
+      await page.goto(`/${locale}`);
+      await page.locator('[data-demo-stage-switch] select').selectOption('market');
+      await expect(page.locator('.home-hero-eyebrow')).toBeVisible();
+      await page.addStyleTag({
+        content: '.dev-control, [data-demo-stage-switch], .home-hero .docs-testnet-notice { display: none !important; }',
+      });
+      await page.evaluate((text) => {
+        const line = document.createElement('p');
+        line.className = 'rehearsal-notice';
+        line.textContent = text;
+        document.querySelector('header.site-header')?.before(line);
+      }, notice);
+      await page.locator('.home-hero-foot').evaluate((foot) =>
+        Promise.all(foot.getAnimations().map((animation) => animation.finished)));
+      const button = await page.locator('.home-hero-actions .button-primary').first().boundingBox();
+      const tabs = await page.locator('.mobile-tabs').boundingBox();
+      const limit = tabs && tabs.height > 0 ? tabs.y : size.height;
+      expect(button!.y + button!.height, `${locale} at ${size.width}`).toBeLessThanOrEqual(limit);
+    }
+  });
 }
 
 const TEXT = ['.docs-testnet-notice', '.home-hero-eyebrow', '.home-hero-title', '.home-readout', '.home-hero-copy',

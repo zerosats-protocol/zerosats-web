@@ -33,8 +33,10 @@ import { validateReferralCode } from '../referral/referral-code';
 import { mintEnded, mintStartState } from '../mint/mint-start';
 import { MintStartNotice } from '../components/MintStartNotice';
 import { canSubmitMint, isMintLocked } from '../mint/can-submit-mint';
+import { isPhaseTwoOpen } from '../node/launch-phase';
 import { MintJourney } from '../components/MintJourney';
 import { MintCostDetails } from '../components/MintCostDetails';
+import { MintShortfallNotices } from '../components/MintShortfallNotices';
 import { MintEndedResults } from '../components/MintEndedResults';
 import { activeApi } from '../api';
 import { useReferralPageState } from '../referral/use-referral-page-state';
@@ -46,6 +48,7 @@ export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction
   const rule = shownMintRule(snapshot.mintReferralMode, ACTIVE_NETWORK);
   const { mode: referralMode, btc: btcReferral, zsatPerShare } = rule;
   const [units, setUnits] = useState(1);
+  const mintedZsat = (zsatPerShare * BigInt(units)).toLocaleString(locale);
   const [review, setReview] = useState(false);
   const [recorded, setRecorded] = useState(false);
   const [regtest, setRegtest] = useState<RegtestStatus | null>(null);
@@ -161,6 +164,7 @@ export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction
       networkFeeSats,
       burnSats: 0n,
       mintShares: units,
+      details: [{ label: t('mint.youReceive'), value: `${mintedZsat} ZSAT` }],
       ...(isNodeDataSource && mintReferralCode ? { mintReferralCode } : {}),
     }, () => {
       // Nodes mode: the balance comes from the next scan of the chain, not from a demo record.
@@ -194,6 +198,7 @@ export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction
   </PageFrame>;
   return <PageFrame locale={locale} t={t} eyebrow={t('mint.eyebrow')} title={t('mint.title')}
     subtitle={t('mint.subtitle')}>
+    <MintShortfallNotices dataVersion={snapshot.height} locale={locale} t={t} />
     <div class="mint-workspace">
       <section class="form-card mint-primary-form">
         <label class="field-label" for="mint-units">{t('mint.quantity')}</label>
@@ -251,10 +256,7 @@ export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction
           <span aria-hidden="true">↗</span>
         </button>}
         {review && <div class="mint-review" role="status">
-          <p>{t('mint.reviewSummary', {
-            count: units,
-            total: (zsatPerShare * BigInt(units)).toLocaleString(locale),
-          })}</p>
+          <p>{t('mint.reviewSummary', { count: units, total: mintedZsat })}</p>
           {!isNodeDataSource && <p>{recorded ? t('mint.demoMintSuccess') : t('mint.success')}
             {!recorded && <> · {t('mint.mock')}</>}
           </p>}
@@ -287,7 +289,8 @@ export function MintPage({ locale, t, stage, snapshot, onNavigate, onTransaction
           onMint={runRegtestMint} onSign={signAndBroadcastRegtestMint} />}
       </section>
       <div class="mint-context">
-        <MintJourney stage={stage} t={t} onOpenStatus={() => onNavigate('status')} />
+        <MintJourney stage={stage} t={t} phaseTwoOpen={isPhaseTwoOpen(ACTIVE_NETWORK, snapshot.launchPhase)}
+          onOpenStatus={() => onNavigate('status')} />
         <MintProgress snapshot={snapshot} t={t} regtest={regtest} locale={locale} />
         <MintStagePrices soldShares={soldShares} mode={referralMode} nodeStages={snapshot.mintStages}
           locale={locale} t={t} />

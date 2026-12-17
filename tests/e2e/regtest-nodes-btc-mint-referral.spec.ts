@@ -22,7 +22,7 @@ const SHARE_PRICE_SATS = '100000';
 
 type ScannedMint = {
   txid: string; buyerPk: string; totalPriceSats: string; referralSats?: string; referralPaidSats?: string;
-  referrerPk?: string | null; referralPayoutScriptHex?: string | null; referralIgnoredReason?: string | null;
+  referrerPk?: string | null; allocatedAtomic?: string; referralPayoutScriptHex?: string | null; referralIgnoredReason?: string | null;
 };
 
 test('a btc-10pct MINT pays 10% to a registered referrer and nothing to one without a payout address', async (
@@ -107,6 +107,9 @@ test('a btc-10pct MINT pays 10% to a registered referrer and nothing to one with
   await expect(paidNotice).toContainText(/This mint pays [\d,]+ sats \(10% of the payment\) to the referrer's address/,
     { timeout: 60_000 });
   await expect(paidNotice).toContainText(referrerWallet.address);
+  // What the buyer receives, and the risk the buyer takes (validator 550bff7b1).
+  await expect(buyer.locator('.transaction-dialog')).toContainText('you receive 10,000 ZSAT');
+  await expect(buyer.locator('.transaction-dialog')).toContainText('you receive only about 9,000 ZSAT (90%)');
   // Its payments: the treasury's P - r and the referrer's r (twenty-fifth review L-4).
   const payments = buyer.locator('.transaction-dialog .transaction-output-row');
   await expect(payments.filter({ hasText: 'Mint payment' })).toContainText('90,000 sats');
@@ -115,7 +118,7 @@ test('a btc-10pct MINT pays 10% to a registered referrer and nothing to one with
   const paid = await scannedMint(buyerScans, (mint) => buyerTxids.includes(mint.txid));
   const { referralSats } = mintReferralSats(BigInt(SHARE_PRICE_SATS));
   expect(referralSats).toBe(10_000n);
-  expect(paid).toMatchObject({ totalPriceSats: SHARE_PRICE_SATS, referralPaidSats: referralSats.toString(), referrerPk,
+  expect(paid).toMatchObject({ allocatedAtomic: '1000000000000', totalPriceSats: SHARE_PRICE_SATS, referralPaidSats: referralSats.toString(), referrerPk,
     referralIgnoredReason: null, referralPayoutScriptHex: referrerScript });
   const paidOutputs = await transactionOutputs(request, paid.txid);
   expect(paidOutputs.find((output) => output.scriptHex === treasury)?.sats)
